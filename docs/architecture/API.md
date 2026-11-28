@@ -4,17 +4,29 @@ Generated from the controllers by `scripts/gen-docs.py`. Full shapes: Swagger at
 
 | Method | Path | Who | What |
 | --- | --- | --- | --- |
+| GET | `/admin/alerts` | admin | Shipments that are not moving and other things to look at |
+| GET | `/admin/audit` | admin | Audit log, newest first |
+| GET | `/admin/contact-messages` | admin | Messages from the website form, newest first |
+| GET | `/admin/impact` | admin | Total kilograms recycled, by material, with a rough CO2 estimate |
+| GET | `/admin/payouts` | admin | Cash owed to business sellers (status=unpaid|paid) with the total |
+| POST | `/admin/payouts/:weighingId/pay` | admin | Mark a cash payout as paid. Audited; cannot be paid twice |
 | POST | `/admin/pickup-requests` | admin, employee | Create a pickup request for a customer who called or wrote on WhatsApp |
 | GET | `/admin/points` | admin | Shipment locations and statuses for the map |
+| GET | `/admin/reports/monthly` | admin | Kilograms per material and accepted/rejected weighings per month, from the reporting views |
 | GET | `/admin/stats` | admin | Daily shipments, kilograms weighed and rejection rate over the last N days |
+| POST | `/admin/support-sessions` | admin |  |
 | POST | `/auth/login` | public | Log in with phone or email and password |
 | POST | `/auth/logout` | public | Revoke a refresh token |
+| POST | `/auth/otp/request` | public | Send a 6-digit sign-in code by SMS |
+| POST | `/auth/otp/verify` | public | Sign in with the SMS code; a new phone number creates a citizen account |
 | POST | `/auth/refresh` | public | Exchange a refresh token for a new token pair (the old refresh token stops working) |
 | POST | `/auth/register` | public | Create a citizen or business account (staff accounts are created by an admin) |
 | GET | `/catalog` | factory, admin | Material that can be ordered now: free stock per material and grade, with price |
+| POST | `/contact` | public |  |
 | GET | `/driver/routes` | driver | My routes for a day (today by default) with ordered stops |
 | POST | `/driver/routes/:id/start` | driver | Start my route (only on its own day, one at a time) |
 | POST | `/driver/stops/:shipmentId/collect` | driver | Mark a stop as collected by typing the customer\'s 6 digit handover code |
+| POST | `/driver/stops/:shipmentId/proof` | driver | Attach the photo of a collected bag to its stop |
 | GET | `/drivers` | admin | List drivers (admin) |
 | POST | `/drivers` | admin | Create a driver account (admin) |
 | GET | `/drivers/:id` | admin | One driver (admin) |
@@ -32,9 +44,11 @@ Generated from the controllers by `scripts/gen-docs.py`. Full shapes: Swagger at
 | GET | `/materials` | admin, employee, factory | All material types with price and point factor |
 | POST | `/materials` | admin | Add a material type (admin) |
 | PATCH | `/materials/:id` | admin | Change price, point factor, name or active flag (admin). Existing orders keep their price |
+| DELETE | `/me` | citizen, business |  |
 | GET | `/me` | any logged in | The logged-in user with profile and level |
 | POST | `/me/device-tokens` | any logged in | Register this phone for push notifications (moves the token if another user had it) |
 | DELETE | `/me/device-tokens/:token` | any logged in | Stop push notifications on this phone (call on logout) |
+| GET | `/me/payouts` | business | My cash payouts: items, amount due and amount paid |
 | GET | `/me/points` | citizen | My balance, level, progress to the next level and points history |
 | GET | `/notifications` | any logged in | My notifications, newest first, with the unread count |
 | PATCH | `/notifications/:id/read` | any logged in | Mark one notification as read |
@@ -65,7 +79,7 @@ Generated from the controllers by `scripts/gen-docs.py`. Full shapes: Swagger at
 | POST | `/shipments/:id/weigh` | employee |  |
 | GET | `/shipments/by-qr/:code` | employee, admin | Find a shipment from its QR code (employee scan) |
 | GET | `/uploads/:name` | any logged in |  |
-| POST | `/uploads/image` | citizen, business, admin, employee |  |
+| POST | `/uploads/image` | citizen, business, admin, employee, driver |  |
 | GET | `/vehicles` | admin | List vehicles (admin) |
 | POST | `/vehicles` | admin | Add a vehicle (admin) |
 | PATCH | `/vehicles/:id` | admin | Change a vehicle, or retire it with isActive=false (admin) |

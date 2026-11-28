@@ -397,6 +397,7 @@ model WeighingRecord {
   ledger       PointsLedger[]
 
   @@index([employeeId, weighedAt])
+  @@index([weighedAt])
   @@index([paidAt])
   @@map("weighing_records")
 }

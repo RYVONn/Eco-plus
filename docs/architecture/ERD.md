@@ -1,6 +1,6 @@
 # Entity relationship diagram
 
-Generated from `apps/backend/prisma/schema.prisma` (24 tables) by `scripts/gen-docs.py`. Chain of custody: Shipment -> WeighingRecord -> Batch -> OrderItem -> FactoryOrder. `points_ledger` is append-only.
+Generated from `apps/backend/prisma/schema.prisma` (27 tables) by `scripts/gen-docs.py`. Chain of custody: Shipment -> WeighingRecord -> Batch -> OrderItem -> FactoryOrder. `points_ledger` is append-only.
 
 ```mermaid
 erDiagram
@@ -102,6 +102,7 @@ erDiagram
     enum decision
     enum status
     enum channel
+    enum reward
     Int createdById
     DateTime requestedAt
   }
@@ -142,6 +143,7 @@ erDiagram
     Int shipmentId
     Int stopOrder
     DateTime collectedAt
+    String proofUrl
   }
   WAREHOUSES {
     Int id PK
@@ -181,6 +183,9 @@ erDiagram
     String grade
     Boolean accepted
     String rejectReason
+    Decimal payout
+    DateTime paidAt
+    Int paidById
     DateTime weighedAt
   }
   POINTS_LEDGER {
@@ -229,5 +234,30 @@ erDiagram
     String body
     Boolean isRead
     DateTime sentAt
+  }
+  CONTACT_MESSAGES {
+    Int id PK
+    String name
+    String contact
+    String message
+    DateTime createdAt
+  }
+  AUDIT_LOGS {
+    Int id PK
+    Int actorId
+    String action
+    Int targetUserId
+    enum details
+    DateTime createdAt
+  }
+  OTP_CODES {
+    Int id PK
+    String phone
+    String codeHash
+    Int attempts
+    DateTime expiresAt
+    DateTime consumedAt
+    DateTime failedAt
+    DateTime createdAt
   }
 ```
