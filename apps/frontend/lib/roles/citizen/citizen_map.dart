@@ -200,7 +200,7 @@ class _RealMapState extends ConsumerState<_RealMap> {
         Positioned(
           left: 12,
           right: 12,
-          bottom: 12,
+          bottom: 32,
           child: EcoCard(
             child: Row(children: [
               Icon(_denied ? Icons.location_off_rounded : Icons.place_rounded, color: c.primary),

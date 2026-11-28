@@ -576,6 +576,12 @@ class VehiclePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(txProvider);
+    if (_isReal(ref)) {
+      return Scaffold(
+        appBar: RoleBar(title: t('العربية والمستندات', 'Vehicle and documents')),
+        body: Center(child: Text(t('مفيش مستندات متسجلة لسه.', 'No documents recorded yet.'), style: TextStyle(color: context.eco.inkSoft))),
+      );
+    }
     final docs = [
       (t('رخصة القيادة', 'Driver license'), t('سارية لحد 2027', 'Valid until 2027'), true),
       (t('رخصة العربية', 'Vehicle license'), t('سارية لحد 2026', 'Valid until 2026'), true),
