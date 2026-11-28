@@ -97,6 +97,37 @@ enum InvoiceStatus {
   overdue
 }
 
+enum SupplierShipmentStatus {
+  scheduled
+  picked_up
+  weighed_at_pickup
+  delivered
+  weighed_at_factory
+  closed
+  cancelled
+}
+
+enum SupplierPaymentStatus {
+  due
+  paid
+}
+
+enum PayableBasis {
+  pickup
+  factory
+  manual
+}
+
+enum SlipSide {
+  pickup
+  factory
+}
+
+enum PriceKind {
+  buy
+  sell
+}
+
 enum LedgerReason {
   earned
   correction
@@ -131,6 +162,10 @@ model User {
   deviceTokens    DeviceToken[]
   auditActions    AuditLog[]       @relation("AuditActor")
   auditTargets    AuditLog[]       @relation("AuditTarget")
+  materialPrices  MaterialPrice[]
+  supplierShipmentsCreated SupplierShipment[]
+  weighSlipsCreated WeighSlip[]
+  supplierPaymentsPaid SupplierPayment[]
 
   @@index([role])
   @@map("users")
@@ -199,7 +234,9 @@ model BusinessProfile {
   lat          Float?
   lng          Float?
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  supplierContracts SupplierContract[]
+  supplierPayments  SupplierPayment[]
 
   @@map("business_profiles")
 }
@@ -273,6 +310,7 @@ model Vehicle {
   isActive   Boolean @default(true)
 
   routes Route[]
+  supplierShipments SupplierShipment[]
 
   @@map("vehicles")
 }
@@ -284,6 +322,7 @@ model Driver {
 
   user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   routes Route[]
+  supplierShipments SupplierShipment[]
 
   @@map("drivers")
 }
@@ -355,8 +394,29 @@ model MaterialType {
   weighings  WeighingRecord[]
   batches    Batch[]
   orderItems OrderItem[]
+  prices     MaterialPrice[]
+  supplierContracts SupplierContract[]
 
   @@map("material_types")
+}
+
+// Price history, append-only. The newest row with effectiveFrom <= the date wins; a factory row beats the general one.
+model MaterialPrice {
+  id             Int       @id @default(autoincrement())
+  materialTypeId Int
+  kind           PriceKind
+  pricePerKg     Decimal   @db.Decimal(10, 2)
+  effectiveFrom  DateTime
+  factoryId      Int?
+  createdById    Int
+  createdAt      DateTime  @default(now())
+
+  materialType MaterialType @relation(fields: [materialTypeId], references: [id])
+  factory      Factory?     @relation(fields: [factoryId], references: [id])
+  createdBy    User         @relation(fields: [createdById], references: [id])
+
+  @@index([materialTypeId, kind, effectiveFrom])
+  @@map("material_prices")
 }
 
 model Batch {
@@ -432,6 +492,8 @@ model Factory {
 
   users  User[]
   orders FactoryOrder[]
+  prices MaterialPrice[]
+  supplierShipments SupplierShipment[]
 
   @@map("factories")
 }
@@ -442,10 +504,13 @@ model FactoryOrder {
   status      OrderStatus @default(placed)
   orderedAt   DateTime    @default(now())
   deliveredAt DateTime?
+  // Set when the order was made by selling a supplier shipment directly (no warehouse stock). One sale per shipment.
+  supplierShipmentId Int? @unique
 
-  factory Factory     @relation(fields: [factoryId], references: [id])
-  items   OrderItem[]
-  invoice Invoice?
+  factory          Factory           @relation(fields: [factoryId], references: [id])
+  items            OrderItem[]
+  invoice          Invoice?
+  supplierShipment SupplierShipment? @relation(fields: [supplierShipmentId], references: [id])
 
   @@index([factoryId, status])
   @@map("factory_orders")
@@ -546,4 +611,116 @@ model OtpCode {
   @@index([phone, createdAt])
   @@index([createdAt])
   @@map("otp_codes")
+}
+
+// ---------- B2B supply ----------
+
+// What a company (for example a clothing maker) has agreed to hand over, and on which terms. Admin-managed.
+model SupplierContract {
+  id                Int       @id @default(autoincrement())
+  businessUserId    Int
+  materialTypeId    Int
+  buyPricePerKg     Decimal?  @db.Decimal(10, 2)
+  tolerancePct      Decimal   @db.Decimal(5, 2)
+  expectedMonthlyKg Decimal   @db.Decimal(12, 3)
+  pickupSchedule    String
+  paymentTermsDays  Int
+  startsAt          DateTime
+  endsAt            DateTime?
+  isActive          Boolean   @default(true)
+  notes             String?
+  createdAt         DateTime  @default(now())
+
+  business     BusinessProfile @relation(fields: [businessUserId], references: [userId])
+  materialType MaterialType    @relation(fields: [materialTypeId], references: [id])
+  shipments    SupplierShipment[]
+
+  @@index([businessUserId, materialTypeId])
+  @@map("supplier_contracts")
+}
+
+// A pickup from a supplier company to a factory. Separate from the household Shipment: no QR, no handover code, no points.
+model SupplierShipment {
+  id            Int                    @id @default(autoincrement())
+  contractId    Int
+  factoryId     Int?
+  driverId      Int?
+  vehicleId     Int?
+  status        SupplierShipmentStatus @default(scheduled)
+  plannedDate   DateTime
+  pickedUpAt    DateTime?
+  deliveredAt   DateTime?
+  transportCost Decimal?               @db.Decimal(12, 2)
+  createdById   Int
+  createdAt     DateTime               @default(now())
+
+  // Set when the factory slip arrives (weight tolerance check) and, when over tolerance, by an admin.
+  diffKg          Decimal?      @db.Decimal(12, 3)
+  diffPct         Decimal?      @db.Decimal(8, 3)
+  withinTolerance Boolean?
+  flagged         Boolean       @default(false)
+  payableKg       Decimal?      @db.Decimal(12, 3)
+  payableBasis    PayableBasis?
+  payableReason   String?
+
+  contract  SupplierContract @relation(fields: [contractId], references: [id])
+  factory   Factory?         @relation(fields: [factoryId], references: [id])
+  driver    Driver?          @relation(fields: [driverId], references: [userId])
+  vehicle   Vehicle?         @relation(fields: [vehicleId], references: [id])
+  createdBy User             @relation(fields: [createdById], references: [id])
+  slips     WeighSlip[]
+  payment   SupplierPayment?
+  sale      FactoryOrder?
+
+  @@index([contractId])
+  @@index([status])
+  @@index([driverId])
+  @@map("supplier_shipments")
+}
+
+// A signed weigh slip (photo or PDF). Immutable once saved; one per shipment and side.
+model WeighSlip {
+  id                 Int      @id @default(autoincrement())
+  supplierShipmentId Int
+  side               SlipSide
+  weightKg           Decimal  @db.Decimal(12, 3)
+  grossKg            Decimal? @db.Decimal(12, 3)
+  tareKg             Decimal? @db.Decimal(12, 3)
+  signedByName       String
+  signedByRole       String
+  slipNumber         String?
+  fileUrl            String
+  createdById        Int
+  createdAt          DateTime @default(now())
+
+  supplierShipment SupplierShipment @relation(fields: [supplierShipmentId], references: [id])
+  createdBy        User             @relation(fields: [createdById], references: [id])
+
+  @@unique([supplierShipmentId, side])
+  @@map("weigh_slips")
+}
+
+// What we owe a supplier for one shipment. Amounts are fixed when the row is created; only the paid fields are set, once.
+model SupplierPayment {
+  id                 Int                   @id @default(autoincrement())
+  supplierShipmentId Int                   @unique
+  businessUserId     Int
+  payableKg          Decimal               @db.Decimal(12, 3)
+  pricePerKg         Decimal               @db.Decimal(10, 2)
+  amountDue          Decimal               @db.Decimal(12, 2)
+  dueAt              DateTime
+  status             SupplierPaymentStatus @default(due)
+  paidAt             DateTime?
+  paidById           Int?
+  method             String?
+  reference          String?
+  createdAt          DateTime              @default(now())
+
+  supplierShipment SupplierShipment @relation(fields: [supplierShipmentId], references: [id])
+  business         BusinessProfile  @relation(fields: [businessUserId], references: [userId])
+  paidBy           User?            @relation(fields: [paidById], references: [id])
+
+  @@index([businessUserId])
+  @@index([status, dueAt])
+  @@map("supplier_payments")
 }

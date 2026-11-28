@@ -110,13 +110,41 @@ async function main() {
     }
   }
 
+  // PLACEHOLDER supplier and contract: replace with the real company and the signed terms.
+  const defacto = await prisma.user.upsert({
+    where: { email: 'defacto-placeholder@ecoplus.test' },
+    update: {},
+    create: { name: 'Defacto (placeholder)', email: 'defacto-placeholder@ecoplus.test', phone: '+201000000007', role: 'business', passwordHash },
+  });
+  await prisma.businessProfile.upsert({
+    where: { userId: defacto.id },
+    update: {},
+    create: { userId: defacto.id, businessName: 'Defacto (placeholder)', businessType: 'supplier' },
+  });
+  const cardboard = await prisma.materialType.findUniqueOrThrow({ where: { name: 'Cardboard' } });
+  const hasContract = await prisma.supplierContract.findFirst({ where: { businessUserId: defacto.id, materialTypeId: cardboard.id } });
+  if (!hasContract) {
+    await prisma.supplierContract.create({
+      data: {
+        businessUserId: defacto.id,
+        materialTypeId: cardboard.id,
+        tolerancePct: 2,
+        expectedMonthlyKg: 5000,
+        pickupSchedule: 'PLACEHOLDER: weekly pickup, day to be agreed',
+        paymentTermsDays: 30,
+        startsAt: new Date('2027-01-01T00:00:00Z'),
+        notes: 'PLACEHOLDER contract. All numbers are examples until a real contract is signed.',
+      },
+    });
+  }
+
   await prisma.vehicle.upsert({
     where: { plate: 'TEST-123' },
     update: {},
     create: { plate: 'TEST-123', type: 'pickup truck', capacityKg: 1000 },
   });
 
-  console.log('Seed finished: 4 levels, %d materials, 1 warehouse, 1 factory, %d test users.', MATERIALS.length, accounts.length);
+  console.log('Seed finished: 4 levels, %d materials, 1 warehouse, 1 factory, %d test users, 1 placeholder supplier contract.', MATERIALS.length, accounts.length);
 }
 
 main()

@@ -1,11 +1,11 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import type { AuthUser } from '../auth/auth-user.js';
-import type { Env } from '../config/env.js';
 import { toPage } from '../common/pagination.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { OrderStatus } from '../generated/prisma/enums.js';
+import { InvoiceIssuer } from '../invoices/invoice-issuer.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { PricesService } from '../prices/prices.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PushService } from '../push/push.service.js';
 import { planAllocation } from './allocation.js';
@@ -26,9 +26,10 @@ const D = (v: number | string) => new Prisma.Decimal(v);
 export class OrdersService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly config: ConfigService<Env, true>,
     private readonly notifications: NotificationsService,
     private readonly push: PushService,
+    private readonly prices: PricesService,
+    private readonly invoices: InvoiceIssuer,
   ) {}
 
   async list(user: AuthUser, { limit, cursor, status, factoryId }: ListOrdersDto) {
@@ -80,7 +81,7 @@ export class OrdersService {
     const orderId = await this.prisma.$transaction(async (tx) => {
       const order = await tx.factoryOrder.create({ data: { factoryId } });
       for (const line of lines) {
-        const unitPrice = material.get(line.materialTypeId)!.pricePerKg;
+        const unitPrice = await this.prices.priceAt(tx, line.materialTypeId, 'sell', new Date(), factoryId);
         const takes = await this.reserve(tx, line);
         for (const take of takes) {
           await tx.orderItem.create({
@@ -165,28 +166,11 @@ export class OrdersService {
 
       if (to === 'delivered') {
         await tx.batch.updateMany({ where: { id: { in: order.items.map((i) => i.batchId!).filter(Boolean) } }, data: { status: 'sold' } });
-        await this.issueInvoice(tx, id, order.items);
+        await this.invoices.issue(tx, id, order.items);
       }
       await this.notifyFactory(tx, order.factoryId, `Order ${to}`, `Order ${id} is now ${to}.`);
     });
     return this.get(user, id);
-  }
-
-  private async issueInvoice(tx: Tx, orderId: number, items: { quantityKg: Prisma.Decimal; unitPrice: Prisma.Decimal }[]) {
-    const total = items.reduce((sum, i) => sum.add(i.quantityKg.mul(i.unitPrice)), D(0)).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
-    // Take the id first so the invoice number can contain it without a second write.
-    const [{ id }] = await tx.$queryRaw<{ id: bigint }[]>`SELECT nextval(pg_get_serial_sequence('invoices', 'id')) AS id`;
-    const dueDays = this.config.get('INVOICE_DUE_DAYS', { infer: true });
-    const now = new Date();
-    await tx.invoice.create({
-      data: {
-        id: Number(id),
-        orderId,
-        number: `ECO-INV-${now.getUTCFullYear()}-${String(id).padStart(6, '0')}`,
-        total,
-        dueAt: new Date(now.getTime() + dueDays * 86_400_000),
-      },
-    });
   }
 
   private async notifyFactory(tx: Tx, factoryId: number, title: string, body: string) {

@@ -140,6 +140,43 @@ users, so raise `OTP_IP_HOURLY_LIMIT` if real people get blocked.
 secret, tokens signed with the old one still work. 3) After `JWT_ACCESS_TTL` has passed, empty `JWT_ACCESS_SECRET_PREVIOUS` and deploy again.
 Refresh tokens are random values and are not affected. Phone codes sent in the last 5 minutes stop working at step 2 (the user asks for a new one).
 
+## B2B supply: supplier pickups, prices, payments and profit
+
+A company (for example a clothing maker) hands over textile and packaging waste under a contract. EcoPlus picks it up, a signed weigh
+slip is saved at both ends, the supplier is paid, the material is sold to a factory and the profit is reported. It is separate from the
+household flow: no QR code, no handover code, no points. One page with the whole flow: [`docs/b2b-flow.md`](../../docs/b2b-flow.md).
+All prices, tolerances and terms in the seed are placeholders until real quotes and contracts exist.
+
+| Call | Who | What it does |
+| --- | --- | --- |
+| `POST /material-prices` | admin | Adds a `buy` or `sell` price per kg that applies from `effectiveFrom` (default now), optionally for one `factoryId`. History is append-only; each change writes `material_price_set` to the audit log |
+| `GET /material-prices?materialTypeId&kind` | admin | Price history, newest first |
+| `GET /material-prices/current?at&factoryId` | admin | Buy and sell price of every active material at a date |
+| `POST /supplier-contracts` | admin | Contract: supplier, material, optional `buyPricePerKg`, `tolerancePct` (0 to 20), expected monthly kg, pickup schedule, payment terms. `409 active_contract_exists` for a second active contract of the same supplier and material |
+| `GET /supplier-contracts`, `GET /supplier-contracts/:id`, `PATCH /supplier-contracts/:id` | admin | List (filters `businessUserId`, `materialTypeId`, `isActive`), read, change or end (`isActive=false`) |
+| `POST /supplier-shipments` | admin, employee | Plans a pickup under an active contract (optional factory, driver, vehicle, transport cost) |
+| `GET /supplier-shipments`, `GET /supplier-shipments/:id` | admin, employee, driver | Admin sees all; employee and driver see only shipments they created or drive (`404` for the rest) |
+| `PATCH /supplier-shipments/:id/status` | admin, employee, driver | `scheduled -> picked_up -> (slip) -> delivered -> (slip) -> closed`, or `cancelled` (admin only). The two weighed states are set by the slips (`409 set_by_slip` if asked by hand) |
+| `POST /supplier-shipments/:id/slips` | admin, employee, driver | Multipart: `file` (JPEG, PNG or PDF, same size limit as photos, type read from the first bytes), `side` (`pickup` or `factory`), `weightKg`, optional `grossKg`/`tareKg`/`slipNumber`, `signedByName`, `signedByRole`. One per side (`409 slip_exists`), pickup slip while `picked_up`, factory slip while `delivered`. Cannot be changed afterwards |
+| `GET /supplier-shipments/:id/slips`, `GET /supplier-shipments/:id/slips/:slipId/file` | admin, employee, driver | Slips and the private file, only for people who may see the shipment |
+| `PATCH /supplier-shipments/:id/payable` | admin | Decides the payable weight of a shipment flagged for being over tolerance: `basis` `pickup`, `factory` or `manual` (with `payableKg`) and a `reason`. Once (`409 payable_already_set`), audited |
+| `GET /supplier-payments?status=due\|paid\|overdue&supplierId` | admin | What we owe suppliers. Overdue is computed (due and past `dueAt`), never stored |
+| `POST /supplier-payments/:id/pay` | admin | `method` (`cash`, `bank_transfer`, `cheque`, `other`) and optional `reference`. `409 already_paid` the second time, audited |
+| `POST /supplier-shipments/:id/sell` | admin | `{ factoryId, materialTypeId }`: a delivered order with one line (factory slip weight x sell price at the delivery date) and its invoice. `409 already_sold` the second time |
+| `GET /admin/reports/profit?from&to&supplierId&factoryId` and `.csv` | admin | Per shipment, per month and in total: revenue (invoice) - supplier cost - transport. Unsold or uncosted shipments are listed as `incomplete` and not counted |
+
+Rules worth knowing:
+
+- **Prices.** `priceAt(material, kind, date, factory?)` picks the newest price that started on or before the date; a factory's own price beats the general one;
+  when no history applies it falls back to the old `material_types.pricePerKg`. Orders, the catalog and cash payouts use it. Changing a price never changes an old order or invoice.
+  `PATCH /materials/:id` with a new `pricePerKg` also adds a `sell` row, so the two stay in step.
+- **Tolerance.** When the factory slip is saved, `diff = factory - pickup`. Within the contract's `tolerancePct` (exactly on the limit counts as within) the payable weight is the pickup
+  weight and the payment is created. Over it, the shipment is `flagged`, admins get a notification, and no payment exists until an admin decides the weight.
+- **Supplier payment.** `amountDue = payableKg x price`, rounded half up to 2 decimals. The price is frozen when the row is created: the contract's own `buyPricePerKg`, otherwise the buy price at the pickup date.
+  `dueAt = pickup date + paymentTermsDays`. The database keeps the amounts fixed, allows one pay and never deletes.
+- **Sale.** Uses the same `InvoiceIssuer` as normal orders. The order stores `supplierShipmentId` (unique), so a shipment is sold once.
+- **Profit.** A missing transport cost counts as 0 and the row says `transportCostMissing`. Shipments are placed by pickup date. `scheduled` and `cancelled` shipments are not in the report.
+
 ## Tests
 
 ```bash
@@ -178,7 +215,11 @@ src/weighing/      the weighing transaction (weight, points, batch, status, noti
 src/points/        points formula, ledger, level progression, leaderboard
 src/warehouse/     batches and stock
 src/notifications/ in-app notifications
-src/admin/         staff create a request for a customer
+src/admin/         staff create a request for a customer; payouts; profit report
+src/prices/        buy and sell price history and priceAt
+src/supplier-contracts/  B2B supplier contracts
+src/supplier-shipments/  supplier pickups, status machine, weigh slips, tolerance, sale
+src/supplier-payments/   what we owe suppliers
 test/              end-to-end tests
 ```
 
@@ -201,6 +242,7 @@ The Prisma schema follows the dictionary (section 6b) with a few additions found
 | New table `device_tokens` | Phone push tokens for notifications |
 | `shipments.status` can go `assigned` -> `created` | A planned route can be changed, the shipment returns to waiting |
 | `points_ledger` trigger | Blocks UPDATE and DELETE, so history cannot be rewritten |
+| B2B tables `material_prices`, `supplier_contracts`, `supplier_shipments`, `weigh_slips`, `supplier_payments` | The supplier flow; see the B2B section above. `factory_orders.supplierShipmentId` links a sale to its shipment |
 
 That makes 24 tables, not 22 as written in the document. Each change above also needs to be copied into the
 project document (ERD and dictionary).

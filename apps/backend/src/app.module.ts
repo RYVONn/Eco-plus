@@ -17,6 +17,7 @@ import { HealthController } from './health/health.controller.js';
 import { InvoicesModule } from './invoices/invoices.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { OrdersModule } from './orders/orders.module.js';
+import { PricesModule } from './prices/prices.module.js';
 import { PointsModule } from './points/points.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { PushModule } from './push/push.module.js';
@@ -24,6 +25,9 @@ import { RequestsModule } from './requests/requests.module.js';
 import { RoutesModule } from './routes/routes.module.js';
 import { ScansModule } from './scans/scans.module.js';
 import { ShipmentsModule } from './shipments/shipments.module.js';
+import { SupplierContractsModule } from './supplier-contracts/supplier-contracts.module.js';
+import { SupplierPaymentsModule } from './supplier-payments/supplier-payments.module.js';
+import { SupplierShipmentsModule } from './supplier-shipments/supplier-shipments.module.js';
 import { UploadsModule } from './uploads/uploads.module.js';
 import { WarehouseModule } from './warehouse/warehouse.module.js';
 import { WeighingModule } from './weighing/weighing.module.js';
@@ -46,6 +50,10 @@ import { WeighingModule } from './weighing/weighing.module.js';
     WarehouseModule,
     FleetModule,
     CatalogModule,
+    PricesModule,
+    SupplierContractsModule,
+    SupplierShipmentsModule,
+    SupplierPaymentsModule,
     FactoriesModule,
     OrdersModule,
     InvoicesModule,
