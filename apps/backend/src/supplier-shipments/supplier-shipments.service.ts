@@ -1,9 +1,9 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth-user.js';
 import { toPage } from '../common/pagination.js';
-import type { Prisma } from '../generated/prisma/client.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { ChangeStatusDto, CreateSupplierShipmentDto, ListSupplierShipmentsDto } from './supplier-shipments.schemas.js';
+import type { ChangeStatusDto, CreateSupplierShipmentDto, ListSupplierShipmentsDto, SetPayableDto } from './supplier-shipments.schemas.js';
 import { SLIP_STATUSES, canTransition } from './supplier-shipment-status.js';
 
 export const supplierShipmentInclude = {
@@ -77,6 +77,44 @@ export class SupplierShipmentsService {
         },
         include: supplierShipmentInclude,
       });
+    });
+  }
+
+  /** An admin decides the payable weight of a shipment that was flagged for being over tolerance. Decided once, audited. */
+  async setPayable(admin: AuthUser, id: number, dto: SetPayableDto) {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM supplier_shipments WHERE id = ${id} FOR UPDATE`;
+      const shipment = await tx.supplierShipment.findUnique({ where: { id }, include: { contract: true, slips: true } });
+      if (!shipment) throw new NotFoundException('Supplier shipment not found.');
+      if (!shipment.flagged) throw new ConflictException({ code: 'not_flagged', message: 'Only a shipment flagged for being over tolerance needs a decision.' });
+      if (shipment.payableKg) throw new ConflictException({ code: 'payable_already_set', message: 'The payable weight was already decided.' });
+
+      const pickup = shipment.slips.find((s) => s.side === 'pickup')!.weightKg;
+      const factory = shipment.slips.find((s) => s.side === 'factory')!.weightKg;
+      let payableKg: Prisma.Decimal;
+      if (dto.basis === 'pickup') payableKg = pickup;
+      else if (dto.basis === 'factory') payableKg = factory;
+      else {
+        payableKg = new Prisma.Decimal(dto.payableKg!);
+        if (payableKg.lte(0) || payableKg.gt(Prisma.Decimal.max(pickup, factory))) {
+          throw new UnprocessableEntityException({ code: 'payable_out_of_range', message: 'payableKg must be more than 0 and not more than the heavier slip.' });
+        }
+      }
+
+      const updated = await tx.supplierShipment.update({
+        where: { id },
+        data: { payableKg, payableBasis: dto.basis, payableReason: dto.reason },
+        include: supplierShipmentInclude,
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId: admin.id,
+          action: 'supplier_payable_set',
+          targetUserId: shipment.contract.businessUserId,
+          details: { shipmentId: id, basis: dto.basis, payableKg: payableKg.toString(), reason: dto.reason, diffKg: shipment.diffKg?.toString() ?? null, diffPct: shipment.diffPct?.toString() ?? null },
+        },
+      });
+      return updated;
     });
   }
 }

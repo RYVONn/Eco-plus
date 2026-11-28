@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 // Multipart fields arrive as text. Weights are kept as text so no float ever touches them.
-const weight = z.string().trim().regex(/^\d{1,9}(\.\d{1,3})?$/, 'Use a number with at most 3 decimals');
+export const weight = z.string().trim().regex(/^\d{1,9}(\.\d{1,3})?$/, 'Use a number with at most 3 decimals');
 const blankToUndefined = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? undefined : v);
 
 export const createSlipSchema = z.object({

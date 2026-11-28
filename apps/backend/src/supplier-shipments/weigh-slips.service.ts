@@ -2,9 +2,11 @@ import { ConflictException, Injectable, NotFoundException, UnprocessableEntityEx
 import type { AuthUser } from '../auth/auth-user.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { WeighSlip } from '../generated/prisma/client.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { UploadsService } from '../uploads/uploads.service.js';
 import { SupplierShipmentsService } from './supplier-shipments.service.js';
+import { checkTolerance } from './tolerance.js';
 import type { CreateSlipDto } from './weigh-slips.schemas.js';
 
 /** What the API returns: the stored key is replaced by the download path that checks who may see the shipment. */
@@ -18,6 +20,7 @@ export class WeighSlipsService {
     private readonly prisma: PrismaService,
     private readonly shipments: SupplierShipmentsService,
     private readonly uploads: UploadsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async create(user: AuthUser, shipmentId: number, dto: CreateSlipDto, file: { buffer: Buffer } | undefined) {
@@ -56,10 +59,11 @@ export class WeighSlipsService {
             createdById: user.id,
           },
         });
-        await tx.supplierShipment.update({
-          where: { id: shipmentId },
-          data: { status: dto.side === 'pickup' ? 'weighed_at_pickup' : 'weighed_at_factory' },
-        });
+        if (dto.side === 'pickup') {
+          await tx.supplierShipment.update({ where: { id: shipmentId }, data: { status: 'weighed_at_pickup' } });
+        } else {
+          await this.applyTolerance(tx, user, shipmentId, weight);
+        }
         return created;
       });
       return slipView(slip);
@@ -83,5 +87,42 @@ export class WeighSlipsService {
     const slip = await this.prisma.weighSlip.findFirst({ where: { id: slipId, supplierShipmentId: shipmentId } });
     if (!slip) throw new NotFoundException('Slip not found.');
     return this.uploads.openSlipFile(slip.fileUrl);
+  }
+
+  /** Runs when the factory slip is saved: stores the difference and either fixes the payable weight or flags the shipment. */
+  private async applyTolerance(tx: Prisma.TransactionClient, user: AuthUser, shipmentId: number, factoryKg: Prisma.Decimal) {
+    const shipment = await tx.supplierShipment.findUniqueOrThrow({ where: { id: shipmentId }, include: { contract: true } });
+    const pickup = await tx.weighSlip.findUniqueOrThrow({ where: { supplierShipmentId_side: { supplierShipmentId: shipmentId, side: 'pickup' } } });
+    const result = checkTolerance(pickup.weightKg, factoryKg, shipment.contract.tolerancePct);
+
+    await tx.supplierShipment.update({
+      where: { id: shipmentId },
+      data: {
+        status: 'weighed_at_factory',
+        diffKg: result.diffKg,
+        diffPct: result.diffPct,
+        withinTolerance: result.withinTolerance,
+        ...(result.withinTolerance ? { payableKg: pickup.weightKg, payableBasis: 'pickup' } : { flagged: true }),
+      },
+    });
+    if (result.withinTolerance) return;
+
+    await tx.auditLog.create({
+      data: {
+        actorId: user.id,
+        action: 'supplier_shipment_flagged',
+        targetUserId: shipment.contract.businessUserId,
+        details: { shipmentId, diffKg: result.diffKg.toString(), diffPct: result.diffPct.toString(), tolerancePct: shipment.contract.tolerancePct.toString() },
+      },
+    });
+    const admins = await tx.user.findMany({ where: { role: 'admin', isActive: true }, select: { id: true } });
+    for (const a of admins) {
+      await this.notifications.notify(
+        a.id,
+        'Supplier shipment needs a decision',
+        `Supplier shipment ${shipmentId} differs by ${result.diffPct.toString()}% (${result.diffKg.toString()} kg), more than the ${shipment.contract.tolerancePct.toString()}% allowed. Decide the payable weight.`,
+        tx,
+      );
+    }
   }
 }

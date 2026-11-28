@@ -7,9 +7,11 @@ import {
   type ChangeStatusDto,
   type CreateSupplierShipmentDto,
   type ListSupplierShipmentsDto,
+  type SetPayableDto,
   changeStatusSchema,
   createSupplierShipmentSchema,
   listSupplierShipmentsSchema,
+  setPayableSchema,
 } from './supplier-shipments.schemas.js';
 import { SupplierShipmentsService } from './supplier-shipments.service.js';
 
@@ -46,5 +48,12 @@ export class SupplierShipmentsController {
   @ApiOperation({ summary: 'Move a supplier shipment along its states. Weighed states are set by the weigh slips' })
   changeStatus(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number, @Body(new ZodValidationPipe(changeStatusSchema)) dto: ChangeStatusDto) {
     return this.shipments.changeStatus(user, id, dto);
+  }
+
+  @Roles('admin')
+  @Patch(':id/payable')
+  @ApiOperation({ summary: 'Decide the payable weight of a shipment flagged for being over tolerance (basis and reason; audited; once)' })
+  setPayable(@CurrentUser() admin: AuthUser, @Param('id', ParseIntPipe) id: number, @Body(new ZodValidationPipe(setPayableSchema)) dto: SetPayableDto) {
+    return this.shipments.setPayable(admin, id, dto);
   }
 }
