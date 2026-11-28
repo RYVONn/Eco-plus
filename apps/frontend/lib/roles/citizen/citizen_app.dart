@@ -29,11 +29,32 @@ class _BoolNotifier extends Notifier<bool> {
 }
 
 /// Citizen: onboarding, scan a bag, book a pickup, follow the shipment, see points and impact.
-class CitizenApp extends ConsumerWidget {
+class CitizenApp extends ConsumerStatefulWidget {
   const CitizenApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CitizenApp> createState() => _CitizenAppState();
+}
+
+class _CitizenAppState extends ConsumerState<CitizenApp> {
+  Timer? _poll;
+
+  @override
+  void initState() {
+    super.initState();
+    if (ref.read(realAccountProvider)) {
+      _poll = Timer.periodic(const Duration(seconds: 15), (_) => ref.read(citizenProvider.notifier).refresh());
+    }
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final onboarded = ref.watch(citizenOnboardedProvider);
     if (!onboarded) return const OnboardingPage();
     return Navigator(onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => const _Tabs()));
