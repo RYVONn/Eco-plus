@@ -25,6 +25,10 @@ const envSchema = z.object({
   // Decision rule v1: a bag is worth a trip when its fill level reaches the threshold.
   READY_FILL_THRESHOLD: z.coerce.number().min(0).max(1).default(0.6),
   BUSINESS_READY_FILL_THRESHOLD: z.coerce.number().min(0).max(1).default(0.4),
+  // A scan's AI fill level only drives the pickup decision when the model is at least this sure; otherwise the user's own fill level is used.
+  AI_CONFIDENCE_THRESHOLD: z.coerce.number().min(0).max(1).default(0.8),
+  // How many kg a full bag holds. Used only to compare the AI fill level with the weighed kg in the accuracy report. Placeholder until measured.
+  AI_BAG_CAPACITY_KG: z.coerce.number().positive().default(10),
   // Decision rule v2: a bag below the threshold is still collected when another open shipment is
   // within this many metres and the bag is at least MERGE_MIN_FILL full (the trip happens anyway).
   MERGE_RADIUS_M: z.coerce.number().positive().default(150),
