@@ -17,7 +17,13 @@ Branch names: `feat/moa-228-vehicles`, `fix/handover-code-check`, `docs/status-u
 
 ## Branch cleanup (28 Nov 2026)
 
-Deleted: every branch whose pull request was merged into `main` (21 of them). They can be restored from the pull request page ("Restore branch") or from the last commit shown here.
+Safe to delete: every branch whose pull request was merged into `main` (21 of them). The agent that wrote this has no permission to delete remote branches, so the owner runs the command below once. A deleted branch can be restored from its pull request page ("Restore branch") or from the last commit shown here. Then turn on Settings, General, "Automatically delete head branches" so this does not pile up again.
+
+```bash
+git push origin --delete $(awk -F'`' '/^\| `/ && /\| [0-9a-f]{9} \|$/ {print $2}' docs/WORKFLOW.md | sort -u)
+```
+
+Merged pull requests, last commit of each branch:
 
 | Branch | Last commit |
 | --- | --- |
