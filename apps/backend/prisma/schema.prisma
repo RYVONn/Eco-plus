@@ -486,6 +486,8 @@ model Notification {
   body   String
   isRead Boolean  @default(false)
   sentAt DateTime @default(now())
+  // The shipment the message is about, so a tap can open it. No relation: it is only a pointer.
+  shipmentId Int?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

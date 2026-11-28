@@ -134,6 +134,7 @@ describe('Core flow: scan -> request -> shipment -> collect -> weigh -> points -
     expect(await ledgerSum(citizen.id)).toBe(0);
     const notes = await http().get('/notifications').set(as(citizen.token)).expect(200);
     expect(notes.body.items[0].body).toContain('food contamination');
+    expect(notes.body.items[0].shipmentId).toBe(id);
   });
 
   it('validates the weighing form', async () => {

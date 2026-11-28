@@ -82,6 +82,7 @@ export class WeighingService {
           'Bag could not be accepted',
           `Your bag ${shipment.qrCode} was weighed at ${weight.toString()} kg but not accepted: ${dto.rejectReason}. No points were added.`,
           tx,
+          shipmentId,
         );
         return { weighing, pointsAwarded: 0, replay: false as const };
       }
@@ -131,6 +132,7 @@ export class WeighingService {
         'Bag weighed',
         `Your bag ${shipment.qrCode} weighed ${weight.toString()} kg (${material!.name}).${pointsText}`,
         tx,
+        shipmentId,
       );
 
       return {

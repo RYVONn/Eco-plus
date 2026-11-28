@@ -33,9 +33,12 @@ class NotificationsScreen extends ConsumerWidget {
     }
 
     Future<void> markOne(Json n) async {
-      if (n['isRead'] == true) return;
-      await ref.read(dioProvider).patch('/notifications/${n['id']}/read');
-      ref.invalidate(notificationsProvider);
+      final shipmentId = n['shipmentId'];
+      if (n['isRead'] != true) {
+        await ref.read(dioProvider).patch('/notifications/${n['id']}/read');
+        ref.invalidate(notificationsProvider);
+      }
+      if (shipmentId is int && context.mounted) context.push('/shipments/$shipmentId');
     }
 
     return Scaffold(
