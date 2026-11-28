@@ -330,7 +330,8 @@ class HomePage extends ConsumerWidget {
               onPressed: () async {
                 if (user != null && !user.isDemo) {
                   await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => const ScanScreen()));
-                  await ref.read(citizenProvider.notifier).refresh();
+                  final ok = await ref.read(citizenProvider.notifier).refresh();
+            if (!ok && context.mounted) toast(context, t('مقدرناش نحدّث الحالة', 'Could not refresh the status'));
                 } else {
                   pushPage(context, const ScanPage());
                 }
@@ -611,7 +612,7 @@ class _ShipsPageState extends ConsumerState<ShipsPage> {
             child: Row3(
               title: s.id,
               subtitle: '${s.bags} ${t('أكياس', 'bags')} · ${t(s.whenAr, s.whenEn)}',
-              trailing: Tag(s.done ? t('خلصت', 'Done') : t('شغالة', 'Active'), color: s.done ? context.eco.inkSoft : context.eco.primary),
+              trailing: Tag(s.ended != null ? (s.ended == 'rejected' ? t('اترفضت', 'Rejected') : t('اتلغت', 'Cancelled')) : s.done ? t('خلصت', 'Done') : t('شغالة', 'Active'), color: s.done ? context.eco.inkSoft : context.eco.primary),
               onTap: () => pushPage(context, ShipDetailPage(s.id)),
             ),
           ),
@@ -635,6 +636,12 @@ class ShipDetailPage extends ConsumerWidget {
       );
     }
     final ship = found.first;
+    if (ship.ended != null) {
+      return Scaffold(
+        appBar: RoleBar(title: id),
+        body: Center(child: Text(ship.ended == 'rejected' ? t('الاستلام ده اترفض', 'This pickup was rejected') : t('الاستلام ده اتلغى', 'This pickup was cancelled'))),
+      );
+    }
     final real = ref.watch(realAccountProvider);
     final c = context.eco;
     final steps = [
