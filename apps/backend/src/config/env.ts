@@ -80,6 +80,20 @@ const envSchema = z.object({
     .min(32)
     .optional()
     .or(z.literal('').transform(() => undefined)),
+  // Error reporting. Empty SENTRY_DSN switches it off completely.
+  SENTRY_DSN: z
+    .string()
+    .url()
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
+  SENTRY_ENVIRONMENT: z
+    .string()
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+  SENTRY_RELEASE: z
+    .string()
+    .optional()
+    .transform((v) => (v ? v : undefined)),
   UPLOAD_DIR: z.string().default('./uploads'),
   // Vercel Blob read/write token. When set, bag photos go to a private Blob store instead of UPLOAD_DIR.
   BLOB_READ_WRITE_TOKEN: z
