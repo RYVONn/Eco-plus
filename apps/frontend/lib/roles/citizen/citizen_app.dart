@@ -4,7 +4,9 @@ import 'package:eco_ui/eco_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/api.dart' show ApiError, dioProvider;
 import '../../core/session.dart';
+import '../../features/notifications/notifications_screen.dart' show notificationsProvider;
 import '../../features/citizen/scan_screen.dart';
 import '../../features/impact/impact_view.dart';
 import '../common/kit.dart';
@@ -287,6 +289,7 @@ class HomePage extends ConsumerWidget {
     final li = levelIndex(st.points);
     final next = li + 1 < levels.length ? levels[li + 1] : null;
     final active = st.active;
+    final real = ref.watch(realAccountProvider);
     final tips = [
       (Icons.cleaning_services_rounded, t('اغسل العلب', 'Rinse containers'), t('العلب النضيفة بتاخد نقاط أكتر.', 'Clean items earn more.')),
       (Icons.description_rounded, t('افصل الورق', 'Separate paper'), t('الورق المبلول مش بيتقبل.', 'Wet paper is not accepted.')),
@@ -323,7 +326,13 @@ class HomePage extends ConsumerWidget {
           Row3(
             leading: Icon(Icons.local_shipping_rounded, color: c.primary),
             title: '${active.id} · ${t(active.whenAr, active.whenEn)}',
-            subtitle: t('النهارده · 4 – 6 م', 'Today · 4 – 6 PM'),
+            subtitle: real
+                ? switch (active.step) {
+                    0 => t('مستني سواق', 'Waiting for a driver'),
+                    1 => t('السواق اتعيّن', 'Driver assigned'),
+                    _ => t('اتستلم، مستني الوزن', 'Collected, waiting to be weighed'),
+                  }
+                : t('النهارده · 4 – 6 م', 'Today · 4 – 6 PM'),
             trailing: Tag(t('تتبّع', 'Track')),
             onTap: () => pushPage(context, ShipDetailPage(active.id)),
           ).fadeUp(index: 1),
@@ -599,15 +608,16 @@ class ShipDetailPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(txProvider);
     final ship = ref.watch(citizenProvider).ships.firstWhere((s) => s.id == id);
+    final real = ref.watch(realAccountProvider);
     final c = context.eco;
     final steps = [
       (t('اتحجز', 'Booked'), t('استلامك اتأكد.', 'Your pickup is confirmed.')),
-      (t('السواق اتعيّن', 'Driver assigned'), t('بيجيلك 4 – 6 م.', 'Arrives 4 – 6 PM.')),
+      (t('السواق اتعيّن', 'Driver assigned'), real ? t('السواق جاي لك.', 'A driver is on the way.') : t('بيجيلك 4 – 6 م.', 'Arrives 4 – 6 PM.')),
       (t('اتستلم', 'Collected'), t('السواق استلم الأكياس.', 'The driver has the bags.')),
       (t('اتوزن', 'Weighed'), t('النقاط اتضافت.', 'Points added.')),
     ];
     final adv = [t('السواق اتعيّن (تجربة)', 'Assign driver (demo)'), t('السواق وصل واستلم (تجربة)', 'Driver collected (demo)'), t('الوزن في المخزن (تجربة)', 'Warehouse weighs (demo)'), t('شوف نقاطك', 'See your points')];
-    final showCode = ship.step == 1 || ship.step == 2;
+    final showCode = (ship.step == 1 || ship.step == 2) && (!real || ship.code != null);
     return Scaffold(
       appBar: RoleBar(title: ship.id),
       body: ListView(padding: const EdgeInsets.all(16), children: [
@@ -620,7 +630,7 @@ class ShipDetailPage extends ConsumerWidget {
               subtitle: steps[i].$2,
             ),
           ),
-        if (ship.step >= 1 && ship.step < 3) ...[
+        if (!real && ship.step >= 1 && ship.step < 3) ...[
           SectionLabel(t('السواق', 'Your driver')),
           Row3(
             leading: Icon(Icons.person_rounded, color: c.primary),
@@ -641,8 +651,10 @@ class ShipDetailPage extends ConsumerWidget {
           ),
         ],
         const SizedBox(height: 16),
-        BigButton(adv[ship.step], onTap: () {
-          if (ship.step < 3) {
+        BigButton(real && ship.step < 3 ? t('تحديث الحالة', 'Refresh status') : adv[ship.step], onTap: () async {
+          if (real && ship.step < 3) {
+            await ref.read(citizenProvider.notifier).refresh();
+          } else if (ship.step < 3) {
             ref.read(citizenProvider.notifier).advance(id);
             if (ship.step == 2) toast(context, '+42 ${t('نقطة', 'points')}');
           } else {
@@ -652,15 +664,30 @@ class ShipDetailPage extends ConsumerWidget {
         }),
         if (!ship.done) ...[
           const SizedBox(height: 10),
-          BigButton(t('بلّغ عن مشكلة', 'Report an issue'), outlined: true, onTap: () => pushPage(context, const IssuePage())),
+          BigButton(t('بلّغ عن مشكلة', 'Report an issue'), outlined: true, onTap: () => pushPage(context, IssuePage(shipment: id))),
         ],
       ]),
     );
   }
 }
 
+/// Sends a message to the support team through the public contact form, with the account's own name and phone or email.
+Future<bool> _sendToSupport(WidgetRef ref, String message, Tx t) async {
+  final user = ref.read(sessionProvider).value;
+  if (user == null) return false;
+  try {
+    await ref.read(dioProvider).post('/contact', data: {'name': user.name, 'contact': user.phone ?? user.email ?? '', 'message': message});
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 class IssuePage extends ConsumerStatefulWidget {
-  const IssuePage({super.key});
+  const IssuePage({super.key, this.shipment});
+
+  /// The pickup the report is about, sent to the support team.
+  final String? shipment;
 
   @override
   ConsumerState<IssuePage> createState() => _IssuePageState();
@@ -683,7 +710,13 @@ class _IssuePageState extends ConsumerState<IssuePage> {
             child: Row3(leading: Icon(_i == k ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: _i == k ? c.primary : c.inkSoft), title: issues[k], onTap: () => setState(() => _i = k)),
           ),
         const SizedBox(height: 12),
-        BigButton(t('ابعت', 'Send'), onTap: _i < 0 ? null : () {
+        BigButton(t('ابعت', 'Send'), onTap: _i < 0 ? null : () async {
+          if (ref.read(realAccountProvider)) {
+            final ok = await _sendToSupport(ref, '${widget.shipment ?? ''}: ${issues[_i]}', t);
+            if (!context.mounted) return;
+            if (!ok) return toast(context, t('مقدرناش نبعت البلاغ', 'Could not send the report'));
+          }
+          if (!context.mounted) return;
           toast(context, t('اتبعت البلاغ', 'Report sent'));
           Navigator.of(context).pop();
         }),
@@ -801,14 +834,17 @@ class MePage extends ConsumerWidget {
     final t = ref.watch(txProvider);
     final user = ref.watch(sessionProvider).value;
     final c = context.eco;
+    final real = ref.watch(realAccountProvider);
     final name = user?.name ?? t('سارة', 'Sara');
     return Scaffold(
       appBar: RoleBar(title: t('حسابي', 'Profile'), back: false),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Row3(leading: CircleAvatar(radius: 24, backgroundColor: c.primary, child: Text(name.characters.first, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))), title: name, subtitle: '10 0000 0000'),
+        Row3(leading: CircleAvatar(radius: 24, backgroundColor: c.primary, child: Text(name.characters.first, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))), title: name, subtitle: real ? (user?.phone ?? user?.email ?? '') : '10 0000 0000'),
         const SizedBox(height: 12),
-        Row3(leading: const Icon(Icons.place_rounded), title: t('عناويني', 'My addresses'), onTap: () => pushPage(context, const AddrsPage())),
-        const SizedBox(height: 8),
+        if (!real) ...[
+          Row3(leading: const Icon(Icons.place_rounded), title: t('عناويني', 'My addresses'), onTap: () => pushPage(context, const AddrsPage())),
+          const SizedBox(height: 8),
+        ],
         Row3(leading: const Icon(Icons.notifications_rounded), title: t('التنبيهات', 'Notifications'), onTap: () => pushPage(context, const NotifsPage())),
         const SizedBox(height: 8),
         Row3(leading: const Icon(Icons.bar_chart_rounded), title: t('أثري', 'My impact'), onTap: () => pushPage(context, const ImpactPage())),
@@ -816,15 +852,17 @@ class MePage extends ConsumerWidget {
         Row3(leading: const Icon(Icons.help_outline_rounded), title: t('المساعدة', 'Help'), onTap: () => pushPage(context, const HelpPage())),
         const SizedBox(height: 8),
         Row3(leading: Icon(Icons.delete_outline_rounded, color: c.danger), title: t('مسح الحساب', 'Delete account'), onTap: () => pushPage(context, const DeletePage())),
-        SectionLabel(t('عندك كافيه أو محل؟', 'Own a café or shop?')),
-        EcoCard(
-          color: c.surfaceAlt,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(t('افتح حساب بيزنس.', 'Open a business account.')),
-            const SizedBox(height: 10),
-            BigButton(t('افتح حساب بيزنس', 'Open business account'), outlined: true, onTap: () => toast(context, t('قريباً (تجربة)', 'Coming soon (demo)'))),
-          ]),
-        ),
+        if (!real) ...[
+          SectionLabel(t('عندك كافيه أو محل؟', 'Own a café or shop?')),
+          EcoCard(
+            color: c.surfaceAlt,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(t('افتح حساب بيزنس.', 'Open a business account.')),
+              const SizedBox(height: 10),
+              BigButton(t('افتح حساب بيزنس', 'Open business account'), outlined: true, onTap: () => toast(context, t('قريباً (تجربة)', 'Coming soon (demo)'))),
+            ]),
+          ),
+        ],
         const SizedBox(height: 16),
         BigButton(t('تسجيل خروج', 'Sign out'), outlined: true, icon: Icons.logout_rounded, onTap: ref.read(sessionProvider.notifier).logout),
       ]),
@@ -869,6 +907,59 @@ class AddrsPage extends ConsumerWidget {
   }
 }
 
+/// A real account's notifications from the server: newest first, a tap marks one read.
+class _RealNotifsPage extends ConsumerWidget {
+  const _RealNotifsPage();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = ref.watch(txProvider);
+    final c = context.eco;
+    final list = ref.watch(notificationsProvider);
+    return Scaffold(
+      appBar: RoleBar(title: t('التنبيهات', 'Alerts'), actions: [
+        TextButton(
+          onPressed: () async {
+            await ref.read(dioProvider).post('/notifications/read-all');
+            ref.invalidate(notificationsProvider);
+          },
+          child: Text(t('اقرأ الكل', 'Mark all read')),
+        ),
+      ]),
+      body: RefreshIndicator(
+        onRefresh: () async => ref.invalidate(notificationsProvider),
+        child: list.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (_, _) => ListView(padding: const EdgeInsets.all(24), children: [
+            Text(t('مقدرناش نحمّل التنبيهات', 'Could not load the alerts'), textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            BigButton(t('حاول تاني', 'Try again'), outlined: true, onTap: () => ref.invalidate(notificationsProvider)),
+          ]),
+          data: (items) => items.isEmpty
+              ? ListView(padding: const EdgeInsets.all(24), children: [Text(t('مفيش تنبيهات لسه.', 'No alerts yet.'), textAlign: TextAlign.center, style: TextStyle(color: c.inkSoft))])
+              : ListView(padding: const EdgeInsets.all(16), children: [
+                  for (final n in items)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row3(
+                        leading: Icon(n['isRead'] == true ? Icons.notifications_none_rounded : Icons.notifications_active_rounded, color: c.primary),
+                        title: '${n['title']}',
+                        subtitle: '${n['body']}',
+                        onTap: () async {
+                          if (n['isRead'] != true) {
+                            await ref.read(dioProvider).patch('/notifications/${n['id']}/read');
+                            ref.invalidate(notificationsProvider);
+                          }
+                        },
+                      ),
+                    ),
+                ]),
+        ),
+      ),
+    );
+  }
+}
+
 class NotifsPage extends ConsumerWidget {
   const NotifsPage({super.key});
 
@@ -876,7 +967,9 @@ class NotifsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(txProvider);
     final prefs = ref.watch(citizenProvider.select((s) => s.prefs));
+    final real = ref.watch(realAccountProvider);
     final c = context.eco;
+    if (real) return const _RealNotifsPage();
     final alerts = [
       (Icons.local_shipping_rounded, t('السواق اتعيّن', 'Driver assigned'), t('بيجيلك النهارده 4 – 6 م.', 'Arrives today 4 – 6 PM.'), t('من 20 دقيقة', '20 min ago')),
       (Icons.star_rounded, t('+42 نقطة', '+42 points'), t('اتوزن الكيس: 4.2 كجم.', 'Weighed: 4.2 kg.'), t('امبارح', 'Yesterday')),
@@ -948,33 +1041,106 @@ class _HelpPageState extends ConsumerState<HelpPage> {
   }
 }
 
-class ContactPage extends ConsumerWidget {
+class ContactPage extends ConsumerStatefulWidget {
   const ContactPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ContactPage> createState() => _ContactPageState();
+}
+
+class _ContactPageState extends ConsumerState<ContactPage> {
+  final _subject = TextEditingController();
+  final _message = TextEditingController();
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _subject.dispose();
+    _message.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final t = ref.read(txProvider);
+    final real = ref.read(realAccountProvider);
+    if (real) {
+      if (_message.text.trim().length < 5) return toast(context, t('اكتب رسالة أطول', 'Write a longer message'));
+      setState(() => _busy = true);
+      final ok = await _sendToSupport(ref, '${_subject.text.trim()}\n${_message.text.trim()}'.trim(), t);
+      if (!mounted) return;
+      setState(() => _busy = false);
+      if (!ok) return toast(context, t('مقدرناش نبعت الرسالة', 'Could not send the message'));
+    }
+    toast(context, t('وصلتنا رسالتك', 'Message received'));
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final t = ref.watch(txProvider);
     return Scaffold(
       appBar: RoleBar(title: t('كلّمنا', 'Contact us')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        TextField(decoration: InputDecoration(labelText: t('الموضوع', 'Subject'))),
+        TextField(controller: _subject, decoration: InputDecoration(labelText: t('الموضوع', 'Subject'))),
         const SizedBox(height: 12),
-        TextField(maxLines: 5, decoration: InputDecoration(labelText: t('رسالتك', 'Your message'))),
+        TextField(controller: _message, maxLines: 5, decoration: InputDecoration(labelText: t('رسالتك', 'Your message'))),
         const SizedBox(height: 16),
-        BigButton(t('ابعت', 'Send'), onTap: () {
-          toast(context, t('وصلتنا رسالتك', 'Message received'));
-          Navigator.of(context).pop();
-        }),
+        BigButton(t('ابعت', 'Send'), onTap: _busy ? null : _send),
       ]),
     );
   }
 }
 
-class DeletePage extends ConsumerWidget {
+class DeletePage extends ConsumerStatefulWidget {
   const DeletePage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DeletePage> createState() => _DeletePageState();
+}
+
+class _DeletePageState extends ConsumerState<DeletePage> {
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _delete() async {
+    final t = ref.read(txProvider);
+    if (!ref.read(realAccountProvider)) {
+      toast(context, t('اتمسح الحساب (تجربة)', 'Account deleted (demo)'));
+      ref.read(sessionProvider.notifier).logout();
+      return;
+    }
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('متأكد؟', 'Are you sure?')),
+        content: Text(t('الحساب هيتمسح ومش هتقدر ترجع له.', 'The account will be deleted and cannot be restored.')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('لا', 'No'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(t('امسح', 'Delete'))),
+        ],
+      ),
+    );
+    if (sure != true) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(dioProvider).delete('/me');
+      if (mounted) await ref.read(sessionProvider.notifier).logout();
+    } catch (e) {
+      final err = ApiError.from(e);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = err.isNetwork ? t('مفيش اتصال بالخادم', 'Cannot reach the server') : err.message;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final t = ref.watch(txProvider);
     final c = context.eco;
     return Scaffold(
@@ -983,11 +1149,9 @@ class DeletePage extends ConsumerWidget {
         Row(children: [Icon(Icons.warning_amber_rounded, color: c.danger), const SizedBox(width: 8), Text(t('الخطوة دي مش بترجع', 'This cannot be undone'), style: Theme.of(context).textTheme.titleMedium?.copyWith(color: c.danger))]),
         const SizedBox(height: 10),
         Text(t('هنمسح بياناتك الشخصية. سجل النقاط بيتحفظ بدون اسمك لأسباب محاسبية.', 'We delete your personal data. The points log is kept without your name for accounting.'), style: TextStyle(color: c.inkSoft)),
+        if (_error != null) ...[const SizedBox(height: 12), Text(_error!, style: TextStyle(color: c.danger))],
         const SizedBox(height: 20),
-        BigButton(t('امسح حسابي', 'Delete my account'), danger: true, onTap: () {
-          toast(context, t('اتمسح الحساب (تجربة)', 'Account deleted (demo)'));
-          ref.read(sessionProvider.notifier).logout();
-        }),
+        BigButton(t('امسح حسابي', 'Delete my account'), danger: true, onTap: _busy ? null : _delete),
       ]),
     );
   }
