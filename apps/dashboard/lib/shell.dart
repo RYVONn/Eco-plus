@@ -20,6 +20,7 @@ final _all = <String, List<_Nav>>{
     _Nav('/routes', Icons.route_rounded, (t) => t.routes),
     _Nav('/orders', Icons.receipt_long_rounded, (t) => t.orders),
     _Nav('/invoices', Icons.request_quote_rounded, (t) => t.invoices),
+    _Nav('/users', Icons.group_rounded, (t) => t.users),
     _Nav('/fleet', Icons.directions_car_rounded, (t) => t.fleet),
     _Nav('/setup', Icons.tune_rounded, (t) => t.setup),
     _Nav('/map', Icons.map_rounded, (t) => t.map),
