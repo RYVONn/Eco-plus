@@ -43,6 +43,7 @@ export class AdminRequestsService {
 
     const scan = await this.scans.create(customer.id, {
       contentType: dto.contentType,
+      source: 'manual',
       fillLevel: dto.fillLevel,
       lat: dto.lat,
       lng: dto.lng,

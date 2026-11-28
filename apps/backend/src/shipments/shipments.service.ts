@@ -10,7 +10,7 @@ import type { ListShipmentsDto } from './shipments.schemas.js';
 const STAFF = ['admin', 'employee'];
 
 const withDetails = {
-  request: { include: { scan: { select: { id: true, userId: true, imageUrl: true, contentType: true, fillLevel: true } } } },
+  request: { include: { scan: { select: { id: true, userId: true, imageUrl: true, contentType: true, correctedContentType: true, fillLevel: true } } } },
   weighing: { include: { materialType: { select: { name: true } } } },
 } as const;
 

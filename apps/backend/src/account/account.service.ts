@@ -13,6 +13,17 @@ export class AccountService {
     private readonly uploads: UploadsService,
   ) {}
 
+  /** Turning it on stores the date; turning it off clears it. Photos already exported stay with whoever exported them. */
+  async setTrainingConsent(userId: number, consent: boolean) {
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data: { trainingConsent: consent, trainingConsentAt: consent ? new Date() : null },
+      select: { trainingConsent: true, trainingConsentAt: true },
+    });
+    await this.prisma.auditLog.create({ data: { actorId: userId, action: consent ? 'training_consent_given' : 'training_consent_withdrawn', targetUserId: userId } });
+    return user;
+  }
+
   /**
    * Closes a customer account at their own request. Name, phone, email, address, locations,
    * photos, notifications and devices are erased and the login is disabled. Weighings, points and
@@ -54,7 +65,7 @@ export class AccountService {
 
       await tx.user.update({
         where: { id: userId },
-        data: { name: 'Deleted user', phone: null, email: null, passwordHash, isActive: false },
+        data: { name: 'Deleted user', phone: null, email: null, passwordHash, isActive: false, trainingConsent: false, trainingConsentAt: null },
       });
       await tx.refreshToken.deleteMany({ where: { userId } });
       await tx.deviceToken.deleteMany({ where: { userId } });

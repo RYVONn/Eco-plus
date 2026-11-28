@@ -1,25 +1,40 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type { AuthUser } from '../auth/auth-user.js';
 import { type Pagination, toPage } from '../common/pagination.js';
+import type { Env } from '../config/env.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { effectiveFillLevel } from './scan-fill.js';
 import type { CreateScanDto } from './scans.schemas.js';
 
 const STAFF = ['admin', 'employee'];
 
 @Injectable()
 export class ScansService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: ConfigService<Env, true>,
+  ) {}
 
+  /** `fillLevel` is the value the pickup decision uses: the AI's when it is sure enough, else the user's. */
   create(userId: number, dto: CreateScanDto) {
+    const threshold = this.config.get('AI_CONFIDENCE_THRESHOLD', { infer: true });
+    const corrected = dto.correctedContentType !== undefined && dto.correctedContentType !== dto.contentType;
     return this.prisma.bagScan.create({
       data: {
         userId,
         imageUrl: dto.imageUrl,
         contentType: dto.contentType,
-        fillLevel: dto.fillLevel,
+        fillLevel: effectiveFillLevel({ source: dto.source, aiFillLevel: dto.aiFillLevel, confidence: dto.confidence, manualFillLevel: dto.fillLevel }, threshold),
+        aiFillLevel: dto.aiFillLevel,
+        contamination: dto.contamination,
+        confidence: dto.confidence,
+        modelVersion: dto.modelVersion,
+        userCorrected: corrected,
+        correctedContentType: corrected ? dto.correctedContentType : null,
         lat: dto.lat,
         lng: dto.lng,
-        source: 'manual',
+        source: dto.source,
       },
     });
   }

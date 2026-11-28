@@ -15,7 +15,7 @@ export class ScansController {
 
   @Roles('citizen', 'business')
   @Post()
-  @ApiOperation({ summary: 'Record a bag (photo URL, material type, optional fill level and location)' })
+  @ApiOperation({ summary: 'Record a bag: photo URL, material type, fill level and location. A scan from the AI also carries model version, AI fill level, contamination, confidence and the user correction; the AI fill level drives the pickup decision only at or above AI_CONFIDENCE_THRESHOLD' })
   create(@CurrentUser() user: AuthUser, @Body(new ZodValidationPipe(createScanSchema)) dto: CreateScanDto) {
     return this.scans.create(user.id, dto);
   }

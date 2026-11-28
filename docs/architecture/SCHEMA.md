@@ -1,6 +1,6 @@
 # Database dictionary
 
-27 tables, generated from `apps/backend/prisma/schema.prisma` by `scripts/gen-docs.py`. Constraints Prisma cannot express (CHECKs, the `points_ledger` trigger) are in `apps/backend/prisma/migrations/*_constraints`.
+34 tables, generated from `apps/backend/prisma/schema.prisma` by `scripts/gen-docs.py`. Constraints Prisma cannot express (CHECKs, the `points_ledger` trigger) are in `apps/backend/prisma/migrations/*_constraints`.
 
 
 ## users
@@ -16,6 +16,11 @@
 | `factoryId` | Int? | optional |
 | `isActive` | Boolean | @default(true) |
 | `createdAt` | DateTime | @default(now()) |
+| `totpSecret` | String? | optional |
+| `totpEnabledAt` | DateTime? | optional |
+| `totpLastStep` | Int? | optional |
+| `trainingConsent` | Boolean | @default(false) |
+| `trainingConsentAt` | DateTime? | optional |
 
 ## refresh_tokens
 
@@ -82,6 +87,10 @@
 | `contamination` | Float? | optional |
 | `confidence` | Float? | optional |
 | `source` | ScanSource | @default(manual) |
+| `aiFillLevel` | Float? | optional |
+| `modelVersion` | String? | optional |
+| `userCorrected` | Boolean | @default(false) |
+| `correctedContentType` | String? | optional |
 | `lat` | Float? | optional |
 | `lng` | Float? | optional |
 | `scannedAt` | DateTime | @default(now()) |
@@ -179,7 +188,21 @@
 | `pointFactor` | Decimal |  |
 | `pricePerKg` | Decimal |  |
 | `co2KgPerKg` | Decimal? | optional |
+| `co2Source` | String? | optional |
 | `isActive` | Boolean | @default(true) |
+
+## material_prices
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | Int | primary key, @default(autoincrement()) |
+| `materialTypeId` | Int |  |
+| `kind` | PriceKind |  |
+| `pricePerKg` | Decimal |  |
+| `effectiveFrom` | DateTime |  |
+| `factoryId` | Int? | optional |
+| `createdById` | Int |  |
+| `createdAt` | DateTime | @default(now()) |
 
 ## batches
 
@@ -240,6 +263,7 @@
 | `status` | OrderStatus | @default(placed) |
 | `orderedAt` | DateTime | @default(now()) |
 | `deliveredAt` | DateTime? | optional |
+| `supplierShipmentId` | Int? | unique, optional |
 
 ## order_items
 
@@ -310,3 +334,100 @@
 | `consumedAt` | DateTime? | optional |
 | `failedAt` | DateTime? | optional |
 | `createdAt` | DateTime | @default(now()) |
+
+## supplier_contracts
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | Int | primary key, @default(autoincrement()) |
+| `businessUserId` | Int |  |
+| `materialTypeId` | Int |  |
+| `buyPricePerKg` | Decimal? | optional |
+| `tolerancePct` | Decimal |  |
+| `expectedMonthlyKg` | Decimal |  |
+| `pickupSchedule` | String |  |
+| `paymentTermsDays` | Int |  |
+| `startsAt` | DateTime |  |
+| `endsAt` | DateTime? | optional |
+| `isActive` | Boolean | @default(true) |
+| `notes` | String? | optional |
+| `createdAt` | DateTime | @default(now()) |
+
+## supplier_shipments
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | Int | primary key, @default(autoincrement()) |
+| `contractId` | Int |  |
+| `factoryId` | Int? | optional |
+| `driverId` | Int? | optional |
+| `vehicleId` | Int? | optional |
+| `status` | SupplierShipmentStatus | @default(scheduled) |
+| `plannedDate` | DateTime |  |
+| `pickedUpAt` | DateTime? | optional |
+| `deliveredAt` | DateTime? | optional |
+| `transportCost` | Decimal? | optional |
+| `createdById` | Int |  |
+| `createdAt` | DateTime | @default(now()) |
+| `diffKg` | Decimal? | optional |
+| `diffPct` | Decimal? | optional |
+| `withinTolerance` | Boolean? | optional |
+| `flagged` | Boolean | @default(false) |
+| `payableKg` | Decimal? | optional |
+| `payableBasis` | PayableBasis? | optional |
+| `payableReason` | String? | optional |
+
+## weigh_slips
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | Int | primary key, @default(autoincrement()) |
+| `supplierShipmentId` | Int |  |
+| `side` | SlipSide |  |
+| `weightKg` | Decimal |  |
+| `grossKg` | Decimal? | optional |
+| `tareKg` | Decimal? | optional |
+| `signedByName` | String |  |
+| `signedByRole` | String |  |
+| `slipNumber` | String? | optional |
+| `fileUrl` | String |  |
+| `createdById` | Int |  |
+| `createdAt` | DateTime | @default(now()) |
+
+## supplier_payments
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | Int | primary key, @default(autoincrement()) |
+| `supplierShipmentId` | Int | unique |
+| `businessUserId` | Int |  |
+| `payableKg` | Decimal |  |
+| `pricePerKg` | Decimal |  |
+| `amountDue` | Decimal |  |
+| `dueAt` | DateTime |  |
+| `status` | SupplierPaymentStatus | @default(due) |
+| `paidAt` | DateTime? | optional |
+| `paidById` | Int? | optional |
+| `method` | String? | optional |
+| `reference` | String? | optional |
+| `createdAt` | DateTime | @default(now()) |
+
+## alert_states
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | Int | primary key, @default(autoincrement()) |
+| `rule` | String |  |
+| `subjectKey` | String |  |
+| `activeSince` | DateTime? | optional |
+| `createdAt` | DateTime | @default(now()) |
+| `updatedAt` | DateTime |  |
+
+## alert_settings
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `rule` | String | primary key |
+| `enabled` | Boolean | @default(true) |
+| `threshold` | Decimal? | optional |
+| `updatedAt` | DateTime |  |

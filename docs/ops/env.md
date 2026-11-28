@@ -37,11 +37,12 @@ Names and meaning only. **Never put a value in this file, in Git, in a chat or i
 | `UPLOAD_DIR`, `MAX_UPLOAD_MB` | no | Local photo folder and the size limit in MB. |
 | `SMS_WEBHOOK_URL`, `SMS_WEBHOOK_TOKEN` | token yes | SMS gateway used to send phone sign-in codes. |
 | `OTP_IP_HOURLY_LIMIT`, `OTP_DAILY_LIMIT` | no | Caps on sign-in codes per address per hour and in total per day. They limit SMS cost. |
+| `CRON_SECRET` | yes | Optional, at least 16 characters. Lets a scheduler (Vercel Cron) call `GET /alerts/cron` with `Authorization: Bearer <value>`. Unset means that URL answers 404. |
 | `GOOGLE_ROUTES_API_KEY` | yes | Optional, orders route stops with Google. Empty means nearest-neighbour. |
 
 ## Tuning (defaults are fine to start)
 
-`JWT_ACCESS_SECRET_PREVIOUS` (only while rotating the secret), `JWT_ACCESS_TTL`, `REFRESH_TTL_DAYS`, `THROTTLE_LIMIT`, `AUTH_THROTTLE_LIMIT`, `READY_FILL_THRESHOLD`, `BUSINESS_READY_FILL_THRESHOLD`, `MERGE_RADIUS_M`, `MERGE_MIN_FILL`, `APP_TIMEZONE`, `INVOICE_DUE_DAYS`.
+`JWT_ACCESS_SECRET_PREVIOUS` (only while rotating the secret), `JWT_ACCESS_TTL`, `REFRESH_TTL_DAYS`, `THROTTLE_LIMIT`, `AUTH_THROTTLE_LIMIT`, `READY_FILL_THRESHOLD`, `BUSINESS_READY_FILL_THRESHOLD`, `MERGE_RADIUS_M`, `MERGE_MIN_FILL`, `APP_TIMEZONE`, `INVOICE_DUE_DAYS`, `AI_CONFIDENCE_THRESHOLD`, `AI_BAG_CAPACITY_KG`, `ALERTS_SCHEDULER`, `ALERT_INTERVAL_MINUTES`, `ALERT_WAREHOUSE_PCT`, `ALERT_LOW_STOCK_KG`, `ALERT_UNWEIGHED_HOURS`, `ALERT_ROUTE_END_HOUR`.
 
 ## Never set outside development
 

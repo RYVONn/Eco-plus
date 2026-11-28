@@ -149,6 +149,9 @@ model User {
   totpSecret    String?
   totpEnabledAt DateTime?
   totpLastStep  Int?
+  // The user lets their scan photos and corrections be used to train the AI. Off until they say yes.
+  trainingConsent   Boolean   @default(false)
+  trainingConsentAt DateTime?
 
   factory         Factory?         @relation(fields: [factoryId], references: [id])
   citizenProfile  CitizenProfile?
@@ -252,6 +255,12 @@ model BagScan {
   contamination Float?
   confidence    Float?
   source        ScanSource @default(manual)
+  // The AI's own fill level, kept apart from fillLevel (the value the pickup decision uses).
+  aiFillLevel   Float?
+  modelVersion  String?
+  userCorrected Boolean    @default(false)
+  // What the user changed contentType to, when the AI was wrong.
+  correctedContentType String?
   lat           Float?
   lng           Float?
   scannedAt     DateTime   @default(now())
@@ -260,6 +269,7 @@ model BagScan {
   request PickupRequest?
 
   @@index([userId, scannedAt])
+  @@index([scannedAt, contentType])
   @@map("bag_scans")
 }
 
@@ -389,6 +399,8 @@ model MaterialType {
   pointFactor Decimal  @db.Decimal(8, 3)
   pricePerKg  Decimal  @db.Decimal(10, 2)
   co2KgPerKg  Decimal? @db.Decimal(8, 3)
+  // Where the CO2 factor comes from (publication, year, page). A factor without a source is never used.
+  co2Source   String?
   isActive    Boolean  @default(true)
 
   weighings  WeighingRecord[]
@@ -723,4 +735,30 @@ model SupplierPayment {
   @@index([businessUserId])
   @@index([status, dueAt])
   @@map("supplier_payments")
+}
+
+// ---------- Alerts ----------
+
+// One row per thing an alert rule can fire about (a warehouse, a route, an invoice...). activeSince is set while the
+// condition is true and cleared when it stops, so an admin is told once per event and again only if it comes back.
+model AlertState {
+  id          Int       @id @default(autoincrement())
+  rule        String
+  subjectKey  String
+  activeSince DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([rule, subjectKey])
+  @@map("alert_states")
+}
+
+// What an admin changed about one alert rule from the dashboard. No row, or a null threshold, means "use the default from the environment".
+model AlertSetting {
+  rule      String   @id
+  enabled   Boolean  @default(true)
+  threshold Decimal? @db.Decimal(10, 2)
+  updatedAt DateTime @updatedAt
+
+  @@map("alert_settings")
 }
