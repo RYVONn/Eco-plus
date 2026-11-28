@@ -1,5 +1,8 @@
 # EcoPlus
 
+[![Backend CI](https://github.com/RYVONn/Eco-plus/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/RYVONn/Eco-plus/actions/workflows/ci.yml)
+[![Flutter CI](https://github.com/RYVONn/Eco-plus/actions/workflows/flutter.yml/badge.svg?branch=main)](https://github.com/RYVONn/Eco-plus/actions/workflows/flutter.yml)
+
 Recycling collection platform: households and businesses scan a bag, a driver collects it, the warehouse weighs it,
 the customer earns points, and factories order the sorted material.
 
