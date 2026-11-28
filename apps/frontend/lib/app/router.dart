@@ -51,6 +51,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/driver', pageBuilder: (_, st) => _page(st, const PhoneColumn(child: DriverApp()))),
       GoRoute(path: '/citizen', pageBuilder: (_, st) => _page(st, const PhoneColumn(child: CitizenApp()))),
       GoRoute(path: '/citizen-preview', pageBuilder: (_, st) => _page(st, const PhoneColumn(child: CitizenApp()))),
+      GoRoute(path: '/business', pageBuilder: (_, st) => _page(st, const PhoneColumn(child: BusinessApp()))),
       GoRoute(path: '/business-preview', pageBuilder: (_, st) => _page(st, const PhoneColumn(child: BusinessApp()))),
       GoRoute(path: '/buyer-preview', pageBuilder: (_, st) => _page(st, const PhoneColumn(child: BuyerApp()))),
       GoRoute(path: '/client-portal-preview', pageBuilder: (_, st) => _page(st, const ClientPortalApp())),
@@ -82,7 +83,7 @@ CustomTransitionPage<void> _page(GoRouterState state, Widget child, {bool rise =
 
 String homeFor(User user) => switch (user.role) {
       'citizen' => user.isDemo ? '/citizen-preview' : '/citizen',
-      'business' => user.isDemo ? '/business-preview' : '/home',
+      'business' => user.isDemo ? '/business-preview' : '/business',
       'buyer' || 'factory' => user.isDemo ? '/buyer-preview' : '/staff',
       'client_portal' => '/client-portal-preview',
       'factory_portal' => '/factory-portal-preview',
