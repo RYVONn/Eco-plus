@@ -9,10 +9,12 @@ import { AdminRequestsController } from './admin-requests.controller.js';
 import { PayoutsController } from './payouts.controller.js';
 import { PayoutsService } from './payouts.service.js';
 import { AdminRequestsService } from './admin-requests.service.js';
+import { AdminUsersController } from './admin-users.controller.js';
+import { AdminUsersService } from './admin-users.service.js';
 
 @Module({
   imports: [ScansModule, RequestsModule],
-  controllers: [AdminRequestsController, AdminStatsController, AdminSupportController, PayoutsController],
-  providers: [AdminRequestsService, AdminStatsService, AdminSupportService, PayoutsService],
+  controllers: [AdminRequestsController, AdminStatsController, AdminSupportController, AdminUsersController, PayoutsController],
+  providers: [AdminRequestsService, AdminStatsService, AdminSupportService, AdminUsersService, PayoutsService],
 })
 export class AdminModule {}
