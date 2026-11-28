@@ -393,6 +393,8 @@ describe('Core flow: scan -> request -> shipment -> collect -> weigh -> points -
 
       const list = await http().get(`/warehouse/batches?materialTypeId=${petId}&grade=b&status=in_stock`).set(as(employee)).expect(200);
       expect(list.body.items.map((b: { id: number }) => b.id)).toContain(batchId);
+      const listed = list.body.items.find((b: { id: number }) => b.id === batchId);
+      expect(listed.weighings.map((w: { shipmentId: number }) => w.shipmentId)).toEqual([pickup.body.shipment.id]);
 
       const reserved = await http().patch(`/warehouse/batches/${batchId}`).set(as(employee)).send({ status: 'reserved' }).expect(200);
       expect(reserved.body.status).toBe('reserved');

@@ -28,7 +28,10 @@ export class WarehouseService {
     const warehouseId = await this.scopeWarehouseId(user);
     const rows = await this.prisma.batch.findMany({
       where: { ...(warehouseId ? { warehouseId } : {}), ...(materialTypeId ? { materialTypeId } : {}), ...(grade ? { grade } : {}), ...(status ? { status } : {}) },
-      include: { materialType: { select: { name: true } } },
+      include: {
+        materialType: { select: { name: true } },
+        weighings: { where: { accepted: true }, select: { shipmentId: true, actualWeightKg: true }, orderBy: { id: 'asc' } },
+      },
       orderBy: { id: 'desc' },
       take: limit + 1,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
