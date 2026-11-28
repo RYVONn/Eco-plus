@@ -17,6 +17,15 @@ function detectType(buf: Buffer): 'jpg' | 'png' | null {
   return null;
 }
 
+const SLIP_KEY = /^slips\/slip-[a-f0-9]{32}\.(jpg|png|pdf)$/;
+const SLIP_CONTENT_TYPE = { jpg: 'image/jpeg', png: 'image/png', pdf: 'application/pdf' } as const;
+
+/** Like detectType, plus PDF ("%PDF-"). Used for signed weigh slips. */
+function detectSlipType(buf: Buffer): 'jpg' | 'png' | 'pdf' | null {
+  if (buf.length > 5 && buf.subarray(0, 5).equals(Buffer.from('%PDF-'))) return 'pdf';
+  return detectType(buf);
+}
+
 @Injectable()
 export class UploadsService {
   private readonly logger = new Logger(UploadsService.name);
@@ -91,5 +100,55 @@ export class UploadsService {
       throw new NotFoundException('Photo not found.');
     }
     return { stream: createReadStream(path), contentType };
+  }
+
+  /**
+   * Signed weigh slips (JPEG, PNG or PDF) live under their own key and are not served by GET /uploads/:name;
+   * they are only reachable through the shipment endpoint, which checks who may see the shipment.
+   */
+  async saveSlipFile(file: { buffer: Buffer } | undefined): Promise<{ key: string }> {
+    if (!file) throw new UnprocessableEntityException({ code: 'file_required', message: 'Send the slip in a "file" field.' });
+    const type = detectSlipType(file.buffer);
+    if (!type) {
+      throw new UnprocessableEntityException({ code: 'unsupported_file', message: 'Only JPEG, PNG and PDF files are accepted.' });
+    }
+    const name = `slip-${randomBytes(16).toString('hex')}.${type}`;
+    if (this.blobToken) {
+      await put(`slips/${name}`, file.buffer, {
+        access: 'private',
+        addRandomSuffix: false,
+        contentType: SLIP_CONTENT_TYPE[type],
+        token: this.blobToken,
+      });
+    } else {
+      await mkdir(join(this.dir, 'slips'), { recursive: true });
+      await writeFile(join(this.dir, 'slips', name), file.buffer, { flag: 'wx' });
+    }
+    return { key: `slips/${name}` };
+  }
+
+  async openSlipFile(key: string) {
+    if (!SLIP_KEY.test(key)) throw new NotFoundException('File not found.');
+    const contentType = SLIP_CONTENT_TYPE[key.slice(key.lastIndexOf('.') + 1) as keyof typeof SLIP_CONTENT_TYPE];
+    if (this.blobToken) {
+      const result = await get(key, { access: 'private', token: this.blobToken }).catch(() => null);
+      if (!result || result.statusCode !== 200) throw new NotFoundException('File not found.');
+      return { stream: Readable.fromWeb(result.stream as import('node:stream/web').ReadableStream), contentType };
+    }
+    const path = join(this.dir, key);
+    try {
+      await stat(path);
+    } catch {
+      throw new NotFoundException('File not found.');
+    }
+    return { stream: createReadStream(path), contentType };
+  }
+
+  /** Used only to clean up a file whose database row could not be saved. Never throws. */
+  async removeSlipFile(key: string): Promise<void> {
+    if (!SLIP_KEY.test(key)) return;
+    await (this.blobToken ? del(key, { token: this.blobToken }) : rm(join(this.dir, key), { force: true })).catch(() =>
+      this.logger.warn(`Could not delete slip file ${key}`),
+    );
   }
 }

@@ -86,3 +86,41 @@ describe('UploadsService with Vercel Blob', () => {
     await expect(svc.removeMany(['/uploads/' + 'a'.repeat(32) + '.jpg'])).resolves.toBeUndefined();
   });
 });
+
+describe('UploadsService weigh slip files', () => {
+  const PDF = Buffer.from('%PDF-1.4\n%%EOF\n');
+  let dir: string;
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), 'ecoplus-slips-'));
+  });
+  afterEach(async () => {
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it('saves a PDF and a JPEG, reads them back with the right type, and removes them', async () => {
+    const svc = service({ UPLOAD_DIR: dir });
+    const pdf = await svc.saveSlipFile({ buffer: PDF });
+    const jpg = await svc.saveSlipFile({ buffer: JPEG });
+    expect(pdf.key).toMatch(/^slips\/slip-[a-f0-9]{32}\.pdf$/);
+    expect((await svc.openSlipFile(pdf.key)).contentType).toBe('application/pdf');
+    expect((await svc.openSlipFile(jpg.key)).contentType).toBe('image/jpeg');
+    expect(await readAll((await svc.openSlipFile(pdf.key)).stream as Readable)).toEqual(PDF);
+    await svc.removeSlipFile(pdf.key);
+    await expect(svc.openSlipFile(pdf.key)).rejects.toThrow('File not found');
+  });
+
+  it('refuses other content, whatever the name says, and keys that are not slip keys', async () => {
+    const svc = service({ UPLOAD_DIR: dir });
+    await expect(svc.saveSlipFile({ buffer: Buffer.from('<html></html>') })).rejects.toThrow('JPEG, PNG and PDF');
+    await expect(svc.saveSlipFile(undefined)).rejects.toThrow('Send the slip');
+    await expect(svc.openSlipFile('../../etc/passwd')).rejects.toThrow('File not found');
+    await expect(svc.openSlipFile('slips/../x.pdf')).rejects.toThrow('File not found');
+  });
+
+  it('is not reachable through the photo route', async () => {
+    const svc = service({ UPLOAD_DIR: dir });
+    const { key } = await svc.saveSlipFile({ buffer: PDF });
+    await expect(svc.open(key.replace('slips/', ''))).rejects.toThrow('Photo not found');
+    expect(UploadsService.isUploadUrl(`/uploads/${key}`)).toBe(false);
+  });
+});

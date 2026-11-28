@@ -93,9 +93,9 @@ describe('Supplier shipments', () => {
     const byEmployee = await plan(employee, contractId).expect(201);
 
     const ids = async (token: string) =>
-      (await http().get('/supplier-shipments').query({ contractId }).set(as(token)).expect(200)).body.items.map((i: { id: number }) => i.id).sort();
+      (await http().get('/supplier-shipments').query({ contractId }).set(as(token)).expect(200)).body.items.map((i: { id: number }) => i.id).sort((a: number, b: number) => a - b);
 
-    expect(await ids(admin)).toEqual([byAdminForDriver.body.id, byEmployee.body.id].sort());
+    expect(await ids(admin)).toEqual([byAdminForDriver.body.id, byEmployee.body.id].sort((a: number, b: number) => a - b));
     expect(await ids(employee)).toEqual([byEmployee.body.id]);
     expect(await ids(driver)).toEqual([byAdminForDriver.body.id]);
 
