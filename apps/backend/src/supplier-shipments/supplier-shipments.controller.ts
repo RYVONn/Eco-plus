@@ -13,13 +13,18 @@ import {
   listSupplierShipmentsSchema,
   setPayableSchema,
 } from './supplier-shipments.schemas.js';
+import { type SellDto, sellSchema } from './supplier-sale.schemas.js';
+import { SupplierSaleService } from './supplier-sale.service.js';
 import { SupplierShipmentsService } from './supplier-shipments.service.js';
 
 @ApiTags('supplier-shipments')
 @ApiBearerAuth()
 @Controller('supplier-shipments')
 export class SupplierShipmentsController {
-  constructor(private readonly shipments: SupplierShipmentsService) {}
+  constructor(
+    private readonly shipments: SupplierShipmentsService,
+    private readonly sale: SupplierSaleService,
+  ) {}
 
   @Roles('admin', 'employee')
   @Post()
@@ -55,5 +60,13 @@ export class SupplierShipmentsController {
   @ApiOperation({ summary: 'Decide the payable weight of a shipment flagged for being over tolerance (basis and reason; audited; once)' })
   setPayable(@CurrentUser() admin: AuthUser, @Param('id', ParseIntPipe) id: number, @Body(new ZodValidationPipe(setPayableSchema)) dto: SetPayableDto) {
     return this.shipments.setPayable(admin, id, dto);
+  }
+
+  @Roles('admin')
+  @Post(':id/sell')
+  @HttpCode(201)
+  @ApiOperation({ summary: 'Sell the factory-weighed shipment to a factory: a delivered order with one line, and its invoice. Once per shipment' })
+  sell(@CurrentUser() admin: AuthUser, @Param('id', ParseIntPipe) id: number, @Body(new ZodValidationPipe(sellSchema)) dto: SellDto) {
+    return this.sale.sell(admin, id, dto);
   }
 }

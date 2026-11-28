@@ -504,10 +504,13 @@ model FactoryOrder {
   status      OrderStatus @default(placed)
   orderedAt   DateTime    @default(now())
   deliveredAt DateTime?
+  // Set when the order was made by selling a supplier shipment directly (no warehouse stock). One sale per shipment.
+  supplierShipmentId Int? @unique
 
-  factory Factory     @relation(fields: [factoryId], references: [id])
-  items   OrderItem[]
-  invoice Invoice?
+  factory          Factory           @relation(fields: [factoryId], references: [id])
+  items            OrderItem[]
+  invoice          Invoice?
+  supplierShipment SupplierShipment? @relation(fields: [supplierShipmentId], references: [id])
 
   @@index([factoryId, status])
   @@map("factory_orders")
@@ -667,6 +670,7 @@ model SupplierShipment {
   createdBy User             @relation(fields: [createdById], references: [id])
   slips     WeighSlip[]
   payment   SupplierPayment?
+  sale      FactoryOrder?
 
   @@index([contractId])
   @@index([status])

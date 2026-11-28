@@ -88,13 +88,14 @@ export class SupplierShipmentsService {
   async setPayable(admin: AuthUser, id: number, dto: SetPayableDto) {
     return this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM supplier_shipments WHERE id = ${id} FOR UPDATE`;
-      const shipment = await tx.supplierShipment.findUnique({ where: { id }, include: { contract: true, slips: true } });
+      const shipment = await tx.supplierShipment.findUnique({ where: { id }, include: { contract: true } });
       if (!shipment) throw new NotFoundException('Supplier shipment not found.');
       if (!shipment.flagged) throw new ConflictException({ code: 'not_flagged', message: 'Only a shipment flagged for being over tolerance needs a decision.' });
       if (shipment.payableKg) throw new ConflictException({ code: 'payable_already_set', message: 'The payable weight was already decided.' });
 
-      const pickup = shipment.slips.find((s) => s.side === 'pickup')!.weightKg;
-      const factory = shipment.slips.find((s) => s.side === 'factory')!.weightKg;
+      const slips = await tx.weighSlip.findMany({ where: { supplierShipmentId: id } });
+      const pickup = slips.find((s) => s.side === 'pickup')!.weightKg;
+      const factory = slips.find((s) => s.side === 'factory')!.weightKg;
       let payableKg: Prisma.Decimal;
       if (dto.basis === 'pickup') payableKg = pickup;
       else if (dto.basis === 'factory') payableKg = factory;
