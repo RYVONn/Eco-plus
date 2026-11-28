@@ -4,6 +4,20 @@ import type { NextFunction, Request, Response } from 'express';
 
 const logger = new Logger('HTTP');
 
+export interface RequestLine {
+  requestId: string;
+  method: string;
+  path: string;
+  status: number;
+  durationMs: number;
+}
+
+/** One JSON object per request in production (easy to search and filter), a readable line otherwise. */
+export function formatRequestLog(line: RequestLine, json: boolean, now = new Date()): string {
+  if (!json) return `${line.requestId} ${line.method} ${line.path} ${line.status} ${line.durationMs}ms`;
+  return JSON.stringify({ time: now.toISOString(), level: 'info', context: 'HTTP', ...line });
+}
+
 declare module 'express-serve-static-core' {
   interface Request {
     requestId?: string;
@@ -22,7 +36,12 @@ export function requestId(req: Request, res: Response, next: NextFunction): void
 
   const started = Date.now();
   res.on('finish', () => {
-    logger.log(`${id} ${req.method} ${req.originalUrl.split('?')[0]} ${res.statusCode} ${Date.now() - started}ms`);
+    const line = formatRequestLog(
+      { requestId: id, method: req.method, path: req.originalUrl.split('?')[0], status: res.statusCode, durationMs: Date.now() - started },
+      process.env.NODE_ENV === 'production',
+    );
+    if (process.env.NODE_ENV === 'production') process.stdout.write(`${line}\n`);
+    else logger.log(line);
   });
   next();
 }

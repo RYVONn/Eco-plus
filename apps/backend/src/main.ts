@@ -2,9 +2,11 @@ import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { AppModule } from './app.module.js';
 import { configureApp } from './app.setup.js';
+import { initSentry } from './common/sentry.js';
 import type { Env } from './config/env.js';
 
 async function bootstrap() {
+  initSentry(process.env);
   const app = await NestFactory.create(AppModule);
   configureApp(app);
   app.enableShutdownHooks();
