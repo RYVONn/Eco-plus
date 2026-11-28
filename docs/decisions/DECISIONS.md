@@ -10,3 +10,11 @@
 | 2026-10 | Monorepo with `apps/backend`, `apps/frontend`, `apps/dashboard` | One place for code, docs and CI |
 
 Open: Mr. Roshdy's role, real prices and permits, partnership agreement, real FCM push sender.
+
+## Stock reservation uses row locks (MOA-247)
+
+An order locks the in-stock batches of the material (and grade) it asks for with `SELECT ... FOR UPDATE`, in id order, inside the same transaction that reserves them. A second order waits at the lock and then reads what the first one left, so stock is never reserved twice. Weighing locks its shipment row the same way. Tested by "two factories racing for the same stock" in `apps/backend/test/factory-orders.e2e-spec.ts`.
+
+## Monthly reports are plain views (MOA-247)
+
+Monthly kilograms by material and accepted/rejected counts are plain SQL views over `weighing_records`, not materialised views. At the volumes of the MVP an index on `weighedAt` is enough and nothing has to be refreshed. Revisit with a materialised view and a nightly refresh if a month range gets slow. The "under 200 ms on 100 000 rows" target has not been measured yet.

@@ -1,6 +1,6 @@
 # Database dictionary
 
-24 tables, generated from `apps/backend/prisma/schema.prisma` by `scripts/gen-docs.py`. Constraints Prisma cannot express (CHECKs, the `points_ledger` trigger) are in `apps/backend/prisma/migrations/*_constraints`.
+27 tables, generated from `apps/backend/prisma/schema.prisma` by `scripts/gen-docs.py`. Constraints Prisma cannot express (CHECKs, the `points_ledger` trigger) are in `apps/backend/prisma/migrations/*_constraints`.
 
 
 ## users
@@ -95,6 +95,7 @@
 | `decision` | PickupDecision |  |
 | `status` | RequestStatus | @default(open) |
 | `channel` | RequestChannel | @default(app) |
+| `reward` | RewardChoice | @default(points) |
 | `createdById` | Int? | optional |
 | `requestedAt` | DateTime | @default(now()) |
 
@@ -150,6 +151,7 @@
 | `shipmentId` | Int | unique |
 | `stopOrder` | Int |  |
 | `collectedAt` | DateTime? | optional |
+| `proofUrl` | String? | optional |
 
 ## warehouses
 
@@ -204,6 +206,9 @@
 | `grade` | String? | optional |
 | `accepted` | Boolean |  |
 | `rejectReason` | String? | optional |
+| `payout` | Decimal? | optional |
+| `paidAt` | DateTime? | optional |
+| `paidById` | Int? | optional |
 | `weighedAt` | DateTime | @default(now()) |
 
 ## points_ledger
@@ -270,3 +275,46 @@
 | `body` | String |  |
 | `isRead` | Boolean | @default(false) |
 | `sentAt` | DateTime | @default(now()) |
+
+## contact_messages
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | Int | primary key, @default(autoincrement()) |
+| `name` | String |  |
+| `contact` | String |  |
+| `message` | String |  |
+| `createdAt` | DateTime | @default(now()) |
+
+## audit_logs
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | Int | primary key, @default(autoincrement()) |
+| `actorId` | Int |  |
+| `action` | String |  |
+| `targetUserId` | Int? | optional |
+| `details` | Json? | optional |
+| `createdAt` | DateTime | @default(now()) |
+
+## otp_codes
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | Int | primary key, @default(autoincrement()) |
+| `phone` | String |  |
+| `codeHash` | String |  |
+| `attempts` | Int | @default(0) |
+| `expiresAt` | DateTime |  |
+| `consumedAt` | DateTime? | optional |
+| `failedAt` | DateTime? | optional |
+| `createdAt` | DateTime | @default(now()) |
+
+## Reporting views
+
+Plain views created by the `reporting_views` migration. They read the live tables (no refresh job); `weighing_records("weighedAt")` is indexed for month ranges. Served by `GET /admin/reports/monthly`.
+
+| View | Columns |
+| --- | --- |
+| `report_monthly_material_kg` | `month`, `materialTypeId`, `material`, `weighings`, `kg` (accepted weighings only) |
+| `report_monthly_weighing_outcomes` | `month`, `accepted`, `rejected` |

@@ -1,11 +1,30 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { StatsQueryDto } from './admin-stats.schemas.js';
+import type { ReportQueryDto, StatsQueryDto } from './admin-stats.schemas.js';
 
 @Injectable()
 export class AdminStatsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  /** Reads the two reporting views (see the reporting_views migration). Months are returned oldest first. */
+  async monthly({ months }: ReportQueryDto) {
+    const since = new Date();
+    since.setUTCDate(1);
+    since.setUTCHours(0, 0, 0, 0);
+    since.setUTCMonth(since.getUTCMonth() - (months - 1));
+    const kg = await this.prisma.$queryRaw<{ month: string; materialTypeId: number; material: string; weighings: number; kg: string }[]>(Prisma.sql`
+      SELECT to_char(month, 'YYYY-MM') AS month, "materialTypeId", material, weighings, kg::text AS kg
+      FROM report_monthly_material_kg WHERE month >= ${since} ORDER BY month, "materialTypeId"`);
+    const outcomes = await this.prisma.$queryRaw<{ month: string; accepted: number; rejected: number }[]>(Prisma.sql`
+      SELECT to_char(month, 'YYYY-MM') AS month, accepted, rejected
+      FROM report_monthly_weighing_outcomes WHERE month >= ${since} ORDER BY month`);
+    return {
+      months,
+      kgByMaterial: kg.map((r) => ({ ...r, kg: Number(r.kg) })),
+      outcomes: outcomes.map((r) => ({ ...r, rejectionRate: r.accepted + r.rejected === 0 ? 0 : r.rejected / (r.accepted + r.rejected) })),
+    };
+  }
 
   async stats({ days }: StatsQueryDto) {
     const since = new Date();
