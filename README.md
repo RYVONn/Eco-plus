@@ -13,26 +13,32 @@ phases) is in [docs/product/ecoplus_project.html](docs/product/ecoplus_project.h
 
 ```
 apps/
-  backend/     NestJS + Prisma + PostgreSQL REST API (Phases 0 to 2 built)
-  frontend/    Flutter mobile app: citizen / business, driver, employee (not started)
-  dashboard/   Flutter Web: admin and factory portal (not started)
-docs/          Status, roadmap, product, architecture, design, reports
-infra/         Docker, Coolify and hosting configs (empty for now)
-packages/      Shared contracts, for example the OpenAPI client (empty for now)
-.github/       CI workflows
-.vscode/       Shared editor settings, tasks and recommended extensions
+  backend/     NestJS + Prisma + PostgreSQL REST API (Phases 0 to 3 built)
+  frontend/    Flutter mobile app, one app for every role: citizen, business, driver, employee, buyer, admin
+  dashboard/   Flutter app for the admin, warehouse employee and factory (users, levels, routes, orders, invoices, stock)
+docs/          Status, roadmap, product, architecture, design, security, deployment, reports
+infra/         Hosting configs (empty for now)
+packages/      Shared Flutter packages (eco_core, eco_ui)
+scripts/       gen-docs.py regenerates the API, schema and ERD docs
+.github/       CI workflows, pull request template, branch ruleset
 ```
 
-## Status
+## Status (28 Nov 2026)
 
 | Part | State |
 | --- | --- |
-| Backend, Phases 0 to 2 | Built, 125 automated tests pass locally. See [apps/backend/README.md](apps/backend/README.md) |
-| Frontend (Flutter app) | Not started |
-| Dashboard (Flutter Web) | Not started |
-| Docker, CI, staging on Coolify | Written or planned, never run |
+| Backend | 27 tables, 86 endpoints, 207 automated tests (101 unit, 106 end to end). CI runs them on every pull request and is green on `main`. |
+| Mobile app | Built for every role, 41 widget tests in CI. Not tested on real phones or stores yet. |
+| Dashboard | Built, 4 widget tests in CI. |
+| Hosting | Backend on Vercel with Neon. Photos go to private Vercel Blob once `BLOB_READ_WRITE_TOKEN` is set. Details in [docs/deployment/VERCEL.md](docs/deployment/VERCEL.md). |
+| Push notifications | Code is done (tap opens the shipment). Needs a Firebase project and a phone to verify. |
+| Docker | Compose file reviewed, never run end to end. |
 
-## Getting started (backend)
+What is missing and what only the owner can do: [docs/STATUS.md](docs/STATUS.md).
+
+## Getting started
+
+Backend (needs Node and PostgreSQL):
 
 ```bash
 cd apps/backend
@@ -40,10 +46,12 @@ cp .env.example .env     # then edit DATABASE_URL and JWT_ACCESS_SECRET
 npm install
 npx prisma migrate dev
 npm run db:seed
-npm run start:dev
+npm run start:dev        # http://localhost:3000
 ```
 
-Full steps, test accounts and API flow are in [apps/backend/README.md](apps/backend/README.md).
+Or with Docker: see [apps/backend/README.md](apps/backend/README.md). Flutter apps: `cd apps/frontend` (or `apps/dashboard`), `flutter pub get`, `flutter run`.
+
+Full steps, test accounts and the API flow are in [apps/backend/README.md](apps/backend/README.md).
 
 ## Working on it
 

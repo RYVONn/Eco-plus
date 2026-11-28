@@ -275,6 +275,7 @@
 | `body` | String |  |
 | `isRead` | Boolean | @default(false) |
 | `sentAt` | DateTime | @default(now()) |
+| `shipmentId` | Int? | optional |
 
 ## contact_messages
 
@@ -309,12 +310,3 @@
 | `consumedAt` | DateTime? | optional |
 | `failedAt` | DateTime? | optional |
 | `createdAt` | DateTime | @default(now()) |
-
-## Reporting views
-
-Plain views created by the `reporting_views` migration. They read the live tables (no refresh job); `weighing_records("weighedAt")` is indexed for month ranges. Served by `GET /admin/reports/monthly`.
-
-| View | Columns |
-| --- | --- |
-| `report_monthly_material_kg` | `month`, `materialTypeId`, `material`, `weighings`, `kg` (accepted weighings only) |
-| `report_monthly_weighing_outcomes` | `month`, `accepted`, `rejected` |

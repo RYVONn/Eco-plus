@@ -8,6 +8,8 @@ Generated from the controllers by `scripts/gen-docs.py`. Full shapes: Swagger at
 | GET | `/admin/audit` | admin | Audit log, newest first |
 | GET | `/admin/contact-messages` | admin | Messages from the website form, newest first |
 | GET | `/admin/impact` | admin | Total kilograms recycled, by material, with a rough CO2 estimate |
+| GET | `/admin/levels` | admin | Levels, lowest first |
+| PATCH | `/admin/levels/:id` | admin | Change a level. Applies to future points only. Audited |
 | GET | `/admin/payouts` | admin | Cash owed to business sellers (status=unpaid|paid) with the total |
 | POST | `/admin/payouts/:weighingId/pay` | admin | Mark a cash payout as paid. Audited; cannot be paid twice |
 | POST | `/admin/pickup-requests` | admin, employee | Create a pickup request for a customer who called or wrote on WhatsApp |
@@ -15,6 +17,8 @@ Generated from the controllers by `scripts/gen-docs.py`. Full shapes: Swagger at
 | GET | `/admin/reports/monthly` | admin | Kilograms per material and accepted/rejected weighings per month, from the reporting views |
 | GET | `/admin/stats` | admin | Daily shipments, kilograms weighed and rejection rate over the last N days |
 | POST | `/admin/support-sessions` | admin |  |
+| GET | `/admin/users` | admin | Users, search by name, phone or email, filter by role and state |
+| PATCH | `/admin/users/:id` | admin | Disable or enable a user, or switch an employee and an admin. Revokes tokens when disabling. Audited |
 | POST | `/auth/login` | public | Log in with phone or email and password |
 | POST | `/auth/logout` | public | Revoke a refresh token |
 | POST | `/auth/otp/request` | public | Send a 6-digit sign-in code by SMS |
