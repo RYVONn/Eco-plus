@@ -61,6 +61,11 @@ const envSchema = z.object({
   // Days between delivery and the invoice due date.
   INVOICE_DUE_DAYS: z.coerce.number().int().positive().default(30),
   UPLOAD_DIR: z.string().default('./uploads'),
+  // Vercel Blob read/write token. When set, bag photos go to a private Blob store instead of UPLOAD_DIR.
+  BLOB_READ_WRITE_TOKEN: z
+    .string()
+    .optional()
+    .transform((v) => (v ? v : undefined)),
   MAX_UPLOAD_MB: z.coerce.number().positive().default(5),
   SWAGGER_ENABLED: z
     .enum(['true', 'false'])

@@ -2,6 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { mkdir, rm, stat, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
+import { Readable } from 'node:stream';
+import { del, get, put } from '@vercel/blob';
 import { Injectable, Logger, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../config/env.js';
@@ -19,9 +21,19 @@ function detectType(buf: Buffer): 'jpg' | 'png' | null {
 export class UploadsService {
   private readonly logger = new Logger(UploadsService.name);
   private readonly dir: string;
+  private readonly blobToken: string | undefined;
 
   constructor(config: ConfigService<Env, true>) {
     this.dir = resolve(config.get('UPLOAD_DIR', { infer: true }));
+    this.blobToken = config.get('BLOB_READ_WRITE_TOKEN', { infer: true });
+    if (!this.blobToken && process.env.VERCEL) {
+      this.logger.error('BLOB_READ_WRITE_TOKEN is not set: photo uploads cannot work on Vercel (the disk is read-only).');
+    }
+  }
+
+  /** Photos go to a private Vercel Blob store when the token is set, otherwise to the local disk (development, Docker). */
+  private blobPath(name: string): string {
+    return `bag-photos/${name}`;
   }
 
   async saveImage(file: { buffer: Buffer } | undefined): Promise<{ url: string }> {
@@ -30,10 +42,19 @@ export class UploadsService {
     if (!type) {
       throw new UnprocessableEntityException({ code: 'unsupported_file', message: 'Only JPEG and PNG photos are accepted.' });
     }
-    await mkdir(this.dir, { recursive: true });
     // Random name: the original file name is never used.
     const name = `${randomBytes(16).toString('hex')}.${type}`;
-    await writeFile(join(this.dir, name), file.buffer, { flag: 'wx' });
+    if (this.blobToken) {
+      await put(this.blobPath(name), file.buffer, {
+        access: 'private',
+        addRandomSuffix: false,
+        contentType: type === 'png' ? 'image/png' : 'image/jpeg',
+        token: this.blobToken,
+      });
+    } else {
+      await mkdir(this.dir, { recursive: true });
+      await writeFile(join(this.dir, name), file.buffer, { flag: 'wx' });
+    }
     return { url: `/uploads/${name}` };
   }
 
@@ -47,19 +68,28 @@ export class UploadsService {
     const names = urls.filter((u) => UploadsService.isUploadUrl(u)).map((u) => u.slice('/uploads/'.length));
     await Promise.all(
       names.map((name) =>
-        rm(join(this.dir, name), { force: true }).catch(() => this.logger.warn(`Could not delete photo ${name}`)),
+        (this.blobToken
+          ? del(this.blobPath(name), { token: this.blobToken })
+          : rm(join(this.dir, name), { force: true })
+        ).catch(() => this.logger.warn(`Could not delete photo ${name}`)),
       ),
     );
   }
 
   async open(name: string) {
     if (!NAME_PATTERN.test(name)) throw new NotFoundException('Photo not found.');
+    const contentType = name.endsWith('.png') ? 'image/png' : 'image/jpeg';
+    if (this.blobToken) {
+      const result = await get(this.blobPath(name), { access: 'private', token: this.blobToken }).catch(() => null);
+      if (!result || result.statusCode !== 200) throw new NotFoundException('Photo not found.');
+      return { stream: Readable.fromWeb(result.stream as import('node:stream/web').ReadableStream), contentType };
+    }
     const path = join(this.dir, name);
     try {
       await stat(path);
     } catch {
       throw new NotFoundException('Photo not found.');
     }
-    return { stream: createReadStream(path), contentType: name.endsWith('.png') ? 'image/png' : 'image/jpeg' };
+    return { stream: createReadStream(path), contentType };
   }
 }

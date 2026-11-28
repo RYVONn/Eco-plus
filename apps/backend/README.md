@@ -56,7 +56,7 @@ Rules worth knowing:
   weight, shipment status and notification all succeed together or not at all. The same weighing sent twice
   returns the first result (200); different values for an already weighed shipment give 409.
 - A new batch is only started when no open batch exists for the same warehouse, material and grade.
-- Photos are stored on local disk (`UPLOAD_DIR`) under random names and served only to logged-in users.
+- Photos get random names and are served only to logged-in users. With `BLOB_READ_WRITE_TOKEN` set they live in a private Vercel Blob store (`bag-photos/`); without it they go to local disk (`UPLOAD_DIR`) for development and Docker.
 
 ## What Phase 2 does (logistics)
 
