@@ -1,35 +1,43 @@
-# Status (27 Oct 2026)
+# Status (28 Nov 2026)
 
-## Done and verified locally
+Source for the numbers below: the last green CI run on `main`. Anything marked "not verified" was written but never run on a real device or service.
 
-- Backend Phases 0 to 2 and the factory side of Phase 3 in `apps/backend`: 24 tables, 66 endpoints, 147 automated tests (79 unit, 68 end to end against PostgreSQL),
-  lint, typecheck and build clean.
-- Full core flow works over HTTP: register, photo, scan, request, route, driver collect with code, weigh, points, stock.
-- Linear tasks for finished backend work are Done (MOA-201 to 207, 212 to 221, 227, 228 to 232, 234, 237).
-- Project study document, architecture, ERD and database dictionary (generated from the real schema), API reference, screens list.
-- Repo is a monorepo in this folder with VS Code settings and a CI workflow.
+## Done
+
+- **Backend (Phases 0 to 3)**: 27 tables, 86 endpoints, 207 automated tests (101 unit, 106 end to end against PostgreSQL). Core flow: register, photo, scan, request, route, driver collects with the handover code, weighing, points ledger, stock, factory catalog, orders with stock reservation, invoices, cash payouts, OTP sign-in, account deletion.
+- **Admin side of the backend**: stats, map points, impact, alerts, audit log, support mode, users and levels (with audit), monthly reporting views, admin two-factor sign-in.
+- **Mobile app**: one Flutter app with screens for citizen, business, driver, employee, buyer and admin; notification list; tapping a notification opens its shipment. 41 widget tests.
+- **Dashboard**: overview, routes, orders, invoices, stock, fleet, setup (factories, materials, levels), users, charts, shipment map. 4 widget tests.
+- **GitHub**: repository, CI on every pull request (backend and Flutter), CI badges, `dev` branch, protection ruleset file. Branches merged into `main` are deleted (see [WORKFLOW.md](WORKFLOW.md)).
+- **Hosting**: backend on Vercel with Neon. Photo uploads use private Vercel Blob when the token is set.
+- **Security**: checklist with Done, Accepted and Open items in [security/CHECKLIST.md](security/CHECKLIST.md). `npm audit` reports 0 problems.
+
+## Needs the owner (cannot be done from code)
+
+| Item | What to do |
+| --- | --- |
+| Branch protection and team | GitHub, Settings, Rules, import `.github/rulesets/protect-main-dev.json`; add the team as collaborators (MOA-196, 198) |
+| Photo uploads in production | Create a Vercel Blob store, set `BLOB_READ_WRITE_TOKEN`, upload one photo (MOA-213) |
+| Push notifications | Create the Firebase project, set the three `FIREBASE_*` values and `PUSH_PROVIDER=fcm`, test on a phone; iOS also needs the Apple push setup (MOA-233, 236) |
+| Docker | Run `docker compose up --build` once on a machine with Docker and report the result (MOA-197) |
+| Admin two-factor | Set `TOTP_ENCRYPTION_KEY` in production and let each admin enrol |
+| Real devices | Run the mobile app on an Android and an iOS phone; nobody has done it yet |
+| Business track | Quotes, permits, partnership agreement, anchor suppliers. Feasibility numbers in the project document are placeholders until real quotes exist |
 
 ## Not done
 
 | Area | What is missing |
 | --- | --- |
-| GitHub | Code is committed locally; not pushed yet. Branch protection not set |
-| CI | Backend and Flutter workflows. Every step was run locally on a clean `git archive` copy and passed (backend: typecheck, lint, 79 unit, 71 e2e, build; Flutter: analyze and tests for both apps). Never run on GitHub Actions |
-| Docker | Dockerfile and compose written, never built (Docker not installed on this machine) |
-| Hosting | No VPS, no Coolify, no staging (MOA-199, 200, 252) |
-| Flutter app | Built: login, register, citizen, driver, employee weighing (QR lookup, mark collected, accept or reject). notifications list (tap to read, mark all). Missing: QR camera scan for weighing, push, notification text in Arabic (the server sends English), offline, iOS/Android runs |
-| Dashboard | Built: admin overview, route planner, routes, orders, invoices, stock, charts (stock, orders, kg and shipments over 7/30/90 days, rejection rate), shipment map (OpenStreetMap); factory catalog and orders. fleet page (add drivers and vehicles), setup page (add factories and materials). Active switch on drivers, vehicles and materials. Missing: edit fields, factory users, users and levels, alerts |
-| Design | No Figma, colours, fonts or brand yet (MOA-210, 211). Only the written brief and screen list |
-| Push | Real FCM sending not built; tokens are stored (MOA-233) |
-| Backend Phase 3 (rest) | Admin dashboard numbers, impact report, capacity and low-stock alerts, audit log, user / level management (catalog, factory accounts, orders, invoices are built) |
-| Backend gaps | Password reset / verification, S3 storage and image compression, "customer not home", GPS-near check for the driver, Google Routes never tried against the real service |
+| Mobile app | Offline mode, notification text in Arabic (the server sends English), batch grade and status editing from the employee app, store release |
+| Dashboard | Create staff accounts, switch roles, audit log screen, routes map, export |
+| Backend | Password reset and email or phone verification, image resize and EXIF removal, "customer not home", GPS-near check for the driver, Google Routes never tried against the real service, `POST /admin/routes/auto`, report speed target (200 ms on 100 000 rows) not measured |
+| Security | Open items in [security/CHECKLIST.md](security/CHECKLIST.md): ownership tests on every endpoint, least-privilege database user, Flutter dependency audit, legal check |
 | AI | Phase 4 entirely |
-| Pilot | Phase 5 and the business track: quotes, permits, partnership agreement, anchor suppliers, role of Mr. Roshdy |
-| Numbers | Feasibility figures are placeholders until real quotes exist |
+| Pilot | Phase 5: backup drill, load test, real pilot, final report |
 
 ## Suggested next steps
 
-1. Push to GitHub, turn on branch protection, see the first CI run and fix it.
-2. Install Flutter, create `apps/frontend` and `apps/dashboard` skeletons (MOA-208, 209).
-3. Backend Phase 3 (orders, invoices, admin endpoints) so the dashboard has data.
-4. In parallel the business track, because real prices decide whether the model works.
+1. Do the owner items above; each one unblocks a Linear issue that is waiting in review.
+2. Run the mobile app on real phones and fix what breaks.
+3. Close the open security items before any real customer data is stored.
+4. The business track in parallel: real prices decide whether the model works.

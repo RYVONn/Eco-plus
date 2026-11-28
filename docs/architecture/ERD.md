@@ -234,6 +234,7 @@ erDiagram
     String body
     Boolean isRead
     DateTime sentAt
+    Int shipmentId
   }
   CONTACT_MESSAGES {
     Int id PK
