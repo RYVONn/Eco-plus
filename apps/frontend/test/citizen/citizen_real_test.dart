@@ -6,8 +6,10 @@ import 'package:ecoplus_app/core/api.dart';
 import 'package:ecoplus_app/features/notifications/notifications_screen.dart' show notificationsProvider;
 import 'package:ecoplus_app/roles/citizen/citizen_app.dart';
 import 'package:ecoplus_app/roles/citizen/citizen_logic.dart';
+import 'package:ecoplus_app/roles/citizen/citizen_map.dart';
 import 'package:ecoplus_app/roles/common/kit.dart' show BigButton;
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -68,6 +70,14 @@ void main() {
     await tester.tap(find.byType(BigButton));
     await tester.pumpAndSettle();
     expect(rec.calls, contains('POST /contact'));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('real map shows OpenStreetMap and no sample pins', (tester) async {
+    await _open(tester, const MapPage());
+    expect(find.byType(FlutterMap), findsOneWidget);
+    expect(find.textContaining('نقطة تجميع 1'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));
   });

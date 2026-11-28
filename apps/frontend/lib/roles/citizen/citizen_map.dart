@@ -1,8 +1,12 @@
 import 'package:eco_ui/eco_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart' show LatLng;
 
 import '../common/kit.dart';
+import 'citizen_logic.dart';
 
 class _Pin {
   const _Pin(this.x, this.y, this.warehouse, this.mats, this.nameAr, this.nameEn, this.dist, this.matsAr, this.matsEn, this.hoursAr, this.hoursEn);
@@ -43,7 +47,7 @@ class _RoadsPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Nearby drop-off points and warehouses on a stylized map. Preview data.
+/// Demo accounts see a stylized sample map; real accounts get an OpenStreetMap view.
 class MapPage extends ConsumerStatefulWidget {
   const MapPage({super.key});
 
@@ -57,6 +61,7 @@ class _MapPageState extends ConsumerState<MapPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (ref.watch(realAccountProvider)) return const _RealMap();
     final t = ref.watch(txProvider);
     final c = context.eco;
     final filters = [t('الكل', 'All'), t('بلاستيك', 'Plastic'), t('ورق', 'Paper'), t('زجاج', 'Glass'), t('معادن', 'Metal')];
@@ -115,6 +120,99 @@ class _MapPageState extends ConsumerState<MapPage> {
               ),
             ]);
           }),
+        ),
+      ]),
+    );
+  }
+}
+
+const _cairo = LatLng(30.0444, 31.2357);
+
+class _RealMap extends ConsumerStatefulWidget {
+  const _RealMap();
+
+  @override
+  ConsumerState<_RealMap> createState() => _RealMapState();
+}
+
+class _RealMapState extends ConsumerState<_RealMap> {
+  final _ctrl = MapController();
+  LatLng? _me;
+  bool _denied = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _locate();
+  }
+
+  Future<void> _locate() async {
+    try {
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+        if (mounted) setState(() => _denied = true);
+        return;
+      }
+      final p = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 12)));
+      if (!mounted) return;
+      final me = LatLng(p.latitude, p.longitude);
+      setState(() {
+        _me = me;
+        _denied = false;
+      });
+      _ctrl.move(me, 15);
+    } catch (_) {
+      if (mounted) setState(() => _denied = true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = ref.watch(txProvider);
+    final c = context.eco;
+    return Scaffold(
+      appBar: RoleBar(title: t('الخريطة', 'Map'), back: false),
+      body: Stack(children: [
+        FlutterMap(
+          mapController: _ctrl,
+          options: const MapOptions(initialCenter: _cairo, initialZoom: 12, minZoom: 3, maxZoom: 18),
+          children: [
+            TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.azteac.ecoplus'),
+            if (_me != null)
+              MarkerLayer(markers: [
+                Marker(
+                  point: _me!,
+                  width: 22,
+                  height: 22,
+                  child: Container(decoration: BoxDecoration(color: const Color(0xFF1E6FD9), shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3))),
+                ),
+              ]),
+            const SimpleAttributionWidget(source: Text('OpenStreetMap contributors')),
+          ],
+        ),
+        Positioned(
+          left: 12,
+          right: 12,
+          bottom: 12,
+          child: EcoCard(
+            child: Row(children: [
+              Icon(_denied ? Icons.location_off_rounded : Icons.place_rounded, color: c.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(_denied
+                    ? t('فعّل الموقع علشان نوريك مكانك على الخريطة.', 'Turn on location to see yourself on the map.')
+                    : t('نقاط التجميع هتظهر هنا لما تتضاف.', 'Drop-off points will show here once added.')),
+              ),
+              if (_denied) TextButton(onPressed: _locate, child: Text(t('جرّب تاني', 'Retry'))),
+            ]),
+          ),
         ),
       ]),
     );
