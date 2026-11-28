@@ -177,6 +177,33 @@ Rules worth knowing:
 - **Sale.** Uses the same `InvoiceIssuer` as normal orders. The order stores `supplierShipmentId` (unique), so a shipment is sold once.
 - **Profit.** A missing transport cost counts as 0 and the row says `transportCostMissing`. Shipments are placed by pickup date. `scheduled` and `cancelled` shipments are not in the report.
 
+## AI scans, impact and alerts
+
+| Call | Who | What it does |
+| --- | --- | --- |
+| `POST /scans` | citizen, business | Besides `contentType` and `fillLevel`, an AI scan sends `source: "ai"`, `modelVersion`, `aiFillLevel`, `contamination`, `confidence` and, when the user fixed the material, `correctedContentType`. AI fields on a `manual` scan are refused |
+| `PUT /me/training-consent` | citizen, business | `{ consent }`. Off by default; turning it on stores the date, off clears it. Audited |
+| `GET /admin/reports/ai-accuracy?from&to` | admin | Per material and per week: AI estimate (fill level x `AI_BAG_CAPACITY_KG`) against the weighed kg, with bias, mean absolute error and percentage error. Only bags sized by the AI that were weighed and accepted |
+| `GET /admin/reports/training-data.csv?from&to` | admin | One line per scan with a photo, for users who agreed to training use: photo URL, model version, AI content type and fill level, confidence, correction, the weighed material and kg. Every export is audit logged (`training_data_exported`) |
+| `GET /me/impact?from&to` | citizen, business | My accepted kg per material and an estimated CO2 saving. A business also gets the payable kg of its supplier shipments |
+| `GET /me/impact/pdf?from&to` | business | The same as a one-page PDF statement: period, per material, totals, method and sources |
+| `POST /admin/alerts/run` | admin | Runs the alert check now |
+| `GET /alerts/cron` | scheduler | Runs the alert check with `Authorization: Bearer <CRON_SECRET>`. 404 when `CRON_SECRET` is not set |
+
+Rules worth knowing:
+
+- **Which fill level counts.** `bag_scans.fillLevel` is what the pickup decision reads. For an AI scan it is `aiFillLevel` when `confidence >= AI_CONFIDENCE_THRESHOLD` (0.8), otherwise the user's `fillLevel`, otherwise empty (the app must ask, and `POST /pickup-requests` answers `422 fill_level_required`). The AI's own number is always kept in `aiFillLevel`. The existing `source` column is the plan's `ai_source`.
+- **Content type.** `contentType` is what the scan said (the AI's output for an AI scan). `correctedContentType` is the user's correction, stored only when it differs, with `userCorrected = true`. The final material is `correctedContentType ?? contentType`.
+- **Training consent** lives on `users` (one flag and date for citizens and businesses), not on each profile table. Deleting an account clears it and the photos.
+- **CO2.** `weight x material_types.co2KgPerKg`, only when the factor has a `co2Source`; otherwise the material shows weight only and the response says so. Every figure is labelled an estimate. `docs/product/co2-factors.md` lists the factors that still need a source. `POST`/`PATCH /materials` refuse a factor without a source.
+- **PDF** is English only and uses the built-in Helvetica font. A business name with Arabic letters prints as "Business account" until an Arabic font is added.
+- **Alerts** run every `ALERT_INTERVAL_MINUTES` (15) in the API process, or when `GET /alerts/cron` is called. One alert per rule and subject: admins are notified when the condition starts, never again while it stays true, and again only if it ends and returns (`alert_states.activeSince`). A Postgres advisory lock keeps two API copies from running at once. Rules and thresholds:
+  - warehouse above `ALERT_WAREHOUSE_PCT` (80) of capacity, counting in-stock and reserved batches;
+  - a material with at most `ALERT_LOW_STOCK_KG` (100, placeholder) free kg while an order for it is `placed` or `confirmed`;
+  - a collected shipment not weighed for more than `ALERT_UNWEIGHED_HOURS` (24);
+  - a route not `done` on a day before today, or today after `ALERT_ROUTE_END_HOUR` (20:00 in `APP_TIMEZONE`);
+  - an invoice `issued` or `overdue` past its due date.
+
 ## Tests
 
 ```bash
