@@ -33,7 +33,7 @@ export class PushService {
     return this.fcm;
   }
 
-  async sendToUser(userId: number, title: string): Promise<void> {
+  async sendToUser(userId: number, title: string, shipmentId?: number): Promise<void> {
     try {
       const provider = this.config.get('PUSH_PROVIDER', { infer: true });
       if (provider === 'none') return;
@@ -45,7 +45,7 @@ export class PushService {
         return;
       }
       for (const d of devices) {
-        const alive = await this.sender().send(d.token, title);
+        const alive = await this.sender().send(d.token, title, shipmentId === undefined ? undefined : { shipmentId: String(shipmentId) });
         if (!alive) await this.prisma.deviceToken.delete({ where: { id: d.id } }).catch(() => undefined);
       }
     } catch (e) {

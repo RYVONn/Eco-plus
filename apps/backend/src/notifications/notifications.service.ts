@@ -7,14 +7,15 @@ import { PrismaService } from '../prisma/prisma.service.js';
 export class NotificationsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Pass a transaction client to make the notification part of the same all-or-nothing change. */
+  /** `shipmentId` lets the app open the shipment when the notification is tapped. Pass a transaction client to make the notification part of the same all-or-nothing change. */
   async notify(
     userId: number,
     title: string,
     body: string,
     db: Pick<Prisma.TransactionClient, 'notification'> = this.prisma,
+    shipmentId?: number,
   ): Promise<void> {
-    await db.notification.create({ data: { userId, title, body } });
+    await db.notification.create({ data: { userId, title, body, shipmentId } });
   }
 
   async list(userId: number, { limit, cursor }: Pagination) {

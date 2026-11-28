@@ -6,6 +6,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../app/strings.dart';
 import '../../app/theme.dart';
+import '../../core/api.dart';
 import '../../core/session.dart';
 import '../../widgets/brand.dart';
 import '../../widgets/common.dart';
@@ -352,6 +353,36 @@ class _PointsTab extends ConsumerWidget {
           },
           loading: () => const Skeleton(height: 160),
           error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(pointsProvider)),
+        ),
+      ]),
+    );
+  }
+}
+
+final shipmentProvider = FutureProvider.autoDispose.family<Json, int>((ref, id) async {
+  final res = await ref.watch(dioProvider).get('/shipments/$id');
+  return res.data as Json;
+});
+
+/// One shipment with its status and, once the pickup is scheduled, the handover code. Opened from a notification.
+class ShipmentDetailScreen extends ConsumerWidget {
+  const ShipmentDetailScreen({super.key, required this.id});
+  final int id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(stringsProvider);
+    final shipment = ref.watch(shipmentProvider(id));
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(s.shipments),
+        leading: IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: () => context.canPop() ? context.pop() : context.go('/home')),
+      ),
+      body: ListView(padding: const EdgeInsets.all(20), children: [
+        shipment.when(
+          data: (sh) => _ShipmentCard(sh),
+          loading: () => const Skeleton(height: 110),
+          error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(shipmentProvider(id))),
         ),
       ]),
     );

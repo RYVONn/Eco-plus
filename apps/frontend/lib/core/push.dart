@@ -5,6 +5,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../app/router.dart';
 import 'api.dart';
 import 'session.dart';
 
@@ -29,6 +30,15 @@ Future<void> _register(Ref ref) async {
         await ref.read(dioProvider).post('/me/device-tokens', data: {'token': token, 'platform': Platform.isIOS ? 'ios' : 'android'});
       } catch (_) {}
     }
+
+    void open(RemoteMessage m) {
+      final id = int.tryParse('${m.data['shipmentId'] ?? ''}');
+      if (id != null) ref.read(routerProvider).push('/shipments/$id');
+    }
+
+    FirebaseMessaging.onMessageOpenedApp.listen(open);
+    final initial = await messaging.getInitialMessage();
+    if (initial != null) open(initial);
 
     final token = await messaging.getToken();
     if (token != null) await send(token);

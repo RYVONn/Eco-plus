@@ -46,6 +46,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/register', pageBuilder: (_, st) => _page(st, const RegisterScreen())),
       GoRoute(path: '/home', pageBuilder: (_, st) => _page(st, const CitizenShell())),
       GoRoute(path: '/scan', pageBuilder: (_, st) => _page(st, const ScanScreen(), rise: true)),
+      GoRoute(path: '/shipments/:id', pageBuilder: (_, st) => _page(st, ShipmentDetailScreen(id: int.tryParse(st.pathParameters['id'] ?? '') ?? 0), rise: true)),
       GoRoute(path: '/notifications', pageBuilder: (_, st) => _page(st, const NotificationsScreen(), rise: true)),
       GoRoute(path: '/driver', pageBuilder: (_, st) => _page(st, const PhoneColumn(child: DriverApp()))),
       GoRoute(path: '/citizen', pageBuilder: (_, st) => _page(st, const PhoneColumn(child: CitizenApp()))),

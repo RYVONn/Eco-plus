@@ -123,6 +123,7 @@ export class DriverRoutesService {
         'Bag collected',
         `Your bag ${stop.shipment.qrCode} was collected. You will get your points after it is weighed.`,
         tx,
+        shipmentId,
       );
 
       const remaining = await tx.routeStop.count({ where: { routeId: stop.route.id, collectedAt: null } });
@@ -132,7 +133,7 @@ export class DriverRoutesService {
       return true;
     });
 
-    await this.push.sendToUser(stop.shipment.request.scan.userId, 'Bag collected');
+    await this.push.sendToUser(stop.shipment.request.scan.userId, 'Bag collected', shipmentId);
     return { shipmentId, status: 'collected' as const, routeFinished };
   }
 

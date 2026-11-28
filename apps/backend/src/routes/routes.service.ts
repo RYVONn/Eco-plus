@@ -138,12 +138,13 @@ export class RoutesService {
           'Pickup scheduled',
           `A driver will collect your bag ${shipment.qrCode} on ${dto.routeDate}. Give the driver this code when they arrive: ${handoverCode}.`,
           tx,
+          shipment.id,
         );
       }
       return route.id;
     });
 
-    for (const shipment of shipments) await this.push.sendToUser(shipment.request.scan.userId, 'Pickup scheduled');
+    for (const shipment of shipments) await this.push.sendToUser(shipment.request.scan.userId, 'Pickup scheduled', shipment.id);
     return this.get(routeId);
   }
 
@@ -229,6 +230,7 @@ export class RoutesService {
         'Pickup rescheduled',
         `Your bag ${s.qrCode} is waiting for a new pickup time. The earlier code no longer works.`,
         tx,
+        s.id,
       );
     }
   }

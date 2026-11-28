@@ -75,6 +75,7 @@ export class ShipmentsService {
         'Bag collected',
         `Your bag ${shipment.qrCode} was collected. You will get your points after it is weighed.`,
         tx,
+        id,
       );
       return updated;
     });

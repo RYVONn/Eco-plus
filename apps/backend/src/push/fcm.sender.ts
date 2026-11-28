@@ -41,11 +41,11 @@ export class FcmSender {
   }
 
   /** Returns false when FCM says the token is dead (the caller should delete it). */
-  async send(token: string, title: string): Promise<boolean> {
+  async send(token: string, title: string, data?: Record<string, string>): Promise<boolean> {
     const res = await fetch(`https://fcm.googleapis.com/v1/projects/${this.account.project_id}/messages:send`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${await this.accessToken()}` },
-      body: JSON.stringify({ message: { token, notification: { title } } }),
+      body: JSON.stringify({ message: { token, notification: { title }, ...(data ? { data } : {}) } }),
       signal: AbortSignal.timeout(8000),
     });
     if (res.status === 404 || res.status === 400) return false;

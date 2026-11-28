@@ -88,6 +88,7 @@ export class RequestsService {
         'Pickup requested',
         `Your pickup request was created. Shipment code: ${qrCode}.`,
         tx,
+        shipment.id,
       );
       return { request, shipment };
     });
