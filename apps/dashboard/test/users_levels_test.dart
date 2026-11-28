@@ -30,6 +30,11 @@ Future<void> _show(WidgetTester tester, Widget page) async {
   await tester.pump(const Duration(seconds: 5));
 }
 
+Future<void> _settle(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(const Duration(seconds: 5));
+}
+
 void main() {
   testWidgets('users page lists accounts with their role and a switch each', (tester) async {
     await _show(tester, const UsersPage());
@@ -37,6 +42,7 @@ void main() {
     expect(find.text('Omar Driver'), findsOneWidget);
     expect(find.text('driver'), findsOneWidget);
     expect(find.byType(Switch), findsNWidgets(2));
+    await _settle(tester);
   });
 
   testWidgets('setup page shows the levels with minimum points and multiplier', (tester) async {
@@ -45,5 +51,6 @@ void main() {
     expect(find.text('Silver'), findsOneWidget);
     expect(find.textContaining('Minimum points 500'), findsOneWidget);
     expect(find.textContaining('Multiplier 1.1'), findsOneWidget);
+    await _settle(tester);
   });
 }
