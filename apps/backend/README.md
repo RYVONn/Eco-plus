@@ -1,5 +1,7 @@
 # EcoPlus backend
 
+[![Backend CI](https://github.com/RYVONn/Eco-plus/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/RYVONn/Eco-plus/actions/workflows/ci.yml)
+
 REST API for the EcoPlus smart recycling platform: citizens and businesses scan bags and request pickups,
 drivers collect, employees weigh (the ground truth), points are awarded, material goes to the warehouse,
 factories order. Design documents: the EcoPlus project document (use cases, ERD, table dictionary).
