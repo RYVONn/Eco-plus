@@ -40,6 +40,7 @@ final usersProvider = FutureProvider.autoDispose<List<Json>>((ref) async {
   final q = ref.watch(userSearch).trim();
   return _items((await ref.watch(dioProvider).get('/admin/users', queryParameters: {'limit': 50, if (q.isNotEmpty) 'q': q})).data);
 });
+final alertSettingsProvider = FutureProvider.autoDispose<List<Json>>((ref) async => ((await ref.watch(dioProvider).get('/admin/alert-settings')).data as List).cast<Json>());
 final levelsProvider = FutureProvider.autoDispose<List<Json>>((ref) async => ((await ref.watch(dioProvider).get('/admin/levels')).data as List).cast<Json>());
 
 num n(Object? v) => v is num ? v : num.tryParse('$v') ?? 0;

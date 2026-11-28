@@ -7,6 +7,9 @@ class S {
 
   String _(String a, String e) => ar ? a : e;
 
+  /// For widgets that take their own Arabic and English text.
+  String tr(String a, String e) => _(a, e);
+
   String get appName => 'EcoPlus';
   String get tagline => _('اجمع، وزّن، واكسب نقاط', 'Collect, weigh, earn points');
   String get welcomeBack => _('أهلاً بعودتك', 'Welcome back');
@@ -32,6 +35,7 @@ class S {
   String get home => _('الرئيسية', 'Home');
   String get shipments => _('شحناتي', 'Shipments');
   String get pointsTab => _('النقاط', 'Points');
+  String get impactTab => _('أثري', 'Impact');
   String get noShipments => _('لا توجد شحنات بعد', 'No shipments yet');
   String get noShipmentsSub => _('عندما تطلب استلام شنطة ستظهر هنا مع كود التسليم.', 'When you request a pickup it appears here with its handover code.');
   String get handoverCode => _('كود التسليم', 'Handover code');
