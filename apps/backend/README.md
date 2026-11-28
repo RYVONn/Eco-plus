@@ -87,8 +87,8 @@ Admin plans the day, the driver follows the stops, the customer proves the hando
    route must be started, and only the route's own driver can collect. The last collected stop finishes the route.
 6. **Decision rule v2 (merge)**: a bag below the normal threshold but at least `MERGE_MIN_FILL` full is collected anyway when another
    shipment that is `created` or `assigned` is within `MERGE_RADIUS_M` metres. Its request has decision `merge`.
-7. **Devices**: `POST /me/device-tokens`, `DELETE /me/device-tokens/:token`. `PUSH_PROVIDER=log` only logs how many phones would be
-   notified; **sending real FCM messages is not built** (needs Firebase credentials). The in-app notification is always stored.
+7. **Devices**: `POST /me/device-tokens`, `DELETE /me/device-tokens/:token`. `PUSH_PROVIDER=fcm` sends real messages and needs a Firebase service account in the environment (`FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, or the whole key file as JSON/base64 in `FCM_SERVICE_ACCOUNT_JSON`); the API refuses to start without it. `PUSH_PROVIDER=log` only logs how many phones would be
+   notified. The in-app notification is always stored.
 
 Staff can no longer mark a shipment that is on a route as collected (`409 on_driver_route`).
 

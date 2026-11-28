@@ -19,7 +19,8 @@ Never commit secrets. Every value below is set in the Vercel project settings, n
 | `CORS_ORIGINS` | the dashboard and app web URLs, comma separated |
 | `TRUST_PROXY` | `1` (Vercel is one proxy hop) |
 | `SWAGGER_ENABLED` | `false` |
-| `PUSH_PROVIDER` | `none` until Firebase is set up |
+| `PUSH_PROVIDER` | `none` until Firebase is set up; then `fcm` |
+| `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` | From the Firebase service account key (Project settings > Service accounts > Generate new private key). Paste the private key as it is, or with literal `\n`. Alternative: the whole file as base64 in `FCM_SERVICE_ACCOUNT_JSON` |
 
 6. Deploy, then open `/health`.
 

@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import type { Env } from '../config/env.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { FcmSender } from './fcm.sender.js';
+import { resolveServiceAccount } from './firebase-account.js';
 
 /**
  * Sends a push message to every phone a user has registered.
@@ -21,7 +22,14 @@ export class PushService {
   private fcm: FcmSender | null = null;
 
   private sender(): FcmSender {
-    this.fcm ??= new FcmSender(this.config.get('FCM_SERVICE_ACCOUNT_JSON', { infer: true })!);
+    this.fcm ??= new FcmSender(
+      resolveServiceAccount({
+        FCM_SERVICE_ACCOUNT_JSON: this.config.get('FCM_SERVICE_ACCOUNT_JSON', { infer: true }),
+        FIREBASE_PROJECT_ID: this.config.get('FIREBASE_PROJECT_ID', { infer: true }),
+        FIREBASE_CLIENT_EMAIL: this.config.get('FIREBASE_CLIENT_EMAIL', { infer: true }),
+        FIREBASE_PRIVATE_KEY: this.config.get('FIREBASE_PRIVATE_KEY', { infer: true }),
+      })!,
+    );
     return this.fcm;
   }
 
