@@ -6,6 +6,7 @@ import { toPage } from '../common/pagination.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { OrderStatus } from '../generated/prisma/enums.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { PricesService } from '../prices/prices.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PushService } from '../push/push.service.js';
 import { planAllocation } from './allocation.js';
@@ -29,6 +30,7 @@ export class OrdersService {
     private readonly config: ConfigService<Env, true>,
     private readonly notifications: NotificationsService,
     private readonly push: PushService,
+    private readonly prices: PricesService,
   ) {}
 
   async list(user: AuthUser, { limit, cursor, status, factoryId }: ListOrdersDto) {
@@ -80,7 +82,7 @@ export class OrdersService {
     const orderId = await this.prisma.$transaction(async (tx) => {
       const order = await tx.factoryOrder.create({ data: { factoryId } });
       for (const line of lines) {
-        const unitPrice = material.get(line.materialTypeId)!.pricePerKg;
+        const unitPrice = await this.prices.priceAt(tx, line.materialTypeId, 'sell', new Date(), factoryId);
         const takes = await this.reserve(tx, line);
         for (const take of takes) {
           await tx.orderItem.create({

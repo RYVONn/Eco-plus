@@ -97,6 +97,11 @@ enum InvoiceStatus {
   overdue
 }
 
+enum PriceKind {
+  buy
+  sell
+}
+
 enum LedgerReason {
   earned
   correction
@@ -131,6 +136,7 @@ model User {
   deviceTokens    DeviceToken[]
   auditActions    AuditLog[]       @relation("AuditActor")
   auditTargets    AuditLog[]       @relation("AuditTarget")
+  materialPrices  MaterialPrice[]
 
   @@index([role])
   @@map("users")
@@ -355,8 +361,28 @@ model MaterialType {
   weighings  WeighingRecord[]
   batches    Batch[]
   orderItems OrderItem[]
+  prices     MaterialPrice[]
 
   @@map("material_types")
+}
+
+// Price history, append-only. The newest row with effectiveFrom <= the date wins; a factory row beats the general one.
+model MaterialPrice {
+  id             Int       @id @default(autoincrement())
+  materialTypeId Int
+  kind           PriceKind
+  pricePerKg     Decimal   @db.Decimal(10, 2)
+  effectiveFrom  DateTime
+  factoryId      Int?
+  createdById    Int
+  createdAt      DateTime  @default(now())
+
+  materialType MaterialType @relation(fields: [materialTypeId], references: [id])
+  factory      Factory?     @relation(fields: [factoryId], references: [id])
+  createdBy    User         @relation(fields: [createdById], references: [id])
+
+  @@index([materialTypeId, kind, effectiveFrom])
+  @@map("material_prices")
 }
 
 model Batch {
@@ -432,6 +458,7 @@ model Factory {
 
   users  User[]
   orders FactoryOrder[]
+  prices MaterialPrice[]
 
   @@map("factories")
 }

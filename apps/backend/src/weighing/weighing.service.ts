@@ -2,6 +2,7 @@ import { ConflictException, ForbiddenException, Injectable, NotFoundException, U
 import { Prisma } from '../generated/prisma/client.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PointsService } from '../points/points.service.js';
+import { PricesService } from '../prices/prices.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { WeighDto } from './weighing.schemas.js';
 
@@ -13,6 +14,7 @@ export class WeighingService {
     private readonly prisma: PrismaService,
     private readonly points: PointsService,
     private readonly notifications: NotificationsService,
+    private readonly prices: PricesService,
   ) {}
 
   /**
@@ -112,7 +114,7 @@ export class WeighingService {
 
       // A business that asked for cash gets a payout figure and no points; everyone else earns points.
       const cash = shipment.request.reward === 'cash' && shipment.request.scan.user.role === 'business';
-      const payout = cash ? weight.mul(material!.pricePerKg).toDecimalPlaces(2) : null;
+      const payout = cash ? weight.mul(await this.prices.priceAt(tx, material!.id, 'buy', new Date())).toDecimalPlaces(2) : null;
       if (payout) await tx.weighingRecord.update({ where: { id: weighing.id }, data: { payout } });
 
       const award = cash
