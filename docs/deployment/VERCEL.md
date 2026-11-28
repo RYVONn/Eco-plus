@@ -30,6 +30,6 @@ The seed refuses to run when `NODE_ENV=production`, so a new database has no lev
 ## Known limits on Vercel
 
 - The whole API is one function; a request ends after 300 seconds on Hobby.
-- The disk is read-only and not shared, so photos cannot be saved to `UPLOAD_DIR`. Uploads move to Vercel Blob in the next change; until then `POST /uploads/image` does not work in production.
+- The disk is read-only and not shared, so photos are stored in a private Vercel Blob store. Create one in the Vercel project (Storage > Blob, private) and set `BLOB_READ_WRITE_TOKEN` (Vercel adds it automatically when the store is connected). Without it `POST /uploads/image` fails in production; the API logs an error at start-up. Photos are still only served through the auth-gated `GET /uploads/:name`.
 - Neon scales to zero when idle, so the first request after a pause is slower.
 - Runtime logs are kept for 1 hour on Hobby.
