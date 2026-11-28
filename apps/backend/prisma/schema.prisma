@@ -399,6 +399,8 @@ model MaterialType {
   pointFactor Decimal  @db.Decimal(8, 3)
   pricePerKg  Decimal  @db.Decimal(10, 2)
   co2KgPerKg  Decimal? @db.Decimal(8, 3)
+  // Where the CO2 factor comes from (publication, year, page). A factor without a source is never used.
+  co2Source   String?
   isActive    Boolean  @default(true)
 
   weighings  WeighingRecord[]

@@ -17,6 +17,7 @@ import { HealthController } from './health/health.controller.js';
 import { InvoicesModule } from './invoices/invoices.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { OrdersModule } from './orders/orders.module.js';
+import { ImpactModule } from './impact/impact.module.js';
 import { PricesModule } from './prices/prices.module.js';
 import { PointsModule } from './points/points.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
@@ -50,6 +51,7 @@ import { WeighingModule } from './weighing/weighing.module.js';
     WarehouseModule,
     FleetModule,
     CatalogModule,
+    ImpactModule,
     PricesModule,
     SupplierContractsModule,
     SupplierShipmentsModule,
