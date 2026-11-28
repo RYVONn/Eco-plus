@@ -70,6 +70,7 @@ class _ShiftStartView extends ConsumerWidget {
     final t = ref.watch(txProvider);
     final st = ref.watch(driverProvider);
     final c = context.eco;
+    final real = _isReal(ref);
     final checks = [
       t('الفرامل والكاوتش تمام', 'Brakes and tires OK'),
       t('البنزين كفاية', 'Fuel is enough'),
@@ -81,9 +82,9 @@ class _ShiftStartView extends ConsumerWidget {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Row3(
           leading: const Icon(Icons.local_shipping_rounded, color: _orange),
-          title: t('عربية 12', 'Van 12'),
-          subtitle: t('المنطقة الشمالية · مثال', 'North zone · example'),
-          trailing: Tag(t('متعيّنة', 'Assigned'), color: _orange),
+          title: real ? t('وردية النهاردة', "Today's shift") : t('عربية 12', 'Van 12'),
+          subtitle: real ? t('جهّز عربيتك قبل ما تبدأ', 'Get your vehicle ready first') : t('المنطقة الشمالية · مثال', 'North zone · example'),
+          trailing: real ? null : Tag(t('متعيّنة', 'Assigned'), color: _orange),
         ).fadeUp(),
         SectionLabel(t('فحص العربية', 'Vehicle check')),
         for (var i = 0; i < checks.length; i++)
@@ -462,21 +463,30 @@ class HandoverPage extends ConsumerWidget {
 
 // ---------------------------------------------------------------- shifts, week, profile
 
+bool _isReal(WidgetRef ref) {
+  final u = ref.watch(sessionProvider).value;
+  return u != null && !u.isDemo;
+}
+
 class ShiftsPage extends ConsumerWidget {
   const ShiftsPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(txProvider);
-    final rows = [
-      (t('امبارح', 'Yesterday'), 9, 21),
-      (t('الإثنين', 'Monday'), 11, 26),
-      (t('الأحد', 'Sunday'), 8, 17),
-      (t('السبت', 'Saturday'), 10, 22),
-    ];
+    final rows = _isReal(ref)
+        ? <(String, int, int)>[]
+        : [
+            (t('امبارح', 'Yesterday'), 9, 21),
+            (t('الإثنين', 'Monday'), 11, 26),
+            (t('الأحد', 'Sunday'), 8, 17),
+            (t('السبت', 'Saturday'), 10, 22),
+          ];
     return Scaffold(
       appBar: RoleBar(title: t('ورديّاتي', 'My shifts'), back: false),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: rows.isEmpty
+          ? Center(child: Text(t('مفيش ورديات سابقة لسه.', 'No past shifts yet.'), style: TextStyle(color: context.eco.inkSoft)))
+          : ListView(padding: const EdgeInsets.all(16), children: [
         for (final r in rows)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -496,7 +506,8 @@ class WeekPage extends ConsumerWidget {
     final st = ref.watch(driverProvider);
     final c = context.eco;
     final done = st.count(StopStatus.done);
-    final values = [9, 11, 8, 10, 12, done + 6];
+    final real = _isReal(ref);
+    final values = real ? [0, 0, 0, 0, 0, done] : [9, 11, 8, 10, 12, done + 6];
     final days = t.ar ? ['س', 'ح', 'ن', 'ث', 'ر', 'خ'] : ['Sa', 'Su', 'Mo', 'Tu', 'We', 'Th'];
     return Scaffold(
       appBar: RoleBar(title: t('يومي', 'My week'), back: false),
@@ -504,7 +515,7 @@ class WeekPage extends ConsumerWidget {
         EcoCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(t('الأسبوع ده', 'This week'), style: TextStyle(color: c.inkSoft)),
-            Text('${50 + done} ${t('محطة', 'stops')}', style: Theme.of(context).textTheme.displaySmall?.copyWith(color: _orange)),
+            Text('${real ? done : 50 + done} ${t('محطة', 'stops')}', style: Theme.of(context).textTheme.displaySmall?.copyWith(color: _orange)),
             const SizedBox(height: 16),
             SizedBox(
               height: 120,
@@ -514,7 +525,7 @@ class WeekPage extends ConsumerWidget {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 5),
                       child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                        AnimatedContainer(duration: Motion.slow, curve: Motion.curve, height: values[i] / 14 * 96, decoration: BoxDecoration(color: _orange, borderRadius: BorderRadius.circular(8))),
+                        AnimatedContainer(duration: Motion.slow, curve: Motion.curve, height: (values[i] / 14 * 96).clamp(4.0, 96.0), decoration: BoxDecoration(color: _orange, borderRadius: BorderRadius.circular(8))),
                         const SizedBox(height: 4),
                         Text(days[i], style: Theme.of(context).textTheme.bodySmall),
                       ]),
