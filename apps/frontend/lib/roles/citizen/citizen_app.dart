@@ -627,7 +627,14 @@ class ShipDetailPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(txProvider);
-    final ship = ref.watch(citizenProvider).ships.firstWhere((s) => s.id == id);
+    final found = ref.watch(citizenProvider).ships.where((s) => s.id == id);
+    if (found.isEmpty) {
+      return Scaffold(
+        appBar: RoleBar(title: id),
+        body: Center(child: Text(t('الشحنة دي مش موجودة', 'This shipment is no longer available'))),
+      );
+    }
+    final ship = found.first;
     final real = ref.watch(realAccountProvider);
     final c = context.eco;
     final steps = [
@@ -859,7 +866,7 @@ class MePage extends ConsumerWidget {
     return Scaffold(
       appBar: RoleBar(title: t('حسابي', 'Profile'), back: false),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Row3(leading: CircleAvatar(radius: 24, backgroundColor: c.primary, child: Text(name.characters.first, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))), title: name, subtitle: real ? (user?.phone ?? user?.email ?? '') : '10 0000 0000'),
+        Row3(leading: CircleAvatar(radius: 24, backgroundColor: c.primary, child: Text(name.isEmpty ? '?' : name.characters.first, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))), title: name, subtitle: real ? (user?.phone ?? user?.email ?? '') : '10 0000 0000'),
         const SizedBox(height: 12),
         if (!real) ...[
           Row3(leading: const Icon(Icons.place_rounded), title: t('عناويني', 'My addresses'), onTap: () => pushPage(context, const AddrsPage())),
