@@ -81,6 +81,12 @@ class CitizenState {
 
 final citizenProvider = NotifierProvider<CitizenNotifier, CitizenState>(CitizenNotifier.new);
 
+/// True for a signed-in account that talks to the API. Preview accounts keep sample data; a real account never shows invented values.
+final realAccountProvider = Provider<bool>((ref) {
+  final user = ref.watch(sessionProvider).value;
+  return user != null && !user.isDemo;
+});
+
 class CitizenNotifier extends Notifier<CitizenState> {
   @override
   CitizenState build() {
