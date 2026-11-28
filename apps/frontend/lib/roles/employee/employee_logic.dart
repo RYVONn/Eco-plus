@@ -63,17 +63,18 @@ class EmpShip {
 }
 
 class EmpBatch {
-  const EmpBatch({required this.mat, required this.kg, this.closed = false, required this.sources});
+  const EmpBatch({required this.mat, required this.kg, this.closed = false, required this.sources, this.id});
+  final int? id;
   final int mat;
   final double kg;
   final bool closed;
   final List<(int, double)> sources;
 
-  String get code => 'B-${mats[mat].code}-0${7 + mat}';
+  String get code => id != null ? 'B-${mats[mat].code}-$id' : 'B-${mats[mat].code}-0${7 + mat}';
   double get fill => kg / mats[mat].capacity;
 
   EmpBatch copyWith({double? kg, bool? closed, List<(int, double)>? sources}) =>
-      EmpBatch(mat: mat, kg: kg ?? this.kg, closed: closed ?? this.closed, sources: sources ?? this.sources);
+      EmpBatch(id: id, mat: mat, kg: kg ?? this.kg, closed: closed ?? this.closed, sources: sources ?? this.sources);
 }
 
 class EmpState {
@@ -166,7 +167,19 @@ class EmployeeNotifier extends Notifier<EmpState> {
         final slot = _slot('${it['material']}');
         if (slot != null) kg[slot] += double.tryParse('${it['weightKg']}') ?? 0;
       }
-      state = state.copyWith(ships: ships, batches: [for (var i = 0; i < mats.length; i++) EmpBatch(mat: i, kg: kg[i], sources: const [])]);
+      final lastId = <int, int>{};
+      final sources = <int, List<(int, double)>>{for (var i = 0; i < mats.length; i++) i: []};
+      final bres = await dio.get('/warehouse/batches', queryParameters: {'limit': 50, 'status': 'in_stock'});
+      for (final b in _items(bres.data)) {
+        final slot = _slot('${b['materialType']?['name']}');
+        if (slot == null) continue;
+        final id = b['id'] as int;
+        if (id > (lastId[slot] ?? 0)) lastId[slot] = id;
+        for (final w in (b['weighings'] as List? ?? const []).cast<Map<String, dynamic>>()) {
+          sources[slot]!.add((w['shipmentId'] as int, double.tryParse('${w['actualWeightKg']}') ?? 0));
+        }
+      }
+      state = state.copyWith(ships: ships, batches: [for (var i = 0; i < mats.length; i++) EmpBatch(id: lastId[i], mat: i, kg: kg[i], sources: sources[i]!)]);
     } catch (_) {}
   }
 
