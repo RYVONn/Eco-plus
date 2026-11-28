@@ -1,5 +1,6 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { reportUnexpectedError } from './sentry.js';
 
 export interface ErrorBody {
   code: string;
@@ -53,6 +54,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
         `${req.requestId ?? '-'} ${req.method} ${req.originalUrl}`,
         exception instanceof Error ? exception.stack : String(exception),
       );
+      reportUnexpectedError(exception, { requestId: req.requestId, method: req.method, route: req.route?.path as string | undefined });
     }
 
     body.requestId = req.requestId;

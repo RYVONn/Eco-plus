@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { RequestsModule } from '../requests/requests.module.js';
 import { ScansModule } from '../scans/scans.module.js';
+import { AdminOpsController } from './admin-ops.controller.js';
 import { AdminSupportController } from './admin-support.controller.js';
 import { AdminSupportService } from './admin-support.service.js';
 import { AdminStatsController } from './admin-stats.controller.js';
@@ -16,7 +17,7 @@ import { AdminUsersService } from './admin-users.service.js';
 
 @Module({
   imports: [ScansModule, RequestsModule],
-  controllers: [AdminProfitController, AdminRequestsController, AdminStatsController, AdminSupportController, AdminUsersController, PayoutsController],
+  controllers: [AdminOpsController, AdminProfitController, AdminRequestsController, AdminStatsController, AdminSupportController, AdminUsersController, PayoutsController],
   providers: [AdminProfitService, AdminRequestsService, AdminStatsService, AdminSupportService, AdminUsersService, PayoutsService],
 })
 export class AdminModule {}
