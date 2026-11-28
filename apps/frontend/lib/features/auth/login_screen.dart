@@ -40,7 +40,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       await ref.read(sessionProvider.notifier).login(_id.text.trim(), _pw.text);
     } catch (e) {
       final err = ApiError.from(e);
-      if (mounted) setState(() => _error = err.isNetwork ? s.noConnection : (err.status == 401 ? s.wrongCredentials : err.message));
+      if (mounted) setState(() => _error = err.isNetwork ? s.noConnection : (err.status == 401 ? s.wrongCredentials : err.text(ar: s.ar)));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

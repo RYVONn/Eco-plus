@@ -1167,7 +1167,7 @@ class _DeletePageState extends ConsumerState<DeletePage> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = err.isNetwork ? t('مفيش اتصال بالخادم', 'Cannot reach the server') : err.message;
+          _error = err.isNetwork ? t('مفيش اتصال بالخادم', 'Cannot reach the server') : err.text(ar: t.ar);
         });
       }
     }

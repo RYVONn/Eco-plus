@@ -194,7 +194,7 @@ class EmployeeNotifier extends Notifier<EmpState> {
       await refresh();
       return null;
     } catch (e) {
-      return ApiError.from(e).message;
+      return ApiError.from(e).text(ar: true);
     }
   }
 
@@ -204,7 +204,7 @@ class EmployeeNotifier extends Notifier<EmpState> {
       await refresh();
       return null;
     } catch (e) {
-      return ApiError.from(e).message;
+      return ApiError.from(e).text(ar: true);
     }
   }
 
@@ -230,7 +230,7 @@ class EmployeeNotifier extends Notifier<EmpState> {
           return (id: null, error: 'الشحنة لسه ماوصلتش المخزن. السواق لازم يستلمها الأول.');
       }
     } catch (e) {
-      return (id: null, error: ApiError.from(e).message);
+      return (id: null, error: ApiError.from(e).text(ar: true));
     }
   }
 

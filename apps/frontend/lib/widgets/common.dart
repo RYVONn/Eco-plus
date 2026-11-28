@@ -49,7 +49,7 @@ class ErrorState extends ConsumerWidget {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Icon(Icons.cloud_off_rounded, size: 40, color: context.eco.inkSoft),
         const SizedBox(height: 12),
-        Text(err.isNetwork ? s.noConnection : err.message, textAlign: TextAlign.center),
+        Text(err.isNetwork ? s.noConnection : err.text(ar: s.ar), textAlign: TextAlign.center),
         const SizedBox(height: 12),
         OutlinedButton(onPressed: onRetry, child: Text(s.tryAgain)),
       ]),

@@ -69,7 +69,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       });
     } catch (e) {
       final err = ApiError.from(e);
-      if (mounted) setState(() => _error = err.isNetwork ? s.noConnection : (err.status == 409 ? s.errConflict : err.message));
+      if (mounted) setState(() => _error = err.isNetwork ? s.noConnection : (err.status == 409 ? s.errConflict : err.text(ar: s.ar)));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

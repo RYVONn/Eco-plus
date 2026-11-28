@@ -172,7 +172,7 @@ class BuyerNotifier extends Notifier<BuyerState> {
       await refresh();
       return (id: (res.data as Map<String, dynamic>)['id'] as int, error: null);
     } catch (e) {
-      return (id: null, error: ApiError.from(e).message);
+      return (id: null, error: ApiError.from(e).text(ar: true));
     }
   }
 
