@@ -11,4 +11,11 @@ Nobody commits directly to `main`, including Claude. Every task, fix and doc cha
 
 Branch names: `feat/moa-228-vehicles`, `fix/handover-code-check`, `docs/status-update`, `chore/ci-paths`.
 
-Branch protection for `main` (pull request required, CI required) is set on GitHub once the repo exists.
+## Branches and protection
+
+- `main`: tested code only. Every task branch is merged into it by pull request.
+- `dev`: integration branch, created from `main` and kept equal to it. Use it to try several branches together before they reach `main`. It has the same protection as `main`.
+- Both are protected by the ruleset in [.github/rulesets/protect-main-dev.json](../.github/rulesets/protect-main-dev.json): pull request required, no direct push, no force push, no delete, and the CI checks `test`, `flutter (apps/frontend)` and `flutter (apps/dashboard)` must pass.
+- Approvals are set to 0 because the team is small and GitHub does not let an author approve their own pull request. Raise `required_approving_review_count` to 1 once a second reviewer is on the repository.
+
+To apply the ruleset: GitHub, Settings, Rules, Rulesets, New ruleset, Import a ruleset, pick the JSON file. Delete the older "Protect main" ruleset afterwards so there is only one.
