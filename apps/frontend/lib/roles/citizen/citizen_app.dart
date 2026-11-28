@@ -672,7 +672,7 @@ class ShipDetailPage extends ConsumerWidget {
 
 /// Sends a message to the support team through the public contact form, with the account's own name and phone or email.
 Future<bool> _sendToSupport(WidgetRef ref, String message, Tx t) async {
-  final user = ref.read(sessionProvider).value;
+  final user = await ref.read(sessionProvider.future);
   if (user == null) return false;
   try {
     await ref.read(dioProvider).post('/contact', data: {'name': user.name, 'contact': user.phone ?? user.email ?? '', 'message': message});
