@@ -7,6 +7,7 @@ import type { Env } from '../config/env.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { LoginDto, OtpVerifyDto, RegisterDto } from './auth.schemas.js';
 import { OtpService } from './otp.service.js';
+import { decryptSecret, encryptSecret, newTotpSecret, otpauthUrl, verifyTotp } from './totp.js';
 
 export interface TokenPair {
   accessToken: string;
@@ -80,7 +81,64 @@ export class AuthService {
       throw new UnauthorizedException('Wrong phone, email or password.');
     }
 
+    if (user.totpEnabledAt) {
+      if (!dto.totpCode) throw new UnauthorizedException({ code: 'totp_required', message: 'Enter the 6-digit code from your authenticator app.' });
+      await this.checkTotp(user, dto.totpCode);
+    }
+
     return { user: this.publicUser(user), ...(await this.issueTokens(user.id, user.role)) };
+  }
+
+  private totpKey(): string {
+    const key = this.config.get('TOTP_ENCRYPTION_KEY', { infer: true });
+    if (!key) throw new HttpException({ code: 'setup_incomplete', message: 'Two-factor sign-in is not configured on this server.' }, HttpStatus.SERVICE_UNAVAILABLE);
+    return key;
+  }
+
+  /** Verifies a code against the stored secret and remembers the step so the same code cannot be used twice. */
+  private async checkTotp(user: { id: number; totpSecret: string | null; totpLastStep: number | null }, code: string): Promise<void> {
+    if (!user.totpSecret) throw new UnauthorizedException('Wrong code.');
+    const step = verifyTotp(decryptSecret(user.totpSecret, this.totpKey()), code, Date.now(), user.totpLastStep);
+    if (step === null) throw new UnauthorizedException({ code: 'totp_invalid', message: 'Wrong or already used code.' });
+    const claimed = await this.prisma.user.updateMany({
+      where: { id: user.id, OR: [{ totpLastStep: null }, { totpLastStep: { lt: step } }] },
+      data: { totpLastStep: step },
+    });
+    if (claimed.count === 0) throw new UnauthorizedException({ code: 'totp_invalid', message: 'Wrong or already used code.' });
+  }
+
+  /** Step 1 of enrolling: makes a secret and returns it for the authenticator app. Two-factor is not on until confirmed. */
+  async totpSetup(userId: number) {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    if (user.totpEnabledAt) throw new ConflictException('Two-factor sign-in is already on.');
+    const secret = newTotpSecret();
+    await this.prisma.user.update({ where: { id: userId }, data: { totpSecret: encryptSecret(secret, this.totpKey()), totpLastStep: null } });
+    return { secret, otpauthUrl: otpauthUrl(secret, user.email ?? user.phone ?? `user-${user.id}`) };
+  }
+
+  /** Step 2: a valid code from the app turns two-factor on. */
+  async totpEnable(userId: number, code: string) {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    if (user.totpEnabledAt) throw new ConflictException('Two-factor sign-in is already on.');
+    if (!user.totpSecret) throw new ConflictException('Start the setup first.');
+    await this.checkTotp(user, code);
+    await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id: userId }, data: { totpEnabledAt: new Date() } }),
+      this.prisma.auditLog.create({ data: { actorId: userId, action: 'totp_enabled', targetUserId: userId } }),
+    ]);
+    return { enabled: true };
+  }
+
+  /** Turning it off needs a current code, so a stolen session alone cannot remove the second factor. */
+  async totpDisable(userId: number, code: string) {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    if (!user.totpEnabledAt) throw new ConflictException('Two-factor sign-in is not on.');
+    await this.checkTotp(user, code);
+    await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id: userId }, data: { totpSecret: null, totpEnabledAt: null, totpLastStep: null } }),
+      this.prisma.auditLog.create({ data: { actorId: userId, action: 'totp_disabled', targetUserId: userId } }),
+    ]);
+    return { enabled: false };
   }
 
   requestOtp(phone: string) {
@@ -94,6 +152,7 @@ export class AuthService {
     const existing = await this.prisma.user.findFirst({ where: { phone: dto.phone } });
     if (existing) {
       if (!existing.isActive) throw new UnauthorizedException('This account is disabled.');
+      if (existing.role === 'admin') throw new UnauthorizedException('Admins sign in with email and password.');
       return { user: this.publicUser(existing), isNew: false, ...(await this.issueTokens(existing.id, existing.role)) };
     }
 
