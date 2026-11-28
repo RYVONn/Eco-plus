@@ -68,7 +68,7 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
       await action();
     } catch (e) {
       final err = ApiError.from(e);
-      if (mounted) setState(() => _error = err.isNetwork ? s.noConnection : err.message);
+      if (mounted) setState(() => _error = err.isNetwork ? s.noConnection : err.text(ar: s.ar));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

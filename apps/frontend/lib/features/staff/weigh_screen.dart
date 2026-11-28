@@ -48,7 +48,7 @@ class _WeighScreenState extends ConsumerState<WeighScreen> {
       await job();
     } catch (e) {
       final err = ApiError.from(e);
-      if (mounted) setState(() => _error = err.isNetwork ? ref.read(stringsProvider).noConnection : err.message);
+      if (mounted) setState(() => _error = err.isNetwork ? ref.read(stringsProvider).noConnection : err.text(ar: ref.read(stringsProvider).ar));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

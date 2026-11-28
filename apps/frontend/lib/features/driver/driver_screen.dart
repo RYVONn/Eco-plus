@@ -64,7 +64,7 @@ class _RouteCard extends ConsumerWidget {
       await ref.read(dioProvider).post('/driver/routes/${route['id']}/start');
       ref.invalidate(driverRoutesProvider);
     } catch (e) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ApiError.from(e).message)));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ApiError.from(e).text(ar: ref.read(stringsProvider).ar))));
     }
   }
 
@@ -156,7 +156,7 @@ class _StopTile extends ConsumerWidget {
       }
     } catch (e) {
       final err = ApiError.from(e);
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err.code == 'wrong_handover_code' ? s.wrongCode : err.message)));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err.code == 'wrong_handover_code' ? s.wrongCode : err.text(ar: s.ar))));
     }
   }
 }

@@ -41,6 +41,22 @@ class ApiError implements Exception {
 
   bool get isNetwork => status == 0;
 
+  /// Text for the screen: Arabic by status when the UI is Arabic (the server speaks English), else the server message.
+  String text({required bool ar}) {
+    if (!ar) return message.isEmpty ? 'Something went wrong' : message;
+    if (isNetwork) return 'مفيش اتصال بالخادم';
+    return switch (status) {
+      400 || 422 => 'البيانات مش صحيحة، راجعها وجرّب تاني',
+      401 => 'لازم تسجل دخول تاني',
+      403 => 'مش مسموحلك بالخطوة دي',
+      404 => 'مش موجود',
+      409 => 'الخطوة دي مش ممكنة دلوقتي',
+      429 => 'محاولات كتير، استنى شوية وجرّب تاني',
+      >= 500 => 'في مشكلة في الخادم، جرّب بعد شوية',
+      _ => message.isEmpty ? 'حصلت مشكلة' : message,
+    };
+  }
+
   factory ApiError.from(Object e) {
     if (e is DioException) {
       final data = e.response?.data;
