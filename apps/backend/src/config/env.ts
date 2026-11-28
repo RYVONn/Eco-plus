@@ -98,6 +98,23 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((v) => (v ? v : undefined)),
+  // Admin alerts (MOA-246). The job runs every ALERT_INTERVAL_MINUTES; ALERTS_SCHEDULER=false turns the in-process timer off
+  // (it is off in tests by default). A host without a long-running process calls GET /alerts/cron with CRON_SECRET instead.
+  ALERTS_SCHEDULER: z.enum(['true', 'false']).optional(),
+  ALERT_INTERVAL_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
+  CRON_SECRET: z
+    .string()
+    .min(16, 'CRON_SECRET must be at least 16 characters')
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
+  // A warehouse above this share of its capacity (in stock plus reserved) raises an alert.
+  ALERT_WAREHOUSE_PCT: z.coerce.number().positive().max(100).default(80),
+  // A material with at most this many free kg in stock, while an order for it waits to be dispatched, raises an alert. Placeholder until the real minimum is known.
+  ALERT_LOW_STOCK_KG: z.coerce.number().nonnegative().default(100),
+  // A shipment collected but not weighed for longer than this many hours raises an alert.
+  ALERT_UNWEIGHED_HOURS: z.coerce.number().positive().default(24),
+  // A route still open after this hour (0-23, APP_TIMEZONE) on its day, or on any later day, raises an alert.
+  ALERT_ROUTE_END_HOUR: z.coerce.number().int().min(0).max(23).default(20),
   UPLOAD_DIR: z.string().default('./uploads'),
   // Vercel Blob read/write token. When set, bag photos go to a private Blob store instead of UPLOAD_DIR.
   BLOB_READ_WRITE_TOKEN: z

@@ -736,3 +736,19 @@ model SupplierPayment {
   @@index([status, dueAt])
   @@map("supplier_payments")
 }
+
+// ---------- Alerts ----------
+
+// One row per thing an alert rule can fire about (a warehouse, a route, an invoice...). activeSince is set while the
+// condition is true and cleared when it stops, so an admin is told once per event and again only if it comes back.
+model AlertState {
+  id          Int       @id @default(autoincrement())
+  rule        String
+  subjectKey  String
+  activeSince DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([rule, subjectKey])
+  @@map("alert_states")
+}

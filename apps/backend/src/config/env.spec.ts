@@ -36,4 +36,12 @@ describe('validateEnv', () => {
   it('fails fast and lists every problem', () => {
     expect(() => validateEnv({ JWT_ACCESS_SECRET: 'short' })).toThrow(/DATABASE_URL[\s\S]*JWT_ACCESS_SECRET/);
   });
+  it('defaults the AI and alert settings and rejects values out of range', () => {
+    const env = validateEnv(valid);
+    expect(env).toMatchObject({ AI_CONFIDENCE_THRESHOLD: 0.8, ALERT_INTERVAL_MINUTES: 15, ALERT_WAREHOUSE_PCT: 80, ALERT_UNWEIGHED_HOURS: 24, ALERT_ROUTE_END_HOUR: 20 });
+    expect(env.CRON_SECRET).toBeUndefined();
+    expect(() => validateEnv({ ...valid, AI_CONFIDENCE_THRESHOLD: '1.5' })).toThrow(/AI_CONFIDENCE_THRESHOLD/);
+    expect(() => validateEnv({ ...valid, ALERT_ROUTE_END_HOUR: '24' })).toThrow(/ALERT_ROUTE_END_HOUR/);
+    expect(() => validateEnv({ ...valid, CRON_SECRET: 'short' })).toThrow(/CRON_SECRET/);
+  });
 });
