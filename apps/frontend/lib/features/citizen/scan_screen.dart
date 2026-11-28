@@ -292,7 +292,7 @@ class _ResultView extends ConsumerWidget {
                   Text('${shipment['qrCode']}', style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 1.5)),
                 ],
                 const SizedBox(height: 28),
-                FilledButton(onPressed: () => context.go('/home'), child: Text(waiting ? s.done : s.viewShipments)),
+                FilledButton(onPressed: () => Navigator.of(context).canPop() ? Navigator.of(context).pop() : context.go('/home'), child: Text(waiting ? s.done : s.viewShipments)),
               ]),
             ),
           ),

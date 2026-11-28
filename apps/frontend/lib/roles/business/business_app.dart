@@ -6,6 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/session.dart';
 import '../../features/citizen/scan_screen.dart';
+import '../../features/impact/impact_view.dart';
+import '../citizen/citizen_app.dart' show ContactPage, NotifsPage;
+import '../citizen/citizen_logic.dart' show realAccountProvider;
 import '../common/kit.dart';
 import 'business_logic.dart';
 
@@ -54,7 +57,7 @@ class BusinessApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final onboarded = ref.watch(bizOnboardedProvider);
+    final onboarded = ref.watch(realAccountProvider) || ref.watch(bizOnboardedProvider);
     return Navigator(
       key: ValueKey(onboarded),
       onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => onboarded ? const _Tabs() : const _SignupPage()),
@@ -68,16 +71,17 @@ class _Tabs extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(txProvider);
-    final i = ref.watch(bizTabProvider);
+    final real = ref.watch(realAccountProvider);
+    final i = ref.watch(bizTabProvider).clamp(0, real ? 2 : 3);
     return Scaffold(
-      body: IndexedStack(index: i, children: const [_HomePage(), _PickupsPage(), _WalletPage(), _MorePage()]),
+      body: IndexedStack(index: i, children: [const _HomePage(), const _PickupsPage(), if (!real) const _WalletPage(), const _MorePage()]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: i,
         onDestinationSelected: ref.read(bizTabProvider.notifier).open,
         destinations: [
           NavigationDestination(icon: const Icon(Icons.home_rounded), label: t('الرئيسية', 'Home')),
           NavigationDestination(icon: const Icon(Icons.local_shipping_rounded), label: t('الاستلامات', 'Pickups')),
-          NavigationDestination(icon: const Icon(Icons.account_balance_wallet_rounded), label: t('المحفظة', 'Wallet')),
+          if (!real) NavigationDestination(icon: const Icon(Icons.account_balance_wallet_rounded), label: t('المحفظة', 'Wallet')),
           NavigationDestination(icon: const Icon(Icons.menu_rounded), label: t('المزيد', 'More')),
         ],
       ),
@@ -204,9 +208,23 @@ class _HomePage extends ConsumerWidget {
     final s = ref.watch(businessProvider);
     final c = context.eco;
     final next = s.next;
+    final real = ref.watch(realAccountProvider);
+    final name = real ? (ref.watch(sessionProvider).value?.name ?? '') : _bizName(t, s);
     return Scaffold(
-      appBar: RoleBar(title: '${t('أهلاً', 'Welcome')}، ${_bizName(t, s)}', back: false),
+      appBar: RoleBar(title: '${t('أهلاً', 'Welcome')}، $name', back: false),
       body: ListView(padding: const EdgeInsets.all(16), children: [
+        if (real)
+          Container(
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(gradient: EcoColors.canopyGradient, borderRadius: BorderRadius.circular(kRadius)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(t('خامات اتحولت', 'Recycled'), style: const TextStyle(color: EcoColors.onCanopy)),
+              Text(_kg(t, s.weighedKg), style: Theme.of(context).textTheme.displaySmall?.copyWith(color: EcoColors.bloom)),
+              const SizedBox(height: 14),
+              SizedBox(width: double.infinity, child: FilledButton(onPressed: () => pushPage(context, const _ScanPage()), style: FilledButton.styleFrom(backgroundColor: EcoColors.bloom, foregroundColor: const Color(0xFF0D2B22)), child: Text(t('بيع', 'Sell')))),
+            ]),
+          ).fadeUp()
+        else
         Container(
           padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(gradient: EcoColors.canopyGradient, borderRadius: BorderRadius.circular(kRadius)),
@@ -226,12 +244,13 @@ class _HomePage extends ConsumerWidget {
           ]),
         ).fadeUp(),
         const SizedBox(height: 12),
-        Row(children: [Kpi(value: fmt(136 + s.weighedKg), label: t('كجم اتحولت', 'kg recycled')), const SizedBox(width: 10), Kpi(value: '${6 + s.pickups.where((p) => p.done).length}', label: t('استلام اتوزن', 'pickups weighed'))]).fadeUp(index: 1),
+        if (!real) Row(children: [Kpi(value: fmt(136 + s.weighedKg), label: t('كجم اتحولت', 'kg recycled')), const SizedBox(width: 10), Kpi(value: '${6 + s.pickups.where((p) => p.done).length}', label: t('استلام اتوزن', 'pickups weighed'))]).fadeUp(index: 1),
         SectionLabel(t('الاستلام الجاي', 'Next pickup')),
         if (next == null)
           EcoCard(child: Text(t('مفيش استلامات جاية. اضغط بيع.', 'No upcoming pickups. Tap Sell.')))
         else
           Row3(leading: Icon(Icons.local_shipping_rounded, color: c.primary), title: '#${next.id} · ${t(next.whenAr, next.whenEn)}', subtitle: '${t(s.branches[next.branch].ar, s.branches[next.branch].en)} · ${_kg(t, next.kg)}', trailing: Tag(_stage(t, next.stage)), onTap: () => pushPage(context, _PickupDetailPage(next.id))),
+        if (!real) ...[
         SectionLabel(t('أسعار النهارده', 'Today prices')),
         SizedBox(
           height: 92,
@@ -248,6 +267,7 @@ class _HomePage extends ConsumerWidget {
         ),
         const SizedBox(height: 6),
         Text(t('الأسعار أمثلة للتصميم ولسه هتتحدد.', 'Prices are design examples and will be set later.'), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: c.inkSoft)),
+        ],
       ]),
     );
   }
@@ -299,6 +319,25 @@ class _ScanPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(txProvider);
     final c = context.eco;
+    if (ref.watch(realAccountProvider)) {
+      return Scaffold(
+        appBar: RoleBar(title: t('بيع خامات', 'Sell materials')),
+        body: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(Icons.photo_camera_rounded, size: 56, color: c.primary),
+            const SizedBox(height: 12),
+            Text(t('صوّر الخامات وهنقدّر الكمية، والحساب بيتم بعد الوزن الفعلي.', 'Photograph the materials for an estimate. Payment comes after the actual weighing.'), textAlign: TextAlign.center, style: TextStyle(color: c.inkSoft)),
+            const SizedBox(height: 20),
+            BigButton(t('ابدأ التصوير', 'Start'), icon: Icons.photo_camera_rounded, onTap: () async {
+              await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => const ScanScreen(reward: 'points')));
+              await ref.read(businessProvider.notifier).refresh();
+              if (context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+            }),
+          ]),
+        ),
+      );
+    }
     return Scaffold(
       appBar: RoleBar(title: t('صوّر الخامات', 'Photograph materials')),
       body: Padding(
@@ -569,6 +608,11 @@ class _SellDonePage extends ConsumerWidget {
 
 // ---------------------------------------------------------------- pickup detail and receipt
 
+final _bizCodeProvider = FutureProvider.autoDispose.family<String?, int>((ref, id) async {
+  final res = await ref.watch(dioProvider).get('/shipments/$id');
+  return '${(res.data as Map<String, dynamic>)['handoverCode'] ?? ''}'.trim().isEmpty ? null : '${(res.data as Map<String, dynamic>)['handoverCode']}';
+});
+
 class _PickupDetailPage extends ConsumerWidget {
   const _PickupDetailPage(this.id);
   final int id;
@@ -596,7 +640,7 @@ class _PickupDetailPage extends ConsumerWidget {
           ),
         if (!p.done && p.stage >= 1) ...[
           SectionLabel(t('كود التسليم', 'Handover code')),
-          EcoCard(child: Center(child: Text('4821', style: Theme.of(context).textTheme.displaySmall?.copyWith(letterSpacing: 6, color: c.primary)))),
+          EcoCard(child: Center(child: Text(ref.watch(realAccountProvider) ? (ref.watch(_bizCodeProvider(p.id)).value ?? '…') : '4821', style: Theme.of(context).textTheme.displaySmall?.copyWith(letterSpacing: 6, color: c.primary)))),
           const SizedBox(height: 4),
           Text(t('اديه للسواق وقت الاستلام بس.', 'Give it to the driver at pickup only.'), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: c.inkSoft)),
         ],
@@ -608,7 +652,9 @@ class _PickupDetailPage extends ConsumerWidget {
               child: Row(children: [Expanded(child: Text(_matName(t, i))), Text(p.done ? '${fmt(p.weighed![i])} / ${_kg(t, p.items[i])}' : _kg(t, p.items[i]))]),
             ),
         const SizedBox(height: 16),
-        if (p.done)
+        if (ref.watch(realAccountProvider))
+          const SizedBox.shrink()
+        else if (p.done)
           BigButton(t('الإيصال', 'Receipt'), onTap: () => pushPage(context, _ReceiptPage(p.id)))
         else
           BigButton(t('المرحلة الجاية (تجربة)', 'Next stage (demo)'), outlined: true, onTap: () => ref.read(businessProvider.notifier).advance(p.id)),
@@ -1130,10 +1176,16 @@ class _MorePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(txProvider);
     final c = context.eco;
+    final real = ref.watch(realAccountProvider);
     Widget item(IconData i, String title, Widget page) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Row3(leading: Icon(i, color: c.primary), title: title, trailing: const Icon(Icons.chevron_right_rounded), onTap: () => pushPage(context, page)));
     return Scaffold(
       appBar: RoleBar(title: t('المزيد', 'More'), back: false),
       body: ListView(padding: const EdgeInsets.all(16), children: [
+        if (real) ...[
+          item(Icons.bar_chart_rounded, t('أثري', 'My impact'), Scaffold(appBar: RoleBar(title: t('أثري', 'My impact')), body: ImpactView(t: t.call, onFirstScan: () => Navigator.of(context).pop()))),
+          item(Icons.notifications_rounded, t('الإشعارات', 'Notifications'), const NotifsPage()),
+          item(Icons.support_agent_rounded, t('الدعم', 'Support'), const ContactPage()),
+        ] else ...[
         item(Icons.storefront_rounded, t('الفروع', 'Branches'), const _BranchesPage()),
         item(Icons.sell_rounded, t('الأسعار', 'Prices'), const _PricesPage()),
         item(Icons.repeat_rounded, t('الاستلامات المتكررة', 'Recurring pickups'), const _RecurringPage()),
@@ -1143,6 +1195,7 @@ class _MorePage extends ConsumerWidget {
         item(Icons.notifications_rounded, t('الإشعارات', 'Notifications'), const _NotifsPage()),
         item(Icons.support_agent_rounded, t('الدعم', 'Support'), const _SupportPage()),
         item(Icons.settings_rounded, t('الإعدادات', 'Settings'), const _SettingsPage()),
+        ],
         const SizedBox(height: 8),
         BigButton(t('خروج', 'Sign out'), outlined: true, onTap: () => ref.read(sessionProvider.notifier).logout()),
       ]),
