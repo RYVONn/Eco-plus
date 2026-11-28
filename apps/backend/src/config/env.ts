@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { resolveServiceAccount } from '../push/firebase-account.js';
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -37,8 +38,21 @@ const envSchema = z.object({
   APP_TIMEZONE: z.string().default('Africa/Cairo'),
   // "none" sends nothing, "log" only logs how many phones would get the push. A real FCM sender is not built yet.
   PUSH_PROVIDER: z.enum(['none', 'log', 'fcm']).default('none'),
-  // Firebase service account JSON as one string. Needed when PUSH_PROVIDER is "fcm".
+  // Firebase service account, needed when PUSH_PROVIDER is "fcm". Either the key file as JSON (or its base64)
+  // in FCM_SERVICE_ACCOUNT_JSON, or the three FIREBASE_* variables below.
   FCM_SERVICE_ACCOUNT_JSON: z
+    .string()
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+  FIREBASE_PROJECT_ID: z
+    .string()
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+  FIREBASE_CLIENT_EMAIL: z
+    .string()
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+  FIREBASE_PRIVATE_KEY: z
     .string()
     .optional()
     .transform((v) => (v ? v : undefined)),
@@ -87,6 +101,12 @@ export function validateEnv(raw: Record<string, unknown>): Env {
   }
   const env = parsed.data;
   if (env.NODE_ENV === 'production' && env.OTP_DEV_CODE) throw new Error('Invalid environment configuration:\n  - OTP_DEV_CODE: must not be set in production');
-  if (env.PUSH_PROVIDER === 'fcm' && !env.FCM_SERVICE_ACCOUNT_JSON) throw new Error('Invalid environment configuration:\n  - FCM_SERVICE_ACCOUNT_JSON: required when PUSH_PROVIDER is fcm');
+  if (env.PUSH_PROVIDER === 'fcm') {
+    try {
+      if (!resolveServiceAccount(env)) throw new Error('set FCM_SERVICE_ACCOUNT_JSON or FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL and FIREBASE_PRIVATE_KEY');
+    } catch (e) {
+      throw new Error(`Invalid environment configuration:\n  - Firebase credentials: ${e instanceof Error ? e.message : String(e)} (required when PUSH_PROVIDER is fcm)`);
+    }
+  }
   return env;
 }

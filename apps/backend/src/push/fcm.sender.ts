@@ -1,10 +1,5 @@
 import { createSign } from 'node:crypto';
-
-interface ServiceAccount {
-  project_id: string;
-  client_email: string;
-  private_key: string;
-}
+import type { ServiceAccount } from './firebase-account.js';
 
 const SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -13,16 +8,9 @@ const b64 = (v: object) => Buffer.from(JSON.stringify(v)).toString('base64url');
 
 /** Minimal Firebase Cloud Messaging (HTTP v1) client: signs its own service-account JWT, no SDK needed. */
 export class FcmSender {
-  private readonly account: ServiceAccount;
   private cached: { token: string; expiresAt: number } | null = null;
 
-  constructor(serviceAccountJson: string) {
-    const parsed = JSON.parse(serviceAccountJson) as Partial<ServiceAccount>;
-    if (!parsed.project_id || !parsed.client_email || !parsed.private_key) {
-      throw new Error('FCM_SERVICE_ACCOUNT_JSON must contain project_id, client_email and private_key.');
-    }
-    this.account = parsed as ServiceAccount;
-  }
+  constructor(private readonly account: ServiceAccount) {}
 
   private async accessToken(): Promise<string> {
     const now = Math.floor(Date.now() / 1000);
