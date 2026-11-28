@@ -205,7 +205,8 @@ model BusinessProfile {
   lat          Float?
   lng          Float?
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  supplierContracts SupplierContract[]
 
   @@map("business_profiles")
 }
@@ -362,6 +363,7 @@ model MaterialType {
   batches    Batch[]
   orderItems OrderItem[]
   prices     MaterialPrice[]
+  supplierContracts SupplierContract[]
 
   @@map("material_types")
 }
@@ -573,4 +575,29 @@ model OtpCode {
   @@index([phone, createdAt])
   @@index([createdAt])
   @@map("otp_codes")
+}
+
+// ---------- B2B supply ----------
+
+// What a company (for example a clothing maker) has agreed to hand over, and on which terms. Admin-managed.
+model SupplierContract {
+  id                Int       @id @default(autoincrement())
+  businessUserId    Int
+  materialTypeId    Int
+  buyPricePerKg     Decimal?  @db.Decimal(10, 2)
+  tolerancePct      Decimal   @db.Decimal(5, 2)
+  expectedMonthlyKg Decimal   @db.Decimal(12, 3)
+  pickupSchedule    String
+  paymentTermsDays  Int
+  startsAt          DateTime
+  endsAt            DateTime?
+  isActive          Boolean   @default(true)
+  notes             String?
+  createdAt         DateTime  @default(now())
+
+  business     BusinessProfile @relation(fields: [businessUserId], references: [userId])
+  materialType MaterialType    @relation(fields: [materialTypeId], references: [id])
+
+  @@index([businessUserId, materialTypeId])
+  @@map("supplier_contracts")
 }

@@ -25,6 +25,7 @@ import { RequestsModule } from './requests/requests.module.js';
 import { RoutesModule } from './routes/routes.module.js';
 import { ScansModule } from './scans/scans.module.js';
 import { ShipmentsModule } from './shipments/shipments.module.js';
+import { SupplierContractsModule } from './supplier-contracts/supplier-contracts.module.js';
 import { UploadsModule } from './uploads/uploads.module.js';
 import { WarehouseModule } from './warehouse/warehouse.module.js';
 import { WeighingModule } from './weighing/weighing.module.js';
@@ -48,6 +49,7 @@ import { WeighingModule } from './weighing/weighing.module.js';
     FleetModule,
     CatalogModule,
     PricesModule,
+    SupplierContractsModule,
     FactoriesModule,
     OrdersModule,
     InvoicesModule,
