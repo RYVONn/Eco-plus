@@ -2,6 +2,7 @@ import { ConflictException, ForbiddenException, Injectable, NotFoundException, U
 import type { AuthUser } from '../auth/auth-user.js';
 import { toPage } from '../common/pagination.js';
 import { Prisma } from '../generated/prisma/client.js';
+import { SupplierPaymentsService } from '../supplier-payments/supplier-payments.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { ChangeStatusDto, CreateSupplierShipmentDto, ListSupplierShipmentsDto, SetPayableDto } from './supplier-shipments.schemas.js';
 import { SLIP_STATUSES, canTransition } from './supplier-shipment-status.js';
@@ -12,7 +13,10 @@ export const supplierShipmentInclude = {
 
 @Injectable()
 export class SupplierShipmentsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly payments: SupplierPaymentsService,
+  ) {}
 
   /** Admin sees all. Employee and driver see only shipments they created or drive. */
   scope(user: AuthUser): Prisma.SupplierShipmentWhereInput {
@@ -106,6 +110,7 @@ export class SupplierShipmentsService {
         data: { payableKg, payableBasis: dto.basis, payableReason: dto.reason },
         include: supplierShipmentInclude,
       });
+      await this.payments.createForShipment(tx, id);
       await tx.auditLog.create({
         data: {
           actorId: admin.id,

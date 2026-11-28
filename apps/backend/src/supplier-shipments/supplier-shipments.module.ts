@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { MulterModule } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import type { Env } from '../config/env.js';
+import { SupplierPaymentsModule } from '../supplier-payments/supplier-payments.module.js';
 import { UploadsModule } from '../uploads/uploads.module.js';
 import { SupplierShipmentsController } from './supplier-shipments.controller.js';
 import { SupplierShipmentsService } from './supplier-shipments.service.js';
@@ -12,6 +13,7 @@ import { WeighSlipsService } from './weigh-slips.service.js';
 @Module({
   imports: [
     UploadsModule,
+    SupplierPaymentsModule,
     MulterModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => ({

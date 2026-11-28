@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException, UnprocessableEntityEx
 import type { AuthUser } from '../auth/auth-user.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { WeighSlip } from '../generated/prisma/client.js';
+import { SupplierPaymentsService } from '../supplier-payments/supplier-payments.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { UploadsService } from '../uploads/uploads.service.js';
@@ -21,6 +22,7 @@ export class WeighSlipsService {
     private readonly shipments: SupplierShipmentsService,
     private readonly uploads: UploadsService,
     private readonly notifications: NotificationsService,
+    private readonly payments: SupplierPaymentsService,
   ) {}
 
   async create(user: AuthUser, shipmentId: number, dto: CreateSlipDto, file: { buffer: Buffer } | undefined) {
@@ -105,7 +107,10 @@ export class WeighSlipsService {
         ...(result.withinTolerance ? { payableKg: pickup.weightKg, payableBasis: 'pickup' } : { flagged: true }),
       },
     });
-    if (result.withinTolerance) return;
+    if (result.withinTolerance) {
+      await this.payments.createForShipment(tx, shipmentId);
+      return;
+    }
 
     await tx.auditLog.create({
       data: {
