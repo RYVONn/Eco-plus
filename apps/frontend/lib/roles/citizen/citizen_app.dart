@@ -4,7 +4,6 @@ import 'package:eco_ui/eco_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/api.dart' show ApiError, dioProvider;
 import '../../core/session.dart';
 import '../../features/notifications/notifications_screen.dart' show notificationsProvider;
 import '../../features/citizen/scan_screen.dart';
