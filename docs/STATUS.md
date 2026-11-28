@@ -8,7 +8,7 @@ Source for the numbers below: the last green CI run on `main`. Anything marked "
 - **Admin side of the backend**: stats, map points, impact, alerts, audit log, support mode, users and levels (with audit), monthly reporting views, admin two-factor sign-in.
 - **Mobile app**: one Flutter app with screens for citizen, business, driver, employee, buyer and admin; notification list; tapping a notification opens its shipment. 41 widget tests.
 - **Dashboard**: overview, routes, orders, invoices, stock, fleet, setup (factories, materials, levels), users, charts, shipment map. 4 widget tests.
-- **GitHub**: repository, CI on every pull request (backend and Flutter), CI badges, `dev` branch, protection ruleset file. Branches merged into `main` are deleted (see [WORKFLOW.md](WORKFLOW.md)).
+- **GitHub**: repository, CI on every pull request (backend and Flutter), CI badges, `dev` branch, protection ruleset file. Branches merged into `main` are listed for deletion in [WORKFLOW.md](WORKFLOW.md) (owner runs one command).
 - **Hosting**: backend on Vercel with Neon. Photo uploads use private Vercel Blob when the token is set.
 - **Security**: checklist with Done, Accepted and Open items in [security/CHECKLIST.md](security/CHECKLIST.md). `npm audit` reports 0 problems.
 

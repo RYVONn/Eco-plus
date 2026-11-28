@@ -55,5 +55,5 @@ Full steps, test accounts and the API flow are in [apps/backend/README.md](apps/
 
 ## Working on it
 
-See [docs/WORKFLOW.md](docs/WORKFLOW.md). Short version: one branch per task, pull request into `main`, CI must pass.
+See [docs/WORKFLOW.md](docs/WORKFLOW.md). Short version: one branch per task named `type/moa-<issue>-short-name` (`feat`, `fix`, `docs`, `chore`), pull request into `main`, CI must pass, delete the branch after the merge.
 Tasks live in Linear (project EcoPlus, issues MOA-196 and up).
