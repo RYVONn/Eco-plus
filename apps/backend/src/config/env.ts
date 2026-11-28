@@ -74,6 +74,12 @@ const envSchema = z.object({
     .or(z.literal('').transform(() => undefined)),
   // Days between delivery and the invoice due date.
   INVOICE_DUE_DAYS: z.coerce.number().int().positive().default(30),
+  // Key that encrypts admin two-factor secrets in the database (at least 32 characters). Without it two-factor cannot be set up.
+  TOTP_ENCRYPTION_KEY: z
+    .string()
+    .min(32)
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
   UPLOAD_DIR: z.string().default('./uploads'),
   // Vercel Blob read/write token. When set, bag photos go to a private Blob store instead of UPLOAD_DIR.
   BLOB_READ_WRITE_TOKEN: z

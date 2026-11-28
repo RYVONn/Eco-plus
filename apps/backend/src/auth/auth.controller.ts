@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import { type AuthUser, CurrentUser } from './auth-user.js';
 import { AuthService } from './auth.service.js';
+import { Roles } from './roles.decorator.js';
 import {
   type LoginDto,
   type OtpRequestDto,
@@ -10,6 +11,8 @@ import {
   type RefreshDto,
   type RegisterDto,
   loginSchema,
+  totpCodeSchema,
+  type TotpCodeDto,
   otpRequestSchema,
   otpVerifySchema,
   refreshSchema,
@@ -35,6 +38,33 @@ export class AuthController {
   @ApiOperation({ summary: 'Log in with phone or email and password' })
   login(@Body(new ZodValidationPipe(loginSchema)) dto: LoginDto) {
     return this.auth.login(dto);
+  }
+
+  @Roles('admin')
+  @ApiBearerAuth()
+  @HttpCode(200)
+  @Post('auth/2fa/setup')
+  @ApiOperation({ summary: 'Admin: start two-factor setup, returns the secret for an authenticator app' })
+  totpSetup(@CurrentUser() user: AuthUser) {
+    return this.auth.totpSetup(user.id);
+  }
+
+  @Roles('admin')
+  @ApiBearerAuth()
+  @HttpCode(200)
+  @Post('auth/2fa/enable')
+  @ApiOperation({ summary: 'Admin: turn two-factor on with a code from the app' })
+  totpEnable(@CurrentUser() user: AuthUser, @Body(new ZodValidationPipe(totpCodeSchema)) dto: TotpCodeDto) {
+    return this.auth.totpEnable(user.id, dto.code);
+  }
+
+  @Roles('admin')
+  @ApiBearerAuth()
+  @HttpCode(200)
+  @Post('auth/2fa/disable')
+  @ApiOperation({ summary: 'Admin: turn two-factor off with a current code' })
+  totpDisable(@CurrentUser() user: AuthUser, @Body(new ZodValidationPipe(totpCodeSchema)) dto: TotpCodeDto) {
+    return this.auth.totpDisable(user.id, dto.code);
   }
 
   @Public()

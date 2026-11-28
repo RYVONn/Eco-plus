@@ -114,6 +114,10 @@ model User {
   factoryId    Int?
   isActive     Boolean  @default(true)
   createdAt    DateTime @default(now())
+  // Admin two-factor sign-in (authenticator app). The secret is stored encrypted; see TOTP_ENCRYPTION_KEY.
+  totpSecret    String?
+  totpEnabledAt DateTime?
+  totpLastStep  Int?
 
   factory         Factory?         @relation(fields: [factoryId], references: [id])
   citizenProfile  CitizenProfile?

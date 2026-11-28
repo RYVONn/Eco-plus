@@ -32,7 +32,11 @@ export const registerSchema = z
 export const loginSchema = z.object({
   identifier: z.string().trim().min(3).max(254),
   password: z.string().min(1).max(72),
+  totpCode: z.string().trim().regex(/^[0-9]{6}$/).optional(),
 });
+
+export const totpCodeSchema = z.object({ code: z.string().trim().regex(/^[0-9]{6}$/) });
+export type TotpCodeDto = z.infer<typeof totpCodeSchema>;
 
 export const refreshSchema = z.object({
   refreshToken: z.string().min(20).max(200),
