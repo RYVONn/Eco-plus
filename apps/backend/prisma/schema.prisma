@@ -149,6 +149,9 @@ model User {
   totpSecret    String?
   totpEnabledAt DateTime?
   totpLastStep  Int?
+  // The user lets their scan photos and corrections be used to train the AI. Off until they say yes.
+  trainingConsent   Boolean   @default(false)
+  trainingConsentAt DateTime?
 
   factory         Factory?         @relation(fields: [factoryId], references: [id])
   citizenProfile  CitizenProfile?
@@ -252,6 +255,12 @@ model BagScan {
   contamination Float?
   confidence    Float?
   source        ScanSource @default(manual)
+  // The AI's own fill level, kept apart from fillLevel (the value the pickup decision uses).
+  aiFillLevel   Float?
+  modelVersion  String?
+  userCorrected Boolean    @default(false)
+  // What the user changed contentType to, when the AI was wrong.
+  correctedContentType String?
   lat           Float?
   lng           Float?
   scannedAt     DateTime   @default(now())
@@ -260,6 +269,7 @@ model BagScan {
   request PickupRequest?
 
   @@index([userId, scannedAt])
+  @@index([scannedAt, contentType])
   @@map("bag_scans")
 }
 
