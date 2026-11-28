@@ -23,7 +23,7 @@ int levelIndex(int points) {
 }
 
 class CShip {
-  const CShip({required this.id, required this.bags, required this.whenAr, required this.whenEn, required this.step, this.code});
+  const CShip({required this.id, required this.bags, required this.whenAr, required this.whenEn, required this.step, this.code, this.ended});
   final String id;
 
   /// The handover code created by the server. Null in preview mode.
@@ -33,8 +33,10 @@ class CShip {
 
   /// 0 booked, 1 driver assigned, 2 collected, 3 weighed.
   final int step;
-  bool get done => step >= 3;
-  CShip withStep(int s) => CShip(id: id, bags: bags, whenAr: whenAr, whenEn: whenEn, step: s, code: code);
+  /// 'cancelled' or 'rejected' when the pickup was stopped; null otherwise.
+  final String? ended;
+  bool get done => step >= 3 || ended != null;
+  CShip withStep(int s) => CShip(id: id, bags: bags, whenAr: whenAr, whenEn: whenEn, step: s, code: code, ended: ended);
 }
 
 class LedgerRow {
@@ -99,30 +101,34 @@ class CitizenNotifier extends Notifier<CitizenState> {
   }
 
   /// Loads the real balance, pickups and points history. Does nothing in preview mode.
-  Future<void> refresh() async {
+  Future<bool> refresh() async {
     final user = ref.read(sessionProvider).value;
-    if (user == null || user.isDemo) return;
+    if (user == null || user.isDemo) return true;
     try {
       final dio = ref.read(dioProvider);
       final pts = (await dio.get('/me/points', queryParameters: {'limit': 20})).data as Map<String, dynamic>;
       final sh = (await dio.get('/shipments', queryParameters: {'limit': 30})).data as Map<String, dynamic>;
       state = state.copyWith(points: (pts['balance'] as num).toInt(), ships: _ships(sh), ledger: _ledger(pts));
+      return true;
     } catch (_) {
       // Keep what is on screen; the next refresh will try again.
+      return false;
     }
   }
 
+  static const _ended = {'cancelled', 'rejected'};
   static const _steps = {'created': 0, 'assigned': 1, 'collected': 2, 'weighed': 3};
 
   List<CShip> _ships(Map<String, dynamic> page) => [
         for (final j in (page['items'] as List).cast<Map<String, dynamic>>())
-          if (_steps.containsKey(j['status']))
+          if (_steps.containsKey(j['status']) || _ended.contains(j['status']))
             CShip(
               id: 'EP-${j['id']}',
               bags: 1,
               whenAr: _day(j['createdAt'] as String),
               whenEn: _day(j['createdAt'] as String),
-              step: _steps[j['status']]!,
+              step: _steps[j['status']] ?? 0,
+              ended: _ended.contains(j['status']) ? j['status'] as String : null,
               code: j['handoverCode'] as String?,
             ),
       ];
