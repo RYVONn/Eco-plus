@@ -29,5 +29,7 @@ void main() {
     expect(find.text('250 kg'), findsOneWidget);
     expect(find.text('Off'), findsOneWidget);
     expect(find.byType(Switch), findsNWidgets(3));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
   });
 }

@@ -28,7 +28,8 @@ class ImpactView extends ConsumerWidget {
     final impact = ref.watch(impactProvider);
     return RefreshIndicator(
       onRefresh: () async {
-        await ref.refresh(impactProvider.future);
+        ref.invalidate(impactProvider);
+        await ref.read(impactProvider.future);
       },
       child: ListView(padding: const EdgeInsets.all(16), children: [
         Wrap(spacing: 8, children: [
