@@ -97,6 +97,16 @@ enum InvoiceStatus {
   overdue
 }
 
+enum SupplierShipmentStatus {
+  scheduled
+  picked_up
+  weighed_at_pickup
+  delivered
+  weighed_at_factory
+  closed
+  cancelled
+}
+
 enum PriceKind {
   buy
   sell
@@ -137,6 +147,7 @@ model User {
   auditActions    AuditLog[]       @relation("AuditActor")
   auditTargets    AuditLog[]       @relation("AuditTarget")
   materialPrices  MaterialPrice[]
+  supplierShipmentsCreated SupplierShipment[]
 
   @@index([role])
   @@map("users")
@@ -280,6 +291,7 @@ model Vehicle {
   isActive   Boolean @default(true)
 
   routes Route[]
+  supplierShipments SupplierShipment[]
 
   @@map("vehicles")
 }
@@ -291,6 +303,7 @@ model Driver {
 
   user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   routes Route[]
+  supplierShipments SupplierShipment[]
 
   @@map("drivers")
 }
@@ -461,6 +474,7 @@ model Factory {
   users  User[]
   orders FactoryOrder[]
   prices MaterialPrice[]
+  supplierShipments SupplierShipment[]
 
   @@map("factories")
 }
@@ -597,7 +611,35 @@ model SupplierContract {
 
   business     BusinessProfile @relation(fields: [businessUserId], references: [userId])
   materialType MaterialType    @relation(fields: [materialTypeId], references: [id])
+  shipments    SupplierShipment[]
 
   @@index([businessUserId, materialTypeId])
   @@map("supplier_contracts")
+}
+
+// A pickup from a supplier company to a factory. Separate from the household Shipment: no QR, no handover code, no points.
+model SupplierShipment {
+  id            Int                    @id @default(autoincrement())
+  contractId    Int
+  factoryId     Int?
+  driverId      Int?
+  vehicleId     Int?
+  status        SupplierShipmentStatus @default(scheduled)
+  plannedDate   DateTime
+  pickedUpAt    DateTime?
+  deliveredAt   DateTime?
+  transportCost Decimal?               @db.Decimal(12, 2)
+  createdById   Int
+  createdAt     DateTime               @default(now())
+
+  contract  SupplierContract @relation(fields: [contractId], references: [id])
+  factory   Factory?         @relation(fields: [factoryId], references: [id])
+  driver    Driver?          @relation(fields: [driverId], references: [userId])
+  vehicle   Vehicle?         @relation(fields: [vehicleId], references: [id])
+  createdBy User             @relation(fields: [createdById], references: [id])
+
+  @@index([contractId])
+  @@index([status])
+  @@index([driverId])
+  @@map("supplier_shipments")
 }
