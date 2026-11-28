@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/session.dart';
 import '../../features/citizen/scan_screen.dart';
+import '../../features/impact/impact_view.dart';
 import '../common/kit.dart';
 import 'citizen_logic.dart';
 import 'citizen_map.dart';
@@ -900,29 +901,9 @@ class ImpactPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(txProvider);
-    final c = context.eco;
-    final mix = [(t('بلاستيك', 'Plastic'), 55, c.primary), (t('ورق', 'Paper'), 30, EcoColors.leaf), (t('كرتون', 'Cardboard'), 15, c.amber)];
     return Scaffold(
       appBar: RoleBar(title: t('أثري', 'My impact')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        Row(children: [Kpi(value: '42', label: t('كجم اتدوّر', 'kg recycled')), const SizedBox(width: 10), Kpi(value: '63', label: t('تقدير CO2 (مثال)', 'Estimated CO2 (example)'))]),
-        const SizedBox(height: 14),
-        EcoCard(
-          child: Column(children: [
-            for (final x in mix)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(children: [
-                  SizedBox(width: 70, child: Text(x.$1)),
-                  Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: x.$2 / 100, minHeight: 10, backgroundColor: c.surfaceAlt, color: x.$3))),
-                  SizedBox(width: 44, child: Text('${x.$2}%', textAlign: TextAlign.end)),
-                ]),
-              ),
-          ]),
-        ),
-        const SizedBox(height: 12),
-        Text(t('الأرقام أمثلة لحد ما تتوثّق المعاملات.', 'Numbers are examples until factors are documented.'), style: TextStyle(color: c.inkSoft)),
-      ]),
+      body: ImpactView(t: t.call, onFirstScan: () => Navigator.of(context).pop()),
     );
   }
 }

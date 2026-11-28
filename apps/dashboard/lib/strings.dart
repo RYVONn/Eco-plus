@@ -69,6 +69,26 @@ class T {
   String get saved => _('تم الحفظ', 'Saved');
   String get activeLabel => _('نشط', 'Active');
   String get setup => _('الإعداد', 'Setup');
+  String get alerts => _('التنبيهات', 'Alerts');
+  String get alertsNote => _('انت اللي بتحدد إمتى يوصلك تنبيه. القيمة الافتراضية بتيجي من إعدادات الخادم ولو مسحت القيمة بترجع لها.', 'You decide when an alert is sent. The default comes from the server settings, and clearing a number goes back to it.');
+  String get alertThreshold => _('الحد', 'Threshold');
+  String get alertDefault => _('الافتراضي', 'default');
+  String get alertUseDefault => _('استخدم الافتراضي', 'Use default');
+  String get alertOff => _('متوقف', 'Off');
+  String alertRuleName(String rule, String fallback) => switch (rule) {
+        'warehouse_capacity' => _('المخزن عدّى نسبة من سعته', 'Warehouse above a share of its capacity'),
+        'low_stock' => _('المخزون الحر قليل وفيه طلب مستني', 'Free stock is low while an order waits'),
+        'shipment_unweighed' => _('شحنة اتجمعت ولسه ما اتوزنتش', 'Collected but not weighed'),
+        'route_unfinished' => _('مسار لسه مفتوح بعد ساعة معينة', 'Route still open after an hour of the day'),
+        'invoice_overdue' => _('فاتورة اتأخر دفعها', 'Invoice unpaid past its due date'),
+        _ => fallback,
+      };
+  String alertUnit(String? unit) => switch (unit) {
+        'hours' => _('ساعة', 'hours'),
+        'hour of day (0-23)' => _('ساعة من اليوم (0-23)', 'hour of day (0-23)'),
+        null => '',
+        final u => u,
+      };
   String get factories => _('المصانع', 'Factories');
   String get materials => _('الخامات', 'Materials');
   String get addFactory => _('إضافة مصنع', 'Add factory');

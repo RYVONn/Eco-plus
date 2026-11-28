@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'pages/alerts_page.dart';
 import 'pages/catalog_page.dart';
 import 'pages/invoices_page.dart';
 import 'pages/login_page.dart';
@@ -64,6 +65,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: '/users', pageBuilder: (_, st) => page(st, const UsersPage())),
           GoRoute(path: '/fleet', pageBuilder: (_, st) => page(st, const FleetPage())),
           GoRoute(path: '/setup', pageBuilder: (_, st) => page(st, const SetupPage())),
+          GoRoute(path: '/alerts', pageBuilder: (_, st) => page(st, const AlertsPage())),
           GoRoute(path: '/map', pageBuilder: (_, st) => page(st, const MapPage())),
           GoRoute(path: '/stock', pageBuilder: (_, st) => page(st, const StockPage())),
           GoRoute(path: '/catalog', pageBuilder: (_, st) => page(st, const CatalogPage())),

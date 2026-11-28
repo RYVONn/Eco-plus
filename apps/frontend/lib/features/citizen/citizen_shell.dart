@@ -11,6 +11,7 @@ import '../../core/session.dart';
 import '../../widgets/brand.dart';
 import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
+import '../impact/impact_view.dart';
 import 'citizen_data.dart';
 
 class CitizenShell extends ConsumerStatefulWidget {
@@ -27,7 +28,7 @@ class _CitizenShellState extends ConsumerState<CitizenShell> {
     final s = ref.watch(stringsProvider);
     final user = ref.watch(sessionProvider).value;
     final earnsPoints = user?.role == 'citizen';
-    final pages = [const _HomeTab(), const _ShipmentsTab(), if (earnsPoints) const _PointsTab()];
+    final pages = [const _HomeTab(), const _ShipmentsTab(), if (earnsPoints) const _PointsTab(), ImpactView(t: s.tr, business: !earnsPoints)];
     if (_index >= pages.length) _index = 0;
 
     return Scaffold(
@@ -39,6 +40,7 @@ class _CitizenShellState extends ConsumerState<CitizenShell> {
           NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded), label: s.home),
           NavigationDestination(icon: const Icon(Icons.local_shipping_outlined), selectedIcon: const Icon(Icons.local_shipping_rounded), label: s.shipments),
           if (earnsPoints) NavigationDestination(icon: const Icon(Icons.emoji_events_outlined), selectedIcon: const Icon(Icons.emoji_events_rounded), label: s.pointsTab),
+          NavigationDestination(icon: const Icon(Icons.eco_outlined), selectedIcon: const Icon(Icons.eco_rounded), label: s.impactTab),
         ],
       ),
     );
