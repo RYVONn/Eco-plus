@@ -187,6 +187,7 @@ Rules worth knowing:
 | `GET /admin/reports/training-data.csv?from&to` | admin | One line per scan with a photo, for users who agreed to training use: photo URL, model version, AI content type and fill level, confidence, correction, the weighed material and kg. Every export is audit logged (`training_data_exported`) |
 | `GET /me/impact?from&to` | citizen, business | My accepted kg per material and an estimated CO2 saving. A business also gets the payable kg of its supplier shipments |
 | `GET /me/impact/pdf?from&to` | business | The same as a one-page PDF statement: period, per material, totals, method and sources |
+| `GET /admin/alert-settings`, `PUT /admin/alert-settings/:rule` | admin | What the dashboard controls: each rule's on/off switch and number. `threshold: null` goes back to the default. Changes are audit logged |
 | `POST /admin/alerts/run` | admin | Runs the alert check now |
 | `GET /alerts/cron` | scheduler | Runs the alert check with `Authorization: Bearer <CRON_SECRET>`. 404 when `CRON_SECRET` is not set |
 
@@ -197,7 +198,7 @@ Rules worth knowing:
 - **Training consent** lives on `users` (one flag and date for citizens and businesses), not on each profile table. Deleting an account clears it and the photos.
 - **CO2.** `weight x material_types.co2KgPerKg`, only when the factor has a `co2Source`; otherwise the material shows weight only and the response says so. Every figure is labelled an estimate. `docs/product/co2-factors.md` lists the factors that still need a source. `POST`/`PATCH /materials` refuse a factor without a source.
 - **PDF** is English only and uses the built-in Helvetica font. A business name with Arabic letters prints as "Business account" until an Arabic font is added.
-- **Alerts** run every `ALERT_INTERVAL_MINUTES` (15) in the API process, or when `GET /alerts/cron` is called. One alert per rule and subject: admins are notified when the condition starts, never again while it stays true, and again only if it ends and returns (`alert_states.activeSince`). A Postgres advisory lock keeps two API copies from running at once. Rules and thresholds:
+- **Alerts** run every `ALERT_INTERVAL_MINUTES` (15) in the API process, or when `GET /alerts/cron` is called. One alert per rule and subject: admins are notified when the condition starts, never again while it stays true, and again only if it ends and returns (`alert_states.activeSince`). A Postgres advisory lock keeps two API copies from running at once. The admin changes the switch and the number of each rule from the dashboard (`alert_settings`); the `ALERT_*` variables are only the defaults. Rules and default thresholds:
   - warehouse above `ALERT_WAREHOUSE_PCT` (80) of capacity, counting in-stock and reserved batches;
   - a material with at most `ALERT_LOW_STOCK_KG` (100, placeholder) free kg while an order for it is `placed` or `confirmed`;
   - a collected shipment not weighed for more than `ALERT_UNWEIGHED_HOURS` (24);

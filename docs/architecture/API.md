@@ -4,6 +4,8 @@ Generated from the controllers by `scripts/gen-docs.py`. Full shapes: Swagger at
 
 | Method | Path | Who | What |
 | --- | --- | --- | --- |
+| GET | `/admin/alert-settings` | admin | Every alert rule with its on/off switch, the number in use and the default (from the environment) it falls back to |
+| PUT | `/admin/alert-settings/:rule` | admin | Turn a rule on or off and/or change its number. threshold null goes back to the default. Rules: warehouse_capacity, low_stock, shipment_unweighed, route_unfinished, invoice_overdue |
 | GET | `/admin/alerts` | admin | Shipments that are not moving and other things to look at |
 | POST | `/admin/alerts/run` | admin | Run the alert check now. Admins are notified once per event, never again while the condition stays true |
 | GET | `/admin/audit` | admin | Audit log, newest first |

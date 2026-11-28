@@ -5,7 +5,8 @@ import type { Env } from '../config/env.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { type Candidate, isLowStock, isOverCapacity, isRouteLate, isUnweighedTooLong, localHour, reconcile } from './alert-rules.js';
+import { AlertSettingsService } from './alert-settings.service.js';
+import { type AlertRule, type Candidate, isLowStock, isOverCapacity, isRouteLate, isUnweighedTooLong, localHour, reconcile } from './alert-rules.js';
 
 /** Only one instance runs the check at a time (several API copies may each have a timer). */
 const LOCK_ID = 246_001;
@@ -23,6 +24,7 @@ export class AlertsService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService<Env, true>,
     private readonly notifications: NotificationsService,
+    private readonly settings: AlertSettingsService,
   ) {}
 
   /**
@@ -61,17 +63,20 @@ export class AlertsService {
 
   private async collect(tx: Prisma.TransactionClient, now: Date): Promise<Candidate[]> {
     const out: Candidate[] = [];
-    const limitPct = this.config.get('ALERT_WAREHOUSE_PCT', { infer: true });
-    const lowKg = this.config.get('ALERT_LOW_STOCK_KG', { infer: true });
-    const unweighedHours = this.config.get('ALERT_UNWEIGHED_HOURS', { infer: true });
-    const endHour = this.config.get('ALERT_ROUTE_END_HOUR', { infer: true });
+    const setting = new Map((await this.settings.effective(tx)).map((s) => [s.rule, s]));
+    const on = (rule: AlertRule) => setting.get(rule)!.enabled;
+    const num = (rule: AlertRule) => setting.get(rule)!.threshold!;
+    const limitPct = num('warehouse_capacity');
+    const lowKg = num('low_stock');
+    const unweighedHours = num('shipment_unweighed');
+    const endHour = num('route_unfinished');
     const timeZone = this.config.get('APP_TIMEZONE', { infer: true });
 
     // 1. Warehouse above its capacity limit (stock that is in the building: in stock or reserved).
     const warehouses = await tx.warehouse.findMany({ select: { id: true, name: true, capacityKg: true } });
     const used = await tx.batch.groupBy({ by: ['warehouseId'], where: { status: { in: ['in_stock', 'reserved'] } }, _sum: { weightKg: true } });
     const usedBy = new Map(used.map((u) => [u.warehouseId, u._sum.weightKg?.toNumber() ?? 0]));
-    for (const w of warehouses) {
+    for (const w of on('warehouse_capacity') ? warehouses : []) {
       const usedKg = usedBy.get(w.id) ?? 0;
       const capacityKg = w.capacityKg.toNumber();
       if (isOverCapacity(usedKg, capacityKg, limitPct)) {
@@ -90,7 +95,7 @@ export class AlertsService {
     const freeBy = new Map(free.map((f) => [f.materialTypeId, f._sum.weightKg?.toNumber() ?? 0]));
     const materials = await tx.materialType.findMany({ where: { id: { in: waiting.map((w) => w.materialTypeId) } }, select: { id: true, name: true } });
     const nameOf = new Map(materials.map((m) => [m.id, m.name]));
-    for (const w of waiting) {
+    for (const w of on('low_stock') ? waiting : []) {
       const freeKg = freeBy.get(w.materialTypeId) ?? 0;
       if (isLowStock(freeKg, lowKg)) {
         out.push({
@@ -104,7 +109,7 @@ export class AlertsService {
 
     // 3. Collected but not weighed for too long.
     const collected = await tx.shipment.findMany({ where: { status: 'collected' }, select: { id: true, updatedAt: true, stop: { select: { collectedAt: true } } } });
-    for (const s of collected) {
+    for (const s of on('shipment_unweighed') ? collected : []) {
       if (isUnweighedTooLong(s.stop?.collectedAt ?? s.updatedAt, now, unweighedHours)) {
         out.push({
           rule: 'shipment_unweighed',
@@ -120,7 +125,7 @@ export class AlertsService {
     const today = todayIn(timeZone, now);
     const hour = localHour(timeZone, now);
     const routes = await tx.route.findMany({ where: { status: { not: 'done' }, routeDate: { lte: new Date(`${today}T00:00:00.000Z`) } }, select: { id: true, routeDate: true } });
-    for (const r of routes) {
+    for (const r of on('route_unfinished') ? routes : []) {
       const day = r.routeDate.toISOString().slice(0, 10);
       if (isRouteLate(day, today, hour, endHour)) {
         out.push({ rule: 'route_unfinished', subjectKey: `route:${r.id}`, title: 'Route not finished', body: `Route #${r.id} for ${day} is not finished.` });
@@ -129,7 +134,7 @@ export class AlertsService {
 
     // 5. Invoice past its due date and not paid.
     const invoices = await tx.invoice.findMany({ where: { status: { in: ['issued', 'overdue'] }, dueAt: { lt: now } }, select: { id: true, number: true, total: true, dueAt: true } });
-    for (const i of invoices) {
+    for (const i of on('invoice_overdue') ? invoices : []) {
       out.push({
         rule: 'invoice_overdue',
         subjectKey: `invoice:${i.id}`,

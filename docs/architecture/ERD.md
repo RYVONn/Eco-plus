@@ -1,6 +1,6 @@
 # Entity relationship diagram
 
-Generated from `apps/backend/prisma/schema.prisma` (33 tables) by `scripts/gen-docs.py`. Chain of custody: Shipment -> WeighingRecord -> Batch -> OrderItem -> FactoryOrder. `points_ledger` is append-only.
+Generated from `apps/backend/prisma/schema.prisma` (34 tables) by `scripts/gen-docs.py`. Chain of custody: Shipment -> WeighingRecord -> Batch -> OrderItem -> FactoryOrder. `points_ledger` is append-only.
 
 ```mermaid
 erDiagram
@@ -369,6 +369,12 @@ erDiagram
     String subjectKey
     DateTime activeSince
     DateTime createdAt
+    DateTime updatedAt
+  }
+  ALERT_SETTINGS {
+    String rule PK
+    Boolean enabled
+    Decimal threshold
     DateTime updatedAt
   }
 ```

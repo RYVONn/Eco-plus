@@ -1,6 +1,6 @@
 # Database dictionary
 
-33 tables, generated from `apps/backend/prisma/schema.prisma` by `scripts/gen-docs.py`. Constraints Prisma cannot express (CHECKs, the `points_ledger` trigger) are in `apps/backend/prisma/migrations/*_constraints`.
+34 tables, generated from `apps/backend/prisma/schema.prisma` by `scripts/gen-docs.py`. Constraints Prisma cannot express (CHECKs, the `points_ledger` trigger) are in `apps/backend/prisma/migrations/*_constraints`.
 
 
 ## users
@@ -421,4 +421,13 @@
 | `subjectKey` | String |  |
 | `activeSince` | DateTime? | optional |
 | `createdAt` | DateTime | @default(now()) |
+| `updatedAt` | DateTime |  |
+
+## alert_settings
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `rule` | String | primary key |
+| `enabled` | Boolean | @default(true) |
+| `threshold` | Decimal? | optional |
 | `updatedAt` | DateTime |  |

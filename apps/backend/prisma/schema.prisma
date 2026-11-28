@@ -752,3 +752,13 @@ model AlertState {
   @@unique([rule, subjectKey])
   @@map("alert_states")
 }
+
+// What an admin changed about one alert rule from the dashboard. No row, or a null threshold, means "use the default from the environment".
+model AlertSetting {
+  rule      String   @id
+  enabled   Boolean  @default(true)
+  threshold Decimal? @db.Decimal(10, 2)
+  updatedAt DateTime @updatedAt
+
+  @@map("alert_settings")
+}
