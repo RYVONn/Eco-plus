@@ -33,7 +33,10 @@ services:
       SWAGGER_ENABLED: 'true'
     ports:
       - '3000:3000'
+    volumes:
+      - ecoplus-uploads:/app/uploads
     command: sh -c "npx prisma migrate deploy && node dist/main.js"
 
 volumes:
   ecoplus-db:
+  ecoplus-uploads:

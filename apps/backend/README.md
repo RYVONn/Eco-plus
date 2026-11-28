@@ -18,8 +18,17 @@ npm run db:seed             # levels, materials, one warehouse and factory, one 
 npm run start:dev           # http://localhost:3000, Swagger UI at /docs
 ```
 
-With Docker instead: `docker compose up --build` starts PostgreSQL and the API (not yet tested on a
-machine without Docker; see the note in the project hand-over).
+With Docker instead (no Node or PostgreSQL needed on the machine):
+
+```bash
+docker compose up --build   # PostgreSQL 16 + API on http://localhost:3000, migrations run on start
+# in a second terminal, load the test data (the production image has no seed tooling, so run it from the host):
+npm install
+DATABASE_URL=postgresql://ecoplus:ecoplus@localhost:5432/ecoplus_dev npm run db:seed
+docker compose down         # add -v to also delete the database and uploaded photos
+```
+
+Photos are kept in the `ecoplus-uploads` volume (no Blob token locally).
 
 Check it works: `curl localhost:3000/health` returns `{"status":"ok","db":"up",...}`.
 
@@ -207,5 +216,5 @@ project document (ERD and dictionary).
 - Cash payouts are recorded by an admin after the cash is handed over. Nothing moves money in the app, and there is no way to undo "paid" (a wrong entry is fixed with a note in the audit log).
 - The price per kilo behind cash payouts, and the CO2 factor, are placeholders until written factory quotes exist.
 - Password reset, email and phone verification are not built.
-- The Dockerfile and `docker-compose.yml` were written but not run (Docker is not installed on the
-  development machine). CI is written but has not run yet because the repository is not on GitHub.
+- The Dockerfile and `docker-compose.yml` were reviewed but never run end to end: Docker was not available
+  where they were written. Run the steps above once on a machine with Docker and report the result on MOA-197.
