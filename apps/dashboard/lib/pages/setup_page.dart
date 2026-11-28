@@ -79,6 +79,28 @@ class SetupPage extends ConsumerWidget {
           ]),
         ),
       ),
+      const SizedBox(height: 28),
+      Text(t.levels, style: tt.titleLarge),
+      const SizedBox(height: 4),
+      Text(t.levelsNote, style: tt.bodySmall?.copyWith(color: c.inkSoft)),
+      const SizedBox(height: 12),
+      AsyncBody<List<Json>>(
+        value: ref.watch(levelsProvider),
+        onRetry: () => ref.invalidate(levelsProvider),
+        builder: (list) => Column(children: [
+          for (final (i, l) in list.indexed)
+            row(
+              '${l['name']}',
+              '${t.minPoints} ${n(l['minPoints'])} · ${t.multiplier} ${n(l['multiplier'])}',
+              i,
+              IconButton(
+                tooltip: t.editLevel,
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: () => showFormDialog(context, ref, t, t.editLevel, [FormFieldSpec('name', t.fullName), FormFieldSpec('minPoints', t.minPoints, number: true), FormFieldSpec('multiplier', t.multiplier, number: true)], '/admin/levels/${l['id']}', levelsProvider, initial: l, patch: true),
+              ),
+            ),
+        ]),
+      ),
       const SizedBox(height: 32),
     ]);
   }

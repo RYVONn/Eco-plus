@@ -14,6 +14,7 @@ import 'pages/fleet_page.dart';
 import 'pages/map_page.dart';
 import 'pages/setup_page.dart';
 import 'pages/stock_page.dart';
+import 'pages/users_page.dart';
 import 'shell.dart';
 
 /// Roles that use the dashboard. Customers and drivers use the mobile app.
@@ -60,6 +61,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: '/routes', pageBuilder: (_, st) => page(st, const RoutesPage())),
           GoRoute(path: '/orders', pageBuilder: (_, st) => page(st, const OrdersPage())),
           GoRoute(path: '/invoices', pageBuilder: (_, st) => page(st, const InvoicesPage())),
+          GoRoute(path: '/users', pageBuilder: (_, st) => page(st, const UsersPage())),
           GoRoute(path: '/fleet', pageBuilder: (_, st) => page(st, const FleetPage())),
           GoRoute(path: '/setup', pageBuilder: (_, st) => page(st, const SetupPage())),
           GoRoute(path: '/map', pageBuilder: (_, st) => page(st, const MapPage())),

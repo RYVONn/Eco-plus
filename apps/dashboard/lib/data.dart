@@ -35,4 +35,11 @@ final statsProvider = FutureProvider.autoDispose<Json>((ref) async =>
     (await ref.watch(dioProvider).get('/admin/stats', queryParameters: {'days': ref.watch(statsDays)})).data as Json);
 final pointsProvider = listProvider('/admin/points');
 
+final userSearch = StateProvider.autoDispose<String>((ref) => '');
+final usersProvider = FutureProvider.autoDispose<List<Json>>((ref) async {
+  final q = ref.watch(userSearch).trim();
+  return _items((await ref.watch(dioProvider).get('/admin/users', queryParameters: {'limit': 50, if (q.isNotEmpty) 'q': q})).data);
+});
+final levelsProvider = FutureProvider.autoDispose<List<Json>>((ref) async => ((await ref.watch(dioProvider).get('/admin/levels')).data as List).cast<Json>());
+
 num n(Object? v) => v is num ? v : num.tryParse('$v') ?? 0;

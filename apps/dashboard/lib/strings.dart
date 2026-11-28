@@ -58,6 +58,13 @@ class T {
   String get plate => _('رقم اللوحة', 'Plate');
   String get vehicleType => _('النوع', 'Type');
   String get capacityKg => _('السعة (كجم)', 'Capacity (kg)');
+  String get users => _('المستخدمون', 'Users');
+  String get searchUsers => _('ابحث بالاسم أو الهاتف أو البريد', 'Search by name, phone or email');
+  String get levels => _('المستويات', 'Levels');
+  String get editLevel => _('تعديل المستوى', 'Edit level');
+  String get minPoints => _('أقل عدد نقاط', 'Minimum points');
+  String get multiplier => _('المضاعف', 'Multiplier');
+  String get levelsNote => _('التعديل بيأثر على النقاط الجاية بس. النقاط القديمة ما بتتغيرش.', 'Changes apply to future points only. Past points never change.');
   String get save => _('حفظ', 'Save');
   String get saved => _('تم الحفظ', 'Saved');
   String get activeLabel => _('نشط', 'Active');
