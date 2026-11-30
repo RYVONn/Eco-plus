@@ -17,7 +17,7 @@ Reviewed on 28 Nov 2026 against `main`. **Done** = in the code and covered by a 
 | Item | Status | Notes |
 | --- | --- | --- |
 | Role checks | Done | `@Roles` on every controller; `rbac.e2e-spec.ts` covers anonymous, wrong role and disabled accounts. |
-| Ownership (other people's ids) | Open | Shipments, scans, orders and payouts filter by the signed-in user, but there is no test that tries another user's id on every endpoint. Add one before launch. |
+| Ownership (other people's ids) | Done | Another user's id returns 404 or has no effect for scans, pickup requests, shipments, orders, invoices (`core-flow`, `factory-orders` specs), notifications and push device tokens (`ownership.e2e-spec.ts`). |
 | Admin changes | Done | User and level changes are written to `audit_logs`; an admin cannot change their own account or remove the last admin. |
 
 ## Input
