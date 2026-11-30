@@ -115,10 +115,10 @@ class AdminNotifier extends Notifier<AdminState> {
         ], ops: [
           for (final r in rows.cast<Map<String, dynamic>>())
             switch ('${r['status']}') {
-              'placed' => [(c('تأكيد', 'Confirm'), '/orders/${r['id']}/confirm'), (c('إلغاء', 'Cancel'), '/orders/${r['id']}/cancel')],
-              'confirmed' => [(c('إرسال', 'Dispatch'), '/orders/${r['id']}/dispatch'), (c('إلغاء', 'Cancel'), '/orders/${r['id']}/cancel')],
-              'dispatched' => [(c('تسليم', 'Deliver'), '/orders/${r['id']}/deliver')],
-              _ => const <(Cell, String)>[],
+              'placed' => [RowOp(c('تأكيد', 'Confirm'), '/orders/${r['id']}/confirm'), RowOp(c('إلغاء', 'Cancel'), '/orders/${r['id']}/cancel')],
+              'confirmed' => [RowOp(c('إرسال', 'Dispatch'), '/orders/${r['id']}/dispatch'), RowOp(c('إلغاء', 'Cancel'), '/orders/${r['id']}/cancel')],
+              'dispatched' => [RowOp(c('تسليم', 'Deliver'), '/orders/${r['id']}/deliver')],
+              _ => const <RowOp>[],
             },
         ]),
       ]);
@@ -128,7 +128,7 @@ class AdminNotifier extends Notifier<AdminState> {
       final inv = TableBlock(c('الفواتير', 'Invoices'), [c('الرقم', 'No.'), c('الطلب', 'Order'), c('الإجمالي', 'Total'), c('الحالة', 'Status')], [2, 1.5, 2, 2], [
         for (final r in rows.cast<Map<String, dynamic>>()) [s('${r['number']}'), s('#${r['orderId']}'), s('${r['total']}'), _tone('${r['status']}')],
       ], ops: [
-        for (final r in rows.cast<Map<String, dynamic>>()) '${r['status']}' == 'paid' ? const <(Cell, String)>[] : [(c('تسجيل الدفع', 'Mark paid'), '/invoices/${r['id']}/pay')],
+        for (final r in rows.cast<Map<String, dynamic>>()) '${r['status']}' == 'paid' ? const <RowOp>[] : [RowOp(c('تسجيل الدفع', 'Mark paid'), '/invoices/${r['id']}/pay')],
       ]);
       final base = live['orders'] ?? _with('orders', const []);
       live['orders'] = _with('orders', [...base.blocks, inv]);
@@ -194,6 +194,16 @@ class AdminNotifier extends Notifier<AdminState> {
               ],
           ],
           keys: [for (final u in users) '${u['role']}'],
+          ops: [
+            for (final u in users)
+              u['id'] == ref.read(sessionProvider).value?.id
+                  ? const <RowOp>[]
+                  : [
+                      u['isActive'] == true
+                          ? RowOp(c('إيقاف الحساب', 'Disable account'), '/admin/users/${u['id']}', {'isActive': false})
+                          : RowOp(c('تفعيل الحساب', 'Enable account'), '/admin/users/${u['id']}', {'isActive': true}),
+                    ],
+          ],
         ),
       ]);
     } catch (_) {}
@@ -203,9 +213,10 @@ class AdminNotifier extends Notifier<AdminState> {
   void openPage(String id) => state = state.copyWith(page: id, query: '', sel: null);
   void setQuery(String q) => state = state.copyWith(query: q, sel: null);
   /// Runs a write action on the backend, reloads the pages and returns an error text, or null on success.
-  Future<String?> act(String path) async {
+  Future<String?> act(RowOp op) async {
     try {
-      await ref.read(dioProvider).post(path);
+      final dio = ref.read(dioProvider);
+      op.body == null ? await dio.post(op.path) : await dio.patch(op.path, data: op.body);
     } on DioException catch (e) {
       final data = e.response?.data;
       return data is Map ? '${data['message'] ?? 'Error'}' : 'Error';
