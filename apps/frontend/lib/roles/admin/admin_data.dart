@@ -25,7 +25,7 @@ class StatsBlock extends Block {
 }
 
 class TableBlock extends Block {
-  const TableBlock(this.title, this.cols, this.flex, this.rows, {this.keys, this.acts});
+  const TableBlock(this.title, this.cols, this.flex, this.rows, {this.keys, this.acts, this.ops});
   final Cell title;
   final List<Cell> cols;
   final List<double> flex;
@@ -36,6 +36,9 @@ class TableBlock extends Block {
 
   /// Recent activity per row, Arabic and English, lines separated by '|'.
   final List<(String, String)>? acts;
+
+  /// Buttons per row: label and the backend POST path. Only real accounts get them.
+  final List<List<(Cell, String)>>? ops;
 }
 
 class BarsBlock extends Block {

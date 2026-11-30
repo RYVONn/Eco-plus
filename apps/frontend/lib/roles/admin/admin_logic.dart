@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api.dart';
@@ -111,8 +112,26 @@ class AdminNotifier extends Notifier<AdminState> {
               s(((r['items'] as List? ?? const []).cast<Map<String, dynamic>>().fold(0.0, (a, i) => a + (double.tryParse('${i['quantityKg']}') ?? 0))).toStringAsFixed(1)),
               _tone('${r['status']}'),
             ],
+        ], ops: [
+          for (final r in rows.cast<Map<String, dynamic>>())
+            switch ('${r['status']}') {
+              'placed' => [(c('تأكيد', 'Confirm'), '/orders/${r['id']}/confirm'), (c('إلغاء', 'Cancel'), '/orders/${r['id']}/cancel')],
+              'confirmed' => [(c('إرسال', 'Dispatch'), '/orders/${r['id']}/dispatch'), (c('إلغاء', 'Cancel'), '/orders/${r['id']}/cancel')],
+              'dispatched' => [(c('تسليم', 'Deliver'), '/orders/${r['id']}/deliver')],
+              _ => const <(Cell, String)>[],
+            },
         ]),
       ]);
+    } catch (_) {}
+    try {
+      final rows = ((await dio.get('/invoices', queryParameters: {'limit': 50})).data as Map<String, dynamic>)['items'] as List;
+      final inv = TableBlock(c('الفواتير', 'Invoices'), [c('الرقم', 'No.'), c('الطلب', 'Order'), c('الإجمالي', 'Total'), c('الحالة', 'Status')], [2, 1.5, 2, 2], [
+        for (final r in rows.cast<Map<String, dynamic>>()) [s('${r['number']}'), s('#${r['orderId']}'), s('${r['total']}'), _tone('${r['status']}')],
+      ], ops: [
+        for (final r in rows.cast<Map<String, dynamic>>()) '${r['status']}' == 'paid' ? const <(Cell, String)>[] : [(c('تسجيل الدفع', 'Mark paid'), '/invoices/${r['id']}/pay')],
+      ]);
+      final base = live['orders'] ?? _with('orders', const []);
+      live['orders'] = _with('orders', [...base.blocks, inv]);
     } catch (_) {}
     try {
       final rows = ((await dio.get('/admin/audit', queryParameters: {'limit': 50})).data as Map<String, dynamic>)['items'] as List;
@@ -183,6 +202,19 @@ class AdminNotifier extends Notifier<AdminState> {
 
   void openPage(String id) => state = state.copyWith(page: id, query: '', sel: null);
   void setQuery(String q) => state = state.copyWith(query: q, sel: null);
+  /// Runs a write action on the backend, reloads the pages and returns an error text, or null on success.
+  Future<String?> act(String path) async {
+    try {
+      await ref.read(dioProvider).post(path);
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      return data is Map ? '${data['message'] ?? 'Error'}' : 'Error';
+    }
+    await refresh();
+    state = state.copyWith(sel: null);
+    return null;
+  }
+
   void select(String? key) => state = state.copyWith(sel: key == state.sel ? null : key);
 
   void startSupport(String role, Cell name) {
