@@ -153,6 +153,31 @@ class AdminNotifier extends Notifier<AdminState> {
         ]),
       ]);
     } catch (_) {}
+    try {
+      final rows = ((await dio.get('/admin/users', queryParameters: {'limit': 50})).data as Map<String, dynamic>)['items'] as List;
+      final users = rows.cast<Map<String, dynamic>>();
+      live['accounts'] = _with('accounts', [
+        StatsBlock([
+          (c('الحسابات', 'Accounts'), '${users.length}', ''),
+          (c('نشطة', 'Active'), '${users.where((u) => u['isActive'] == true).length}', ''),
+        ]),
+        TableBlock(
+          c('الحسابات', 'Accounts'),
+          [c('الاسم', 'Name'), c('الدور', 'Role'), c('الموبايل', 'Phone'), c('الحالة', 'Status')],
+          [2, 1.6, 2.4, 1.6],
+          [
+            for (final u in users)
+              [
+                s('${u['name']}'),
+                s('${u['role']}'),
+                s('${u['phone'] ?? u['email'] ?? '-'}'),
+                u['isActive'] == true ? ok('نشط', 'Active') : bd('موقوف', 'Disabled'),
+              ],
+          ],
+          keys: [for (final u in users) '${u['role']}'],
+        ),
+      ]);
+    } catch (_) {}
     if (live.isNotEmpty) state = state.copyWith(live: {...state.live, ...live});
   }
 
