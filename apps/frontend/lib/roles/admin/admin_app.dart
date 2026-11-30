@@ -169,7 +169,7 @@ class _PageBody extends ConsumerWidget {
     final content = ListView(padding: const EdgeInsets.all(20), children: [
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(_tx(t, page.title), style: Theme.of(context).textTheme.headlineSmall), const SizedBox(height: 2), Text(_tx(t, page.sub), style: TextStyle(color: context.eco.inkSoft))])),
-        for (final a in page.acts) Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(0, 44)), onPressed: () => s.live.containsKey(page.id) ? _runAct(context, ref, t, a.$2) : toast(context, t('ده تصميم للتجربة', 'Design demo action')), child: Text(_tx(t, a)))),
+        for (final a in page.acts) Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(0, 44)), onPressed: () => s.live.containsKey(page.id) ? _runAct(context, ref, t, a.en) : toast(context, t('ده تصميم للتجربة', 'Design demo action')), child: Text(_tx(t, a)))),
       ]),
       const SizedBox(height: 16),
       for (var i = 0; i < page.blocks.length; i++) _BlockView(page: page, block: page.blocks[i], index: i),
@@ -461,10 +461,10 @@ Future<void> _createAccountDialog(BuildContext context, WidgetRef ref, Tx t, [St
 typedef _Opt = List<(String, String)>;
 
 class _F {
-  const _F(this.key, this.ar, this.en, {this.options, this.secret = false, this.initial = '', this.number = false});
+  const _F(this.key, this.ar, this.en, {this.options, this.initial = '', this.number = false});
   final String key, ar, en, initial;
   final _Opt? options;
-  final bool secret, number;
+  final bool number;
 }
 
 Future<void> _runAct(BuildContext context, WidgetRef ref, Tx t, String act) async {
@@ -528,7 +528,7 @@ Future<void> _form(BuildContext context, WidgetRef ref, Tx t, String title, List
                   onChanged: (v) => values[f.key] = v ?? values[f.key]!,
                 )
               else
-                TextField(controller: ctl[f.key], obscureText: f.secret, keyboardType: f.number ? const TextInputType.numberWithOptions(decimal: true) : null, decoration: InputDecoration(labelText: t(f.ar, f.en))),
+                TextField(controller: ctl[f.key], keyboardType: f.number ? const TextInputType.numberWithOptions(decimal: true) : null, decoration: InputDecoration(labelText: t(f.ar, f.en))),
             if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: const TextStyle(color: Colors.red))),
           ]),
         ),
