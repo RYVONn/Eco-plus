@@ -8,6 +8,7 @@
 | 2026-10 | MVP has points but no rewards or redemption | Loyalty-card style first; decide rewards after the pilot |
 | 2026-10 | Decision rule: ready at fill 0.6 (household) / 0.4 (business); merge nearby bags at 0.3+ within 150 m | Simple and configurable; tune with pilot data |
 | 2026-10 | Monorepo with `apps/backend`, `apps/frontend`, `apps/dashboard` | One place for code, docs and CI |
+| 2026-11 | Remove `apps/dashboard`; the admin lives inside the app | One codebase and one deployment instead of two |
 
 Open: Mr. Roshdy's role, real prices and permits, partnership agreement, real FCM push sender.
 
@@ -18,4 +19,3 @@ An order locks the in-stock batches of the material (and grade) it asks for with
 ## Monthly reports are plain views (MOA-247)
 
 Monthly kilograms by material and accepted/rejected counts are plain SQL views over `weighing_records`, not materialised views. At the volumes of the MVP an index on `weighedAt` is enough and nothing has to be refreshed. Revisit with a materialised view and a nightly refresh if a month range gets slow. The "under 200 ms on 100 000 rows" target has not been measured yet.
-| 2026-11 | Remove `apps/dashboard`; the admin lives inside the app | One codebase and one deployment instead of two |
