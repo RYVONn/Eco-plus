@@ -396,13 +396,13 @@ Future<Map<String, dynamic>?> _askNumbers(BuildContext context, Tx t, RowOp op) 
   );
 }
 
-const _newRoles = [('driver', 'سواق', 'Driver'), ('employee', 'موظف مخزن', 'Warehouse employee'), ('admin', 'أدمن', 'Admin'), ('buyer', 'مشتري (مصنع)', 'Buyer (factory)')];
+const _newRoles = [('citizen', 'مواطن', 'Citizen'), ('business', 'بيزنس / كافيه', 'Business / café'), ('driver', 'سواق', 'Driver'), ('employee', 'موظف مخزن', 'Warehouse employee'), ('admin', 'أدمن', 'Admin'), ('buyer', 'مشتري (مصنع)', 'Buyer (factory)')];
 
 Future<void> _createAccountDialog(BuildContext context, WidgetRef ref, Tx t) {
-  var role = 'driver';
+  var role = 'citizen';
   var busy = false;
   String? error;
-  final c = {for (final k in ['name', 'phone', 'email', 'password', 'licenseNo', 'company']) k: TextEditingController()};
+  final c = {for (final k in ['name', 'phone', 'email', 'password', 'licenseNo', 'company', 'businessType']) k: TextEditingController()};
   Widget field(String k, String ar, String en, {bool secret = false, TextInputType? type}) =>
       TextField(controller: c[k], obscureText: secret, keyboardType: type, decoration: InputDecoration(labelText: t(ar, en)));
   return showDialog<void>(
@@ -424,6 +424,7 @@ Future<void> _createAccountDialog(BuildContext context, WidgetRef ref, Tx t) {
             field('password', 'كلمة السر (8 أحرف على الأقل، حروف وأرقام)', 'Password (8+ chars, letters and numbers)', secret: true),
             if (role == 'driver') field('licenseNo', 'رقم الرخصة', 'Licence number'),
             if (role == 'buyer') field('company', 'اسم المصنع', 'Factory name'),
+            if (role == 'business') ...[field('company', 'اسم البيزنس', 'Business name'), field('businessType', 'النوع (كافيه، مطعم...)', 'Type (café, restaurant...)')],
             if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: const TextStyle(color: Colors.red))),
           ]),
         ),
