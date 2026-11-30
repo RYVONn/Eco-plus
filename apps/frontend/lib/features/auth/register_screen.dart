@@ -22,7 +22,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _pw = TextEditingController();
   final _bizName = TextEditingController();
   final _bizType = TextEditingController();
-  bool _business = false;
+  String _role = 'citizen';
+  bool _pending = false;
+  final _license = TextEditingController();
+  final _company = TextEditingController();
   bool _hide = true;
   bool _busy = false;
   String? _error;
@@ -58,15 +61,18 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       _error = null;
     });
     try {
-      await ref.read(sessionProvider.notifier).register({
+      final pending = await ref.read(sessionProvider.notifier).register({
         'name': _name.text.trim(),
         'phone': _phone.text.trim(),
         if (_email.text.trim().isNotEmpty) 'email': _email.text.trim().toLowerCase(),
         'password': _pw.text,
-        'role': _business ? 'business' : 'citizen',
-        if (_business) 'businessName': _bizName.text.trim(),
-        if (_business) 'businessType': _bizType.text.trim(),
+        'role': _role,
+        if (_role == 'business') 'businessName': _bizName.text.trim(),
+        if (_role == 'business') 'businessType': _bizType.text.trim(),
+        if (_role == 'driver') 'licenseNo': _license.text.trim(),
+        if (_role == 'factory') 'companyName': _company.text.trim(),
       });
+      if (pending && mounted) setState(() => _pending = true);
     } catch (e) {
       final err = ApiError.from(e);
       if (mounted) setState(() => _error = err.isNetwork ? s.noConnection : (err.status == 409 ? s.errConflict : err.text(ar: s.ar)));
@@ -80,6 +86,26 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     final s = ref.watch(stringsProvider);
     final c = context.eco;
     final t = Theme.of(context).textTheme;
+    if (_pending) {
+      return Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.hourglass_top_rounded, size: 56, color: c.primary),
+                const SizedBox(height: 16),
+                Text(s.ar ? 'طلبك وصل' : 'Request received', style: t.headlineSmall),
+                const SizedBox(height: 8),
+                Text(s.ar ? 'الأدمن هيراجع الحساب ويفعّله، وبعدها تقدر تسجّل دخول.' : 'An admin will review and activate the account. Then you can sign in.', textAlign: TextAlign.center, style: t.bodyMedium?.copyWith(color: c.inkSoft)),
+                const SizedBox(height: 24),
+                FilledButton(onPressed: () => context.go('/login'), child: Text(s.ar ? 'تسجيل الدخول' : 'Sign in')),
+              ]),
+            ),
+          ),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(actions: [TextButton(onPressed: ref.read(arabicProvider.notifier).toggle, child: Text(s.language))]),
       body: SafeArea(
@@ -99,17 +125,17 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   const SizedBox(height: 20),
                   Text(s.accountType, style: t.labelLarge?.copyWith(color: c.inkSoft)),
                   const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    child: SegmentedButton<bool>(
-                      segments: [
-                        ButtonSegment(value: false, icon: const Icon(Icons.person_rounded), label: Text(s.citizen)),
-                        ButtonSegment(value: true, icon: const Icon(Icons.storefront_rounded), label: Text(s.business)),
-                      ],
-                      selected: {_business},
-                      showSelectedIcon: false,
-                      onSelectionChanged: (v) => setState(() => _business = v.first),
-                    ),
+                  DropdownButtonFormField<String>(
+                    initialValue: _role,
+                    items: [
+                      DropdownMenuItem(value: 'citizen', child: Text(s.citizen)),
+                      DropdownMenuItem(value: 'business', child: Text(s.business)),
+                      DropdownMenuItem(value: 'driver', child: Text(s.ar ? 'سواق' : 'Driver')),
+                      DropdownMenuItem(value: 'employee', child: Text(s.ar ? 'موظف مخزن' : 'Warehouse employee')),
+                      DropdownMenuItem(value: 'factory', child: Text(s.ar ? 'مشتري (مصنع)' : 'Buyer (factory)')),
+                      DropdownMenuItem(value: 'admin', child: Text(s.ar ? 'أدمن' : 'Admin')),
+                    ],
+                    onChanged: (v) => setState(() => _role = v ?? _role),
                   ),
                   const SizedBox(height: 16),
                   TextFormField(controller: _name, textInputAction: TextInputAction.next, validator: (v) => _vName(v, s), decoration: InputDecoration(labelText: s.fullName, prefixIcon: const Icon(Icons.badge_outlined))),
@@ -131,11 +157,19 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     validator: (v) => _vEmail(v, s),
                     decoration: InputDecoration(labelText: s.email, prefixIcon: const Icon(Icons.alternate_email_rounded)),
                   ),
-                  if (_business) ...[
+                  if (_role == 'business') ...[
                     const SizedBox(height: 12),
                     TextFormField(controller: _bizName, textInputAction: TextInputAction.next, validator: (v) => _vRequired(v, s), decoration: InputDecoration(labelText: s.businessName, prefixIcon: const Icon(Icons.store_outlined))),
                     const SizedBox(height: 12),
                     TextFormField(controller: _bizType, textInputAction: TextInputAction.next, validator: (v) => _vRequired(v, s), decoration: InputDecoration(labelText: s.businessType, prefixIcon: const Icon(Icons.category_outlined))),
+                  ],
+                  if (_role == 'driver') ...[
+                    const SizedBox(height: 12),
+                    TextFormField(controller: _license, textInputAction: TextInputAction.next, validator: (v) => _vRequired(v, s), decoration: InputDecoration(labelText: s.ar ? 'رقم الرخصة' : 'Licence number', prefixIcon: const Icon(Icons.badge_outlined))),
+                  ],
+                  if (_role == 'factory') ...[
+                    const SizedBox(height: 12),
+                    TextFormField(controller: _company, textInputAction: TextInputAction.next, validator: (v) => _vRequired(v, s), decoration: InputDecoration(labelText: s.ar ? 'اسم المصنع' : 'Factory name', prefixIcon: const Icon(Icons.factory_outlined))),
                   ],
                   const SizedBox(height: 12),
                   TextFormField(

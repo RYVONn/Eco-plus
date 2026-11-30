@@ -27,7 +27,7 @@ export class AuthController {
 
   @Public()
   @Post('auth/register')
-  @ApiOperation({ summary: 'Create a citizen or business account (staff accounts are created by an admin)' })
+  @ApiOperation({ summary: 'Sign up. Citizens and businesses are active at once; driver, employee, buyer and admin accounts wait for an admin to approve them' })
   register(@Body(new ZodValidationPipe(registerSchema)) dto: RegisterDto) {
     return this.auth.register(dto);
   }

@@ -29,8 +29,10 @@ void main() {
   testWidgets('business fields appear only for a business account', (tester) async {
     await open(tester);
     expect(find.text('Business name'), findsNothing);
-    await tester.tap(find.text('Business'));
-    await tester.pump();
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Business').last);
+    await tester.pumpAndSettle();
     expect(find.text('Business name'), findsOneWidget);
   });
 }

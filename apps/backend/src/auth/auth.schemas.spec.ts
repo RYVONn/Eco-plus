@@ -25,10 +25,14 @@ describe('registerSchema', () => {
     expect(registerSchema.safeParse({ ...base, password: 'a1'.repeat(40) }).success).toBe(false);
   });
 
-  it('does not allow staff roles to self-register', () => {
-    for (const role of ['admin', 'driver', 'employee', 'factory']) {
-      expect(registerSchema.safeParse({ ...base, role }).success).toBe(false);
-    }
+  it('accepts staff roles with their details, and refuses unknown roles or missing details', () => {
+    expect(registerSchema.safeParse({ ...base, role: 'admin' }).success).toBe(true);
+    expect(registerSchema.safeParse({ ...base, role: 'employee' }).success).toBe(true);
+    expect(registerSchema.safeParse({ ...base, role: 'driver' }).success).toBe(false);
+    expect(registerSchema.safeParse({ ...base, role: 'driver', licenseNo: 'LIC-9' }).success).toBe(true);
+    expect(registerSchema.safeParse({ ...base, role: 'factory' }).success).toBe(false);
+    expect(registerSchema.safeParse({ ...base, role: 'factory', companyName: 'Plant' }).success).toBe(true);
+    expect(registerSchema.safeParse({ ...base, role: 'superuser' }).success).toBe(false);
   });
 
   it('requires business details for the business role', () => {
