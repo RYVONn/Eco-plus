@@ -1,12 +1,14 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { type AuthUser, CurrentUser } from '../auth/auth-user.js';
 import { Roles } from '../auth/roles.decorator.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import {
+  type CreateStaffDto,
   type ListUsersDto,
   type UpdateLevelDto,
   type UpdateUserDto,
+  createStaffSchema,
   listUsersSchema,
   updateLevelSchema,
   updateUserSchema,
@@ -24,6 +26,12 @@ export class AdminUsersController {
   @ApiOperation({ summary: 'Users, search by name, phone or email, filter by role and state' })
   users(@Query(new ZodValidationPipe(listUsersSchema)) q: ListUsersDto) {
     return this.service.listUsers(q);
+  }
+
+  @Post('users')
+  @ApiOperation({ summary: 'Create an employee or admin login. Audited' })
+  createStaff(@CurrentUser() admin: AuthUser, @Body(new ZodValidationPipe(createStaffSchema)) dto: CreateStaffDto) {
+    return this.service.createStaff(admin, dto);
   }
 
   @Patch('users/:id')

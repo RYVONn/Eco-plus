@@ -247,6 +247,35 @@ class AdminNotifier extends Notifier<AdminState> {
     return null;
   }
 
+  /// Creates a login of the given role and reloads the pages. Returns an error text, or null on success.
+  /// role: driver, employee, admin or buyer (a buyer is a factory login, so the factory is created with it).
+  Future<String?> createAccount(String role, Map<String, String> f) async {
+    final dio = ref.read(dioProvider);
+    final person = <String, dynamic>{
+      'name': f['name'],
+      if ((f['phone'] ?? '').isNotEmpty) 'phone': f['phone'],
+      if ((f['email'] ?? '').isNotEmpty) 'email': f['email'],
+      'password': f['password'],
+    };
+    try {
+      switch (role) {
+        case 'driver':
+          await dio.post('/drivers', data: {...person, 'licenseNo': f['licenseNo']});
+        case 'buyer':
+          final factory = (await dio.post('/factories', data: {'name': f['company']})).data as Map<String, dynamic>;
+          await dio.post('/factories/${factory['id']}/users', data: person);
+        default:
+          await dio.post('/admin/users', data: {...person, 'role': role});
+      }
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      final m = data is Map ? data['message'] : null;
+      return m is List ? m.join(', ') : '${m ?? 'Error'}';
+    }
+    await refresh();
+    return null;
+  }
+
   void select(String? key) => state = state.copyWith(sel: key == state.sel ? null : key);
 
   void startSupport(String role, Cell name) {

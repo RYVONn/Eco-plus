@@ -21,6 +21,22 @@ describe('Admin users and levels', () => {
     await http().get('/admin/levels').set(as(citizen)).expect(403);
   });
 
+  it('creates an employee and an admin, audits it, and refuses a duplicate or a non-admin', async () => {
+    const mk = (role: string) => ({ name: `New ${role}`, email: `new-${role}-${Date.now()}@ecoplus.test`, password: TEST_PASSWORD, role });
+    const emp = mk('employee');
+    const made = await http().post('/admin/users').set(as(admin)).send(emp).expect(201);
+    expect(made.body).toMatchObject({ role: 'employee', isActive: true });
+    expect(made.body).not.toHaveProperty('passwordHash');
+    await login(app, emp.email);
+    const adm = mk('admin');
+    await http().post('/admin/users').set(as(admin)).send(adm).expect(201);
+    await http().post('/admin/users').set(as(admin)).send(emp).expect(409);
+    await http().post('/admin/users').set(as(admin)).send({ ...mk('citizen') }).expect(400);
+    await http().post('/admin/users').set(as(citizen)).send(mk('employee')).expect(403);
+    const audit = await http().get('/admin/audit').set(as(admin)).expect(200);
+    expect(JSON.stringify(audit.body)).toContain('user_created');
+  });
+
   it('searches users', async () => {
     const res = await http().get('/admin/users?q=ADMIN@ecoplus&role=admin').set(as(admin)).expect(200);
     expect(res.body.items.map((u: { email: string }) => u.email)).toContain('admin@ecoplus.test');

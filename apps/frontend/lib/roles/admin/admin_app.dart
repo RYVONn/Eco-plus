@@ -169,7 +169,7 @@ class _PageBody extends ConsumerWidget {
     final content = ListView(padding: const EdgeInsets.all(20), children: [
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(_tx(t, page.title), style: Theme.of(context).textTheme.headlineSmall), const SizedBox(height: 2), Text(_tx(t, page.sub), style: TextStyle(color: context.eco.inkSoft))])),
-        for (final a in page.acts) Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(0, 44)), onPressed: () => toast(context, t('ده تصميم للتجربة', 'Design demo action')), child: Text(_tx(t, a)))),
+        for (final a in page.acts) Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(0, 44)), onPressed: () => page.id == 'accounts' && s.live.containsKey('accounts') ? _createAccountDialog(context, ref, t) : toast(context, t('ده تصميم للتجربة', 'Design demo action')), child: Text(_tx(t, a)))),
       ]),
       const SizedBox(height: 16),
       for (var i = 0; i < page.blocks.length; i++) _BlockView(page: page, block: page.blocks[i], index: i),
@@ -392,6 +392,67 @@ Future<Map<String, dynamic>?> _askNumbers(BuildContext context, Tx t, RowOp op) 
           child: Text(t('حفظ', 'Save')),
         ),
       ],
+    ),
+  );
+}
+
+const _newRoles = [('driver', 'سواق', 'Driver'), ('employee', 'موظف مخزن', 'Warehouse employee'), ('admin', 'أدمن', 'Admin'), ('buyer', 'مشتري (مصنع)', 'Buyer (factory)')];
+
+Future<void> _createAccountDialog(BuildContext context, WidgetRef ref, Tx t) {
+  var role = 'driver';
+  var busy = false;
+  String? error;
+  final c = {for (final k in ['name', 'phone', 'email', 'password', 'licenseNo', 'company']) k: TextEditingController()};
+  Widget field(String k, String ar, String en, {bool secret = false, TextInputType? type}) =>
+      TextField(controller: c[k], obscureText: secret, keyboardType: type, decoration: InputDecoration(labelText: t(ar, en)));
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => AlertDialog(
+        title: Text(t('إنشاء حساب', 'Create account')),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            DropdownButtonFormField<String>(
+              value: role,
+              decoration: InputDecoration(labelText: t('الدور', 'Role')),
+              items: [for (final r in _newRoles) DropdownMenuItem(value: r.$1, child: Text(t(r.$2, r.$3)))],
+              onChanged: (v) => setState(() => role = v ?? role),
+            ),
+            field('name', 'الاسم', 'Name'),
+            field('phone', 'الموبايل', 'Phone', type: TextInputType.phone),
+            field('email', 'الإيميل', 'Email', type: TextInputType.emailAddress),
+            field('password', 'كلمة السر (8 أحرف على الأقل، حروف وأرقام)', 'Password (8+ chars, letters and numbers)', secret: true),
+            if (role == 'driver') field('licenseNo', 'رقم الرخصة', 'Licence number'),
+            if (role == 'buyer') field('company', 'اسم المصنع', 'Factory name'),
+            if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: const TextStyle(color: Colors.red))),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: busy ? null : () => Navigator.pop(ctx), child: Text(t('إلغاء', 'Cancel'))),
+          FilledButton(
+            onPressed: busy
+                ? null
+                : () async {
+                    setState(() {
+                      busy = true;
+                      error = null;
+                    });
+                    final err = await ref.read(adminProvider.notifier).createAccount(role, {for (final e in c.entries) e.key: e.value.text.trim()});
+                    if (!ctx.mounted) return;
+                    if (err == null) {
+                      Navigator.pop(ctx);
+                      toast(context, t('تم إنشاء الحساب', 'Account created'));
+                    } else {
+                      setState(() {
+                        busy = false;
+                        error = err;
+                      });
+                    }
+                  },
+            child: Text(t('إنشاء', 'Create')),
+          ),
+        ],
+      ),
     ),
   );
 }
