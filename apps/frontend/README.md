@@ -1,6 +1,6 @@
 # Frontend (Flutter mobile app)
 
-One app for customers (citizen, business) and drivers. Admin, employee and factory will use the web dashboard (`apps/dashboard`).
+One app for every role: citizen, business, driver, employee, buyer (factory) and admin. The separate web dashboard was removed (decision 2026-11).
 Arabic first (RTL) with English, light and dark themes.
 
 ## Built

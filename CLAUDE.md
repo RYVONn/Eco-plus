@@ -1,6 +1,6 @@
 # EcoPlus: rules for Claude Code
 
-Monorepo: `apps/backend` (NestJS), `apps/frontend` and `apps/dashboard` (Flutter, not started), `docs/`.
+Monorepo: `apps/backend` (NestJS), `apps/frontend` (Flutter: every role, admin included), `docs/`.
 Backend details and rules are in `apps/backend/README.md` and `apps/backend/AGENTS.md`. Read only what the task needs.
 
 ## Working style

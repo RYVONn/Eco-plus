@@ -45,7 +45,7 @@ Outputs: `build/app/outputs/flutter-apk/app-release.apk` (direct install for the
 
 - Direct APK: upload `app-release.apk` to a private link (Drive or the repository release page) and send the link. Testers must allow install from that source once.
 - Play internal testing: create the app in Play Console, upload the `.aab`, add testers by email, send the opt-in link. Needs a Play developer account (one-time fee).
-- Web: Vercel builds `apps/dashboard` on every push to `main`; check HTTPS and sign in as an admin.
+- Web: Vercel builds `apps/frontend` on every push to `main`; check HTTPS and sign in as an admin.
 
 ## 4. Update flow
 

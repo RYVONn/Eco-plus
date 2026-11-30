@@ -44,9 +44,6 @@
           },
           {
             "context": "flutter (apps/frontend)"
-          },
-          {
-            "context": "flutter (apps/dashboard)"
           }
         ]
       }
