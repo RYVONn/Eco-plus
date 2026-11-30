@@ -200,7 +200,7 @@ class _Selected {
   List<Cell> get cells => block.rows[row];
   String? get role => block.keys?[row];
   (String, String)? get acts => block.acts?[row];
-  List<(Cell, String)>? get ops => block.ops?[row];
+  List<RowOp>? get ops => block.ops?[row];
 }
 
 class _BlockView extends ConsumerWidget {
@@ -348,8 +348,8 @@ class _Panel extends ConsumerWidget {
             for (final o in sel.ops!)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: BigButton(_tx(t, o.$1), color: EcoColors.admin, onTap: () async {
-                  final err = await ref.read(adminProvider.notifier).act(o.$2);
+                child: BigButton(_tx(t, o.label), color: EcoColors.admin, onTap: () async {
+                  final err = await ref.read(adminProvider.notifier).act(o);
                   if (context.mounted) toast(context, err ?? t('تم', 'Done'));
                 }),
               ),

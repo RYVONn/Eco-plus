@@ -24,6 +24,14 @@ class StatsBlock extends Block {
   final List<(Cell, String, String)> items;
 }
 
+/// A button on a table row: POST to [path], or PATCH with [body] when a body is given.
+class RowOp {
+  const RowOp(this.label, this.path, [this.body]);
+  final Cell label;
+  final String path;
+  final Map<String, dynamic>? body;
+}
+
 class TableBlock extends Block {
   const TableBlock(this.title, this.cols, this.flex, this.rows, {this.keys, this.acts, this.ops});
   final Cell title;
@@ -37,8 +45,8 @@ class TableBlock extends Block {
   /// Recent activity per row, Arabic and English, lines separated by '|'.
   final List<(String, String)>? acts;
 
-  /// Buttons per row: label and the backend POST path. Only real accounts get them.
-  final List<List<(Cell, String)>>? ops;
+  /// Buttons per row. Only real accounts get them.
+  final List<List<RowOp>>? ops;
 }
 
 class BarsBlock extends Block {
