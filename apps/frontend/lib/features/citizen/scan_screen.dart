@@ -94,8 +94,13 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
       String? imageUrl;
       if (_bytes != null) {
         final name = _photo!.name.isEmpty ? 'bag.jpg' : _photo!.name;
-        final up = await dio.post('/uploads/image', data: FormData.fromMap({'file': MultipartFile.fromBytes(_bytes!, filename: name)}));
-        imageUrl = (up.data as Json)['url'] as String;
+        try {
+          final up = await dio.post('/uploads/image', data: FormData.fromMap({'file': MultipartFile.fromBytes(_bytes!, filename: name)}));
+          imageUrl = (up.data as Json)['url'] as String;
+        } on DioException catch (e) {
+          // Photo storage being down must not stop the pickup; a bad file (4xx) still shows its error.
+          if ((e.response?.statusCode ?? 500) < 500 && e.response != null) rethrow;
+        }
       }
       final scan = await dio.post('/scans', data: {
         'imageUrl': ?imageUrl,
