@@ -200,6 +200,7 @@ class _Selected {
   List<Cell> get cells => block.rows[row];
   String? get role => block.keys?[row];
   (String, String)? get acts => block.acts?[row];
+  List<(Cell, String)>? get ops => block.ops?[row];
 }
 
 class _BlockView extends ConsumerWidget {
@@ -341,6 +342,17 @@ class _Panel extends ConsumerWidget {
               }
               ref.read(adminProvider.notifier).startSupport(role, sel.cells.first);
             }),
+          ],
+          if (sel.ops != null && sel.ops!.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            for (final o in sel.ops!)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: BigButton(_tx(t, o.$1), color: EcoColors.admin, onTap: () async {
+                  final err = await ref.read(adminProvider.notifier).act(o.$2);
+                  if (context.mounted) toast(context, err ?? t('تم', 'Done'));
+                }),
+              ),
           ],
           const SizedBox(height: 8),
           BigButton(t('افتح التفاصيل', 'Open full details'), outlined: true, onTap: () => toast(context, t('ده تصميم للتجربة', 'Design demo action'))),
