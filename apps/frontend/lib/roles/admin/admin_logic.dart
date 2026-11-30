@@ -207,16 +207,37 @@ class AdminNotifier extends Notifier<AdminState> {
         ),
       ]);
     } catch (_) {}
+    try {
+      final mats = ((await dio.get('/materials')).data as List).cast<Map<String, dynamic>>();
+      final lvls = ((await dio.get('/admin/levels')).data as List).cast<Map<String, dynamic>>();
+      String n(Object? v) => '${v ?? ''}';
+      live['pricing'] = _with('pricing', [
+        TableBlock(c('الخامات والأسعار', 'Materials and prices'), [c('الخامة', 'Material'), c('السعر/كجم', 'Price/kg'), c('معامل النقاط', 'Points factor'), c('الحالة', 'Status')], [2.4, 1.6, 1.6, 1.6], [
+          for (final m in mats) [s(n(m['name'])), s(n(m['pricePerKg'])), s(n(m['pointFactor'])), m['isActive'] == true ? ok('شغالة', 'Active') : wn('موقوفة', 'Inactive')],
+        ], ops: [
+          for (final m in mats)
+            [
+              RowOp(c('تعديل السعر والمعامل', 'Edit price and factor'), '/materials/${m['id']}', null, [('pricePerKg', c('السعر/كجم', 'Price per kg'), n(m['pricePerKg'])), ('pointFactor', c('معامل النقاط', 'Points factor'), n(m['pointFactor']))]),
+              RowOp(m['isActive'] == true ? c('إيقاف الخامة', 'Deactivate') : c('تفعيل الخامة', 'Activate'), '/materials/${m['id']}', {'isActive': m['isActive'] != true}),
+            ],
+        ]),
+        TableBlock(c('مضاعف المستوى', 'Level multiplier'), [c('المستوى', 'Level'), c('من نقطة', 'From points'), c('المضاعف', 'Multiplier')], [2, 2, 2], [
+          for (final l in lvls) [s(n(l['name'])), s(n(l['minPoints'])), s(n(l['multiplier']))],
+        ], ops: [
+          for (final l in lvls) [RowOp(c('تعديل المضاعف', 'Edit multiplier'), '/admin/levels/${l['id']}', null, [('multiplier', c('المضاعف', 'Multiplier'), n(l['multiplier'])), ('minPoints', c('من نقطة', 'From points'), n(l['minPoints']))])],
+        ]),
+      ]);
+    } catch (_) {}
     if (live.isNotEmpty) state = state.copyWith(live: {...state.live, ...live});
   }
 
   void openPage(String id) => state = state.copyWith(page: id, query: '', sel: null);
   void setQuery(String q) => state = state.copyWith(query: q, sel: null);
   /// Runs a write action on the backend, reloads the pages and returns an error text, or null on success.
-  Future<String?> act(RowOp op) async {
+  Future<String?> act(RowOp op, [Map<String, dynamic>? body]) async {
     try {
       final dio = ref.read(dioProvider);
-      op.body == null ? await dio.post(op.path) : await dio.patch(op.path, data: op.body);
+      (body ?? op.body) == null ? await dio.post(op.path) : await dio.patch(op.path, data: body ?? op.body);
     } on DioException catch (e) {
       final data = e.response?.data;
       return data is Map ? '${data['message'] ?? 'Error'}' : 'Error';
