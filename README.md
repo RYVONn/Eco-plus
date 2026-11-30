@@ -49,7 +49,7 @@ npm run db:seed
 npm run start:dev        # http://localhost:3000
 ```
 
-Or with Docker: see [apps/backend/README.md](apps/backend/README.md). Flutter apps: `cd apps/frontend` (or `apps/dashboard`), `flutter pub get`, `flutter run`.
+Or with Docker: see [apps/backend/README.md](apps/backend/README.md). Flutter apps: `cd apps/frontend`, `flutter pub get`, `flutter run`.
 
 Full steps, test accounts and the API flow are in [apps/backend/README.md](apps/backend/README.md).
 
