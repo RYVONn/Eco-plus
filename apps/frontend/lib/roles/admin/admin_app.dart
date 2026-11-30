@@ -169,7 +169,7 @@ class _PageBody extends ConsumerWidget {
     final content = ListView(padding: const EdgeInsets.all(20), children: [
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(_tx(t, page.title), style: Theme.of(context).textTheme.headlineSmall), const SizedBox(height: 2), Text(_tx(t, page.sub), style: TextStyle(color: context.eco.inkSoft))])),
-        for (final a in page.acts) Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(0, 44)), onPressed: () => page.id == 'accounts' && s.live.containsKey('accounts') ? _createAccountDialog(context, ref, t) : toast(context, t('ده تصميم للتجربة', 'Design demo action')), child: Text(_tx(t, a)))),
+        for (final a in page.acts) Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(0, 44)), onPressed: () => s.live.containsKey(page.id) ? _runAct(context, ref, t, a.$2) : toast(context, t('ده تصميم للتجربة', 'Design demo action')), child: Text(_tx(t, a)))),
       ]),
       const SizedBox(height: 16),
       for (var i = 0; i < page.blocks.length; i++) _BlockView(page: page, block: page.blocks[i], index: i),
@@ -398,8 +398,8 @@ Future<Map<String, dynamic>?> _askNumbers(BuildContext context, Tx t, RowOp op) 
 
 const _newRoles = [('citizen', 'مواطن', 'Citizen'), ('business', 'بيزنس / كافيه', 'Business / café'), ('driver', 'سواق', 'Driver'), ('employee', 'موظف مخزن', 'Warehouse employee'), ('admin', 'أدمن', 'Admin'), ('buyer', 'مشتري (مصنع)', 'Buyer (factory)')];
 
-Future<void> _createAccountDialog(BuildContext context, WidgetRef ref, Tx t) {
-  var role = 'citizen';
+Future<void> _createAccountDialog(BuildContext context, WidgetRef ref, Tx t, [String first = 'citizen']) {
+  var role = first;
   var busy = false;
   String? error;
   final c = {for (final k in ['name', 'phone', 'email', 'password', 'licenseNo', 'company', 'businessType']) k: TextEditingController()};
@@ -451,6 +451,110 @@ Future<void> _createAccountDialog(BuildContext context, WidgetRef ref, Tx t) {
                     }
                   },
             child: Text(t('إنشاء', 'Create')),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+typedef _Opt = List<(String, String)>;
+
+class _F {
+  const _F(this.key, this.ar, this.en, {this.options, this.secret = false, this.initial = '', this.number = false});
+  final String key, ar, en, initial;
+  final _Opt? options;
+  final bool secret, number;
+}
+
+Future<void> _runAct(BuildContext context, WidgetRef ref, Tx t, String act) async {
+  final admin = ref.read(adminProvider.notifier);
+  switch (act) {
+    case 'Create account':
+      return _createAccountDialog(context, ref, t);
+    case 'Add driver':
+      return _createAccountDialog(context, ref, t, 'driver');
+    case 'Add vehicle':
+      return _form(context, ref, t, t('عربية جديدة', 'Add vehicle'), [const _F('plate', 'رقم اللوحة', 'Plate'), const _F('type', 'النوع (فان، ربع نقل...)', 'Type (van, pickup...)'), const _F('capacityKg', 'الحمولة بالكيلو', 'Capacity in kg', number: true)], (v) => admin.send('/vehicles', {'plate': v['plate'], 'type': v['type'], 'capacityKg': num.tryParse(v['capacityKg'] ?? '')}));
+    case 'Add factory':
+      return _form(context, ref, t, t('مصنع جديد', 'Add factory'), [const _F('name', 'اسم المصنع', 'Factory name'), const _F('contact', 'جهة الاتصال (اختياري)', 'Contact (optional)'), const _F('address', 'العنوان (اختياري)', 'Address (optional)')], (v) => admin.send('/factories', {'name': v['name'], if ((v['contact'] ?? '').isNotEmpty) 'contact': v['contact'], if ((v['address'] ?? '').isNotEmpty) 'address': v['address']}));
+    case 'Add material':
+      return _form(context, ref, t, t('خامة جديدة', 'Add material'), [const _F('name', 'اسم الخامة', 'Material name'), const _F('pricePerKg', 'السعر للكيلو', 'Price per kg', number: true), const _F('pointFactor', 'معامل النقاط', 'Points factor', number: true)], (v) => admin.send('/materials', {'name': v['name'], 'pricePerKg': num.tryParse(v['pricePerKg'] ?? ''), 'pointFactor': num.tryParse(v['pointFactor'] ?? '')}));
+    case 'New route':
+      ({_Opt drivers, _Opt vehicles})? o;
+      try {
+        o = await admin.routeOptions();
+      } catch (_) {
+        o = null;
+      }
+      if (!context.mounted) return;
+      if (o == null || o.drivers.isEmpty || o.vehicles.isEmpty) {
+        toast(context, t('محتاج سواق وعربية شغالين الأول', 'Add an active driver and vehicle first'));
+        return;
+      }
+      final d = DateTime.now();
+      final today = '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+      return _form(
+        context, ref, t, t('مسار جديد', 'New route'),
+        [_F('driverId', 'السواق', 'Driver', options: o.drivers), _F('vehicleId', 'العربية', 'Vehicle', options: o.vehicles), _F('routeDate', 'التاريخ (YYYY-MM-DD)', 'Date (YYYY-MM-DD)', initial: today), const _F('shipmentIds', 'أرقام الشحنات مفصولة بفاصلة', 'Shipment numbers, comma separated')],
+        (v) => admin.send('/routes', {
+          'driverId': int.tryParse(v['driverId'] ?? ''),
+          'vehicleId': int.tryParse(v['vehicleId'] ?? ''),
+          'routeDate': v['routeDate'],
+          'shipmentIds': [for (final x in (v['shipmentIds'] ?? '').split(RegExp(r'[,\s]+'))) if (int.tryParse(x) != null) int.parse(x)],
+        }),
+      );
+  }
+}
+
+Future<void> _form(BuildContext context, WidgetRef ref, Tx t, String title, List<_F> fields, Future<String?> Function(Map<String, String>) submit) {
+  final values = {for (final f in fields) f.key: f.options?.first.$1 ?? f.initial};
+  final ctl = {for (final f in fields) if (f.options == null) f.key: TextEditingController(text: f.initial)};
+  var busy = false;
+  String? error;
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => AlertDialog(
+        title: Text(title),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (final f in fields)
+              if (f.options != null)
+                DropdownButtonFormField<String>(
+                  initialValue: values[f.key],
+                  decoration: InputDecoration(labelText: t(f.ar, f.en)),
+                  items: [for (final o in f.options!) DropdownMenuItem(value: o.$1, child: Text(o.$2))],
+                  onChanged: (v) => values[f.key] = v ?? values[f.key]!,
+                )
+              else
+                TextField(controller: ctl[f.key], obscureText: f.secret, keyboardType: f.number ? const TextInputType.numberWithOptions(decimal: true) : null, decoration: InputDecoration(labelText: t(f.ar, f.en))),
+            if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: const TextStyle(color: Colors.red))),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: busy ? null : () => Navigator.pop(ctx), child: Text(t('إلغاء', 'Cancel'))),
+          FilledButton(
+            onPressed: busy
+                ? null
+                : () async {
+                    setState(() {
+                      busy = true;
+                      error = null;
+                    });
+                    final err = await submit({for (final f in fields) f.key: f.options != null ? values[f.key]! : ctl[f.key]!.text.trim()});
+                    if (!ctx.mounted) return;
+                    if (err == null) {
+                      Navigator.pop(ctx);
+                      toast(context, t('تم', 'Done'));
+                    } else {
+                      setState(() {
+                        busy = false;
+                        error = err;
+                      });
+                    }
+                  },
+            child: Text(t('حفظ', 'Save')),
           ),
         ],
       ),

@@ -14,7 +14,7 @@ final adminSysPages = <AdminPage>[
       [c('برونزي', 'Bronze'), s('1.0')],
       [c('فضي', 'Silver'), s('1.2')],
     ]),
-  ], acts: [c('عدّل', 'Edit')]),
+  ], acts: [c('خامة جديدة', 'Add material')]),
   AdminPage('reports', c('التقارير', 'Reports'), c('الأثر والأداء', 'Impact and performance'), [
     StatsBlock([(c('كجم الشهر', 'kg this month'), '5190', '+9%'), (c('استلامات', 'Pickups'), '1042', '+6%'), (c('نسبة الرفض', 'Rejection rate'), '3.1%', '-0.4')]),
     BarsBlock(c('الكجم الشهري', 'Monthly kg'), [(c('أغسطس', 'Aug'), 3900), (c('سبتمبر', 'Sep'), 4420), (c('أكتوبر', 'Oct'), 4760), (c('نوفمبر', 'Nov'), 5190)]),

@@ -39,7 +39,7 @@ final adminOpsPages = <AdminPage>[
       [c('سواق 4', 'Driver 4'), s('Van 3'), c('شرق', 'East'), s('2 / 10'), wn('متأخر', 'Delayed')],
     ]),
     CardsBlock(c('مستندات قاربت تخلص', 'Documents expiring'), [(c('تأمين Van 3', 'Insurance Van 3'), c('ينتهي خلال 12 يوم', 'Expires in 12 days'), 'warn'), (c('رخصة سواق 2', 'License Driver 2'), c('سارية لحد 2027', 'Valid until 2027'), 'ok')]),
-  ], acts: [c('سواق جديد', 'Add driver')]),
+  ], acts: [c('مسار جديد', 'New route'), c('عربية جديدة', 'Add vehicle'), c('سواق جديد', 'Add driver')]),
   AdminPage('warehouse', c('المخزن والدفعات', 'Warehouse and batches'), c('الدفعات المفتوحة والمقفولة', 'Open and closed batches'), [
     StatsBlock([(c('شحنات مستنية', 'Waiting shipments'), '12', ''), (c('دفعات مفتوحة', 'Open batches'), '4', ''), (c('دفعات للبيع', 'Listed batches'), '3', '')]),
     TableBlock(c('الدفعات', 'Batches'), [c('الكود', 'Code'), c('الخامة', 'Material'), c('كجم', 'kg'), c('السعة', 'Capacity'), c('الحالة', 'Status')], [1.4, 1.6, 1, 1, 1.6], [
