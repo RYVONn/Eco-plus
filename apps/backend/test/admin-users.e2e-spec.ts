@@ -31,7 +31,7 @@ describe('Admin users and levels', () => {
     const adm = mk('admin');
     await http().post('/admin/users').set(as(admin)).send(adm).expect(201);
     await http().post('/admin/users').set(as(admin)).send(emp).expect(409);
-    await http().post('/admin/users').set(as(admin)).send({ ...mk('citizen') }).expect(400);
+    await http().post('/admin/users').set(as(admin)).send({ ...mk('citizen') }).expect(422);
     await http().post('/admin/users').set(as(citizen)).send(mk('employee')).expect(403);
     const audit = await http().get('/admin/audit').set(as(admin)).expect(200);
     expect(JSON.stringify(audit.body)).toContain('user_created');

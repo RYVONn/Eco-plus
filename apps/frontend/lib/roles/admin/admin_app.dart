@@ -413,7 +413,7 @@ Future<void> _createAccountDialog(BuildContext context, WidgetRef ref, Tx t) {
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             DropdownButtonFormField<String>(
-              value: role,
+              initialValue: role,
               decoration: InputDecoration(labelText: t('الدور', 'Role')),
               items: [for (final r in _newRoles) DropdownMenuItem(value: r.$1, child: Text(t(r.$2, r.$3)))],
               onChanged: (v) => setState(() => role = v ?? role),
