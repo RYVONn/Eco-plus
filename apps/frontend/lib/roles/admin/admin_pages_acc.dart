@@ -29,7 +29,7 @@ final adminAccPages = <AdminPage>[
         ('استلم من سواق 1|وزن #1052|صوّر الميزان', 'Received from Driver 1|Weighed #1052|Photographed scale'),
       ],
     ),
-  ]),
+  ], acts: [c('حساب جديد', 'Create account')]),
   AdminPage('users', c('المواطنين', 'Citizens'), c('الحسابات والنقاط', 'Accounts and points'), [
     TableBlock(c('المواطنين', 'Citizens'), [c('الاسم', 'Name'), c('المستوى', 'Level'), c('النقاط', 'Points'), c('شحنات', 'Shipments'), c('الحالة', 'Status')], [2, 1.4, 1.2, 1.2, 1.4], [
       [c('سارة', 'Sara'), c('فضي', 'Silver'), s('1240'), s('18'), ok('نشط', 'Active')],

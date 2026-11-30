@@ -8,6 +8,26 @@ export const listUsersSchema = paginationSchema.extend({
 });
 export type ListUsersDto = z.infer<typeof listUsersSchema>;
 
+const phone = z.string().regex(/^\+?[0-9]{8,15}$/, 'Use digits only, 8 to 15 long, optional leading +');
+
+export const createStaffSchema = z
+  .object({
+    name: z.string().trim().min(2).max(100),
+    phone: phone.optional(),
+    email: z.string().trim().toLowerCase().email().max(254).optional(),
+    password: z
+      .string()
+      .min(8)
+      .max(72)
+      .refine((v) => /[A-Za-z]/.test(v) && /[0-9]/.test(v), 'Password needs at least one letter and one number'),
+    role: z.enum(['employee', 'admin']),
+    warehouseId: z.number().int().positive().optional(),
+    position: z.string().trim().min(2).max(60).optional(),
+  })
+  .strict()
+  .refine((v) => v.phone || v.email, { path: ['phone'], message: 'Provide a phone number or an email' });
+export type CreateStaffDto = z.infer<typeof createStaffSchema>;
+
 export const updateUserSchema = z
   .object({
     isActive: z.boolean().optional(),

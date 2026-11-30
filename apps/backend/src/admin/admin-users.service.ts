@@ -1,8 +1,10 @@
 import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import bcrypt from 'bcryptjs';
 import type { AuthUser } from '../auth/auth-user.js';
 import { toPage } from '../common/pagination.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { ListUsersDto, UpdateLevelDto, UpdateUserDto } from './admin-users.schemas.js';
+import type { CreateStaffDto, ListUsersDto, UpdateLevelDto, UpdateUserDto } from './admin-users.schemas.js';
 import { levelsProblem } from './levels-rules.js';
 
 const USER_FIELDS = { id: true, name: true, phone: true, email: true, role: true, isActive: true, createdAt: true } as const;
@@ -24,6 +26,37 @@ export class AdminUsersService {
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     });
     return toPage(rows, limit);
+  }
+
+  /** An employee or admin login, made by an admin. Drivers and factory buyers have their own endpoints. The audit entry is part of the same step. */
+  async createStaff(admin: AuthUser, dto: CreateStaffDto) {
+    const passwordHash = await bcrypt.hash(dto.password, 10);
+    return this.prisma
+      .$transaction(async (tx) => {
+        let warehouseId = dto.warehouseId;
+        if (dto.role === 'employee' && warehouseId === undefined) {
+          const first = await tx.warehouse.findFirst({ orderBy: { id: 'asc' }, select: { id: true } });
+          if (!first) throw new UnprocessableEntityException({ code: 'no_warehouse', message: 'Create a warehouse before adding an employee.' });
+          warehouseId = first.id;
+        }
+        const user = await tx.user.create({
+          data: {
+            name: dto.name,
+            phone: dto.phone,
+            email: dto.email,
+            passwordHash,
+            role: dto.role,
+            ...(dto.role === 'employee' ? { employee: { create: { warehouseId: warehouseId as number, position: dto.position ?? 'Warehouse employee' } } } : {}),
+          },
+          select: USER_FIELDS,
+        });
+        await tx.auditLog.create({ data: { actorId: admin.id, action: 'user_created', targetUserId: user.id, details: { role: user.role } } });
+        return user;
+      })
+      .catch((e: unknown) => {
+        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ConflictException('This phone number or email is already used.');
+        throw e;
+      });
   }
 
   /** Disabling or changing a role is one all-or-nothing step with its audit entry. A disabled user loses every refresh token. */
