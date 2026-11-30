@@ -228,6 +228,48 @@ class AdminNotifier extends Notifier<AdminState> {
         ]),
       ]);
     } catch (_) {}
+    try {
+      final drivers = _items((await dio.get('/drivers', queryParameters: {'limit': 50})).data);
+      final vehicles = _items((await dio.get('/vehicles', queryParameters: {'limit': 50})).data);
+      final routes = _items((await dio.get('/routes', queryParameters: {'limit': 30})).data);
+      String n(Object? v) => '${v ?? ''}';
+      Map? user(Map<String, dynamic> d) => d['user'] as Map?;
+      live['drivers'] = _with('drivers', [
+        StatsBlock([
+          (c('سواقين', 'Drivers'), '${drivers.length}', ''),
+          (c('عربيات', 'Vehicles'), '${vehicles.length}', ''),
+          (c('مسارات', 'Routes'), '${routes.length}', ''),
+        ]),
+        TableBlock(c('السواقين', 'Drivers'), [c('الاسم', 'Name'), c('الموبايل', 'Phone'), c('الرخصة', 'Licence'), c('الحالة', 'Status')], [2, 2, 2, 1.6], [
+          for (final d in drivers) [s(n(user(d)?['name'])), s(n(user(d)?['phone'])), s(n(d['licenseNo'])), d['status'] == 'available' ? ok('متاح', 'Available') : wn('خارج الخدمة', 'Off duty')],
+        ]),
+        TableBlock(c('العربيات', 'Vehicles'), [c('اللوحة', 'Plate'), c('النوع', 'Type'), c('الحمولة كجم', 'Capacity kg'), c('الحالة', 'Status')], [2, 2, 1.6, 1.6], [
+          for (final v in vehicles) [s(n(v['plate'])), s(n(v['type'])), s(n(v['capacityKg'])), v['isActive'] == true ? ok('شغالة', 'Active') : wn('موقوفة', 'Inactive')],
+        ], ops: [
+          for (final v in vehicles) [RowOp(v['isActive'] == true ? c('إيقاف العربية', 'Deactivate') : c('تفعيل العربية', 'Activate'), '/vehicles/${v['id']}', {'isActive': v['isActive'] != true})],
+        ]),
+        TableBlock(c('المسارات', 'Routes'), [c('الرقم', 'ID'), c('التاريخ', 'Date'), c('السواق', 'Driver'), c('الشحنات', 'Stops'), c('الحالة', 'Status')], [1, 1.6, 2, 1, 1.6], [
+          for (final r in routes) [s('#${r['id']}'), s(n(r['routeDate']).split('T').first), s(n(((r['driver'] as Map?)?['user'] as Map?)?['name'])), s('${(r['stops'] as List? ?? const []).length}'), r['status'] == 'done' ? ok('خلص', 'Done') : wn(r['status'] == 'in_progress' ? 'شغال' : 'مخطط', r['status'] == 'in_progress' ? 'In progress' : 'Planned')],
+        ], ops: [
+          for (final r in routes) [if (r['status'] == 'planned') RowOp(c('إلغاء المسار', 'Cancel route'), '/routes/${r['id']}', null, null, 'DELETE')],
+        ]),
+      ]);
+    } catch (_) {}
+    try {
+      final rows = _items((await dio.get('/admin/alert-settings')).data);
+      String n(Object? v) => '${v ?? ''}';
+      live['settings'] = _with('settings', [
+        TableBlock(c('قواعد التنبيه', 'Alert rules'), [c('القاعدة', 'Rule'), c('الرقم', 'Value'), c('الافتراضي', 'Default'), c('الحالة', 'Status')], [3, 1.4, 1.4, 1.4], [
+          for (final r in rows) [s(n(r['label'] ?? r['rule'])), s('${n(r['threshold'])} ${n(r['unit'])}'.trim()), s(n(r['defaultThreshold'])), r['enabled'] == true ? ok('شغالة', 'On') : wn('مقفولة', 'Off')],
+        ], ops: [
+          for (final r in rows)
+            [
+              RowOp(r['enabled'] == true ? c('قفل القاعدة', 'Turn off') : c('تشغيل القاعدة', 'Turn on'), '/admin/alert-settings/${r['rule']}', {'enabled': r['enabled'] != true}, null, 'PUT'),
+              if (r['threshold'] != null) RowOp(c('تغيير الرقم', 'Change value'), '/admin/alert-settings/${r['rule']}', null, [('threshold', c('الرقم', 'Value'), n(r['threshold']))], 'PUT'),
+            ],
+        ]),
+      ]);
+    } catch (_) {}
     if (live.isNotEmpty) state = state.copyWith(live: {...state.live, ...live});
   }
 
@@ -237,7 +279,14 @@ class AdminNotifier extends Notifier<AdminState> {
   Future<String?> act(RowOp op, [Map<String, dynamic>? body]) async {
     try {
       final dio = ref.read(dioProvider);
-      (body ?? op.body) == null ? await dio.post(op.path) : await dio.patch(op.path, data: body ?? op.body);
+      final data = body ?? op.body;
+      if (op.method == 'PUT') {
+        await dio.put(op.path, data: data);
+      } else if (op.method == 'DELETE') {
+        await dio.delete(op.path);
+      } else {
+        data == null ? await dio.post(op.path) : await dio.patch(op.path, data: data);
+      }
     } on DioException catch (e) {
       final data = e.response?.data;
       return data is Map ? '${data['message'] ?? 'Error'}' : 'Error';
@@ -245,6 +294,36 @@ class AdminNotifier extends Notifier<AdminState> {
     await refresh();
     state = state.copyWith(sel: null);
     return null;
+  }
+
+  /// Sends a create request (vehicle, route, material, factory) and reloads. Returns an error text, or null on success.
+  Future<String?> send(String path, Map<String, dynamic> body) async {
+    try {
+      await ref.read(dioProvider).post(path, data: body);
+    } on DioException catch (e) {
+      return _message(e);
+    }
+    await refresh();
+    return null;
+  }
+
+  /// Active drivers and vehicles as (id, label) pairs for the new-route form.
+  Future<({List<(String, String)> drivers, List<(String, String)> vehicles})> routeOptions() async {
+    final dio = ref.read(dioProvider);
+    final drivers = _items((await dio.get('/drivers', queryParameters: {'limit': 50})).data);
+    final vehicles = _items((await dio.get('/vehicles', queryParameters: {'limit': 50})).data);
+    return (
+      drivers: [for (final d in drivers) if ((d['user'] as Map?)?['isActive'] != false) ('${d['userId']}', '${(d['user'] as Map?)?['name'] ?? ''} #${d['userId']}')],
+      vehicles: [for (final v in vehicles) if (v['isActive'] != false) ('${v['id']}', '${v['plate']} · ${v['capacityKg']} kg')],
+    );
+  }
+
+  static List<Map<String, dynamic>> _items(Object? data) => ((data is Map ? data['items'] : data) as List? ?? const []).cast<Map<String, dynamic>>();
+
+  static String _message(DioException e) {
+    final data = e.response?.data;
+    final m = data is Map ? data['message'] : null;
+    return m is List ? m.join(', ') : '${m ?? 'Error'}';
   }
 
   /// Creates a login of the given role and reloads the pages. Returns an error text, or null on success.
@@ -272,9 +351,7 @@ class AdminNotifier extends Notifier<AdminState> {
           await dio.post('/admin/users', data: {...person, 'role': role});
       }
     } on DioException catch (e) {
-      final data = e.response?.data;
-      final m = data is Map ? data['message'] : null;
-      return m is List ? m.join(', ') : '${m ?? 'Error'}';
+      return _message(e);
     }
     await refresh();
     return null;

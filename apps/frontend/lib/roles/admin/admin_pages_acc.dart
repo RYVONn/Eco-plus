@@ -50,7 +50,7 @@ final adminAccPages = <AdminPage>[
       [c('مصنع المثال', 'Example Factory'), c('مصنع', 'Factory'), c('PET شهري', 'Monthly PET'), s('6'), s('5800'), ok('نشط', 'Active')],
       [c('ورشة تدوير', 'Recycling workshop'), c('فرد', 'Individual'), s('-'), s('2'), s('640'), ok('نشط', 'Active')],
     ]),
-  ]),
+  ], acts: [c('مصنع جديد', 'Add factory')]),
   AdminPage('ledger', c('سجل النقاط والمبالغ', 'Ledger'), c('إضافة فقط. مفيش تعديل أو مسح.', 'Append-only. No edits or deletes.'), [
     TableBlock(c('الحركات', 'Entries'), [c('الحركة', 'Entry'), c('النوع', 'Type'), c('المرجع', 'Ref'), c('القيمة', 'Amount'), c('بواسطة', 'By'), c('الوقت', 'Time')], [1.2, 1.4, 1.4, 1.4, 1.6, 1.2], [
       [s('L-9041'), c('نقاط', 'Points'), s('#1051'), s('+36'), c('موظف 1', 'Employee 1'), s('10:42')],

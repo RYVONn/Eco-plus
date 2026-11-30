@@ -27,11 +27,12 @@ class StatsBlock extends Block {
 /// A button on a table row: POST to [path], or PATCH with [body] when a body is given.
 /// With [ask], the admin first types the numbers (key, label, current value) and they become the PATCH body.
 class RowOp {
-  const RowOp(this.label, this.path, [this.body, this.ask]);
+  const RowOp(this.label, this.path, [this.body, this.ask, this.method]);
   final Cell label;
   final String path;
   final Map<String, dynamic>? body;
   final List<(String, Cell, String)>? ask;
+  final String? method;
 }
 
 class TableBlock extends Block {
