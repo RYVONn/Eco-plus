@@ -15,14 +15,18 @@ export const registerSchema = z
     phone: phone.optional(),
     email: z.string().trim().toLowerCase().email().max(254).optional(),
     password,
-    role: z.enum(['citizen', 'business']),
+    role: z.enum(['citizen', 'business', 'driver', 'employee', 'factory', 'admin']),
     businessName: z.string().trim().min(2).max(120).optional(),
     businessType: z.string().trim().min(2).max(60).optional(),
+    licenseNo: z.string().trim().min(3).max(40).optional(),
+    companyName: z.string().trim().min(2).max(120).optional(),
   })
   .superRefine((v, ctx) => {
     if (!v.phone && !v.email) {
       ctx.addIssue({ code: 'custom', path: ['phone'], message: 'Provide a phone number or an email' });
     }
+    if (v.role === 'driver' && !v.licenseNo) ctx.addIssue({ code: 'custom', path: ['licenseNo'], message: 'Required for drivers' });
+    if (v.role === 'factory' && !v.companyName) ctx.addIssue({ code: 'custom', path: ['companyName'], message: 'Required for buyers' });
     if (v.role === 'business') {
       if (!v.businessName) ctx.addIssue({ code: 'custom', path: ['businessName'], message: 'Required for businesses' });
       if (!v.businessType) ctx.addIssue({ code: 'custom', path: ['businessType'], message: 'Required for businesses' });

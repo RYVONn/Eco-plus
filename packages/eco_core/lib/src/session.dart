@@ -61,11 +61,14 @@ class SessionNotifier extends AsyncNotifier<User?> {
   }
 
   /// Creates the account and logs in with the tokens the API returns.
-  Future<void> register(Map<String, dynamic> body) async {
+  /// Returns true when the account still waits for an admin to approve it (driver, employee, buyer, admin); nobody is signed in then.
+  Future<bool> register(Map<String, dynamic> body) async {
     final res = await ref.read(dioProvider).post('/auth/register', data: body);
     final data = res.data as Map<String, dynamic>;
+    if (data['pendingApproval'] == true) return true;
     await ref.read(tokenStoreProvider).save(data['accessToken'] as String, data['refreshToken'] as String);
     state = AsyncData(User.fromJson(data['user'] as Map<String, dynamic>));
+    return false;
   }
 
   /// Opens a role without a server, so every screen can be reviewed with sample data.

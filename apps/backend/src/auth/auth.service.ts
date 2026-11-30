@@ -39,7 +39,13 @@ export class AuthService {
 
     const passwordHash = await bcrypt.hash(dto.password, BCRYPT_COST);
 
+    const pending = !['citizen', 'business'].includes(dto.role);
     const user = await this.prisma.$transaction(async (tx) => {
+      const factory = dto.role === 'factory' ? await tx.factory.create({ data: { name: dto.companyName! } }) : null;
+      const warehouse = dto.role === 'employee' ? await tx.warehouse.findFirst({ orderBy: { id: 'asc' } }) : null;
+      if (dto.role === 'employee' && !warehouse) {
+        throw new HttpException({ code: 'no_warehouse', message: 'Create a warehouse first.' }, HttpStatus.UNPROCESSABLE_ENTITY);
+      }
       const created = await tx.user.create({
         data: {
           name: dto.name,
@@ -47,6 +53,8 @@ export class AuthService {
           email: dto.email,
           passwordHash,
           role: dto.role,
+          isActive: !pending,
+          ...(factory ? { factoryId: factory.id } : {}),
         },
       });
 
@@ -59,14 +67,20 @@ export class AuthService {
           );
         }
         await tx.citizenProfile.create({ data: { userId: created.id, levelId: firstLevel.id } });
-      } else {
+      } else if (dto.role === 'business') {
         await tx.businessProfile.create({
           data: { userId: created.id, businessName: dto.businessName!, businessType: dto.businessType! },
         });
+      } else if (dto.role === 'driver') {
+        await tx.driver.create({ data: { userId: created.id, licenseNo: dto.licenseNo! } });
+      } else if (dto.role === 'employee') {
+        await tx.employee.create({ data: { userId: created.id, warehouseId: warehouse!.id, position: 'Warehouse employee' } });
       }
+      if (pending) await tx.auditLog.create({ data: { actorId: created.id, action: 'signup_pending', targetUserId: created.id, details: { role: dto.role } } });
       return created;
     });
 
+    if (pending) return { user: this.publicUser(user), pendingApproval: true };
     return { user: this.publicUser(user), ...(await this.issueTokens(user.id, user.role)) };
   }
 

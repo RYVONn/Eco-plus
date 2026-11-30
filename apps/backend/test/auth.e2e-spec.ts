@@ -53,12 +53,19 @@ describe('Authentication', () => {
       .expect(201);
   });
 
-  it('does not let anyone self-register as staff or admin', async () => {
-    const res = await http()
-      .post('/auth/register')
-      .send({ name: 'Mallory', ...uniqueContact(), password: TEST_PASSWORD, role: 'admin' })
-      .expect(422);
-    expect(res.body.code).toBe('validation_failed');
+  it('lets anyone ask for a driver, buyer or admin account but keeps it inactive until an admin approves', async () => {
+    for (const body of [{ role: 'admin' }, { role: 'driver', licenseNo: 'LIC-9' }, { role: 'factory', companyName: 'New Plant' }]) {
+      const contact = uniqueContact();
+      const res = await http().post('/auth/register').send({ name: 'Newcomer', ...contact, password: TEST_PASSWORD, ...body }).expect(201);
+      expect(res.body.pendingApproval).toBe(true);
+      expect(res.body.accessToken).toBeUndefined();
+      await http().post('/auth/login').send({ identifier: contact.email ?? contact.phone, password: TEST_PASSWORD }).expect(401);
+    }
+  });
+
+  it('asks a driver for a licence number and a buyer for a company name', async () => {
+    await http().post('/auth/register').send({ name: 'No Licence', ...uniqueContact(), password: TEST_PASSWORD, role: 'driver' }).expect(422);
+    await http().post('/auth/register').send({ name: 'No Company', ...uniqueContact(), password: TEST_PASSWORD, role: 'factory' }).expect(422);
   });
 
   it('rejects weak passwords and missing contact with field-level details', async () => {
