@@ -349,7 +349,12 @@ class _Panel extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: BigButton(_tx(t, o.label), color: EcoColors.admin, onTap: () async {
-                  final err = await ref.read(adminProvider.notifier).act(o);
+                  Map<String, dynamic>? body;
+                  if (o.ask != null) {
+                    body = await _askNumbers(context, t, o);
+                    if (body == null) return;
+                  }
+                  final err = await ref.read(adminProvider.notifier).act(o, body);
                   if (context.mounted) toast(context, err ?? t('تم', 'Done'));
                 }),
               ),
@@ -360,4 +365,33 @@ class _Panel extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Asks for the numbers of a row edit. Returns the PATCH body, or null when cancelled or a value is not a number.
+Future<Map<String, dynamic>?> _askNumbers(BuildContext context, Tx t, RowOp op) {
+  final ctrls = {for (final f in op.ask!) f.$1: TextEditingController(text: f.$3)};
+  return showDialog<Map<String, dynamic>>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(_tx(t, op.label)),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        for (final f in op.ask!) TextField(controller: ctrls[f.$1], keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: _tx(t, f.$2))),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('إلغاء', 'Cancel'))),
+        FilledButton(
+          onPressed: () {
+            final body = <String, dynamic>{};
+            for (final f in op.ask!) {
+              final v = num.tryParse(ctrls[f.$1]!.text.trim());
+              if (v == null) return;
+              body[f.$1] = f.$1 == 'minPoints' ? v.toInt() : v;
+            }
+            Navigator.pop(ctx, body);
+          },
+          child: Text(t('حفظ', 'Save')),
+        ),
+      ],
+    ),
+  );
 }
