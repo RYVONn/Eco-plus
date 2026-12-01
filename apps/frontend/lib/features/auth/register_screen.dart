@@ -34,6 +34,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _cr = TextEditingController();
   String _bizKind = 'cafe';
   String _role = 'citizen';
+  String _group = 'seller';
   bool _pending = false;
   final _license = TextEditingController();
   final _company = TextEditingController();
@@ -137,18 +138,37 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   const SizedBox(height: 20),
                   Text(s.accountType, style: t.labelLarge?.copyWith(color: c.inkSoft)),
                   const SizedBox(height: 8),
-                  DropdownButtonFormField<String>(
-                    initialValue: _role,
-                    items: [
-                      DropdownMenuItem(value: 'citizen', child: Text(s.citizen)),
-                      DropdownMenuItem(value: 'business', child: Text(s.business)),
-                      DropdownMenuItem(value: 'driver', child: Text(s.ar ? 'سواق' : 'Driver')),
-                      DropdownMenuItem(value: 'employee', child: Text(s.ar ? 'موظف مخزن' : 'Warehouse employee')),
-                      DropdownMenuItem(value: 'factory', child: Text(s.ar ? 'مشتري (مصنع)' : 'Buyer (factory)')),
-                      DropdownMenuItem(value: 'admin', child: Text(s.ar ? 'أدمن' : 'Admin')),
+                  SegmentedButton<String>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(value: 'seller', label: Text(s.ar ? 'بائع' : 'Seller'), icon: const Icon(Icons.recycling_rounded)),
+                      ButtonSegment(value: 'buyer', label: Text(s.ar ? 'مشتري' : 'Buyer'), icon: const Icon(Icons.factory_outlined)),
+                      ButtonSegment(value: 'staff', label: Text(s.ar ? 'فريق' : 'Staff'), icon: const Icon(Icons.badge_outlined)),
                     ],
-                    onChanged: (v) => setState(() => _role = v ?? _role),
+                    selected: {_group},
+                    onSelectionChanged: (v) => setState(() {
+                      _group = v.first;
+                      _role = _group == 'buyer' ? 'factory' : (_group == 'seller' ? 'citizen' : 'driver');
+                    }),
                   ),
+                  if (_group != 'buyer') ...[
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      key: ValueKey(_group),
+                      initialValue: _role,
+                      items: _group == 'seller'
+                          ? [
+                              DropdownMenuItem(value: 'citizen', child: Text(s.ar ? 'فرد' : 'Individual')),
+                              DropdownMenuItem(value: 'business', child: Text(s.ar ? 'نشاط تجاري (كافيه، مطعم، سوبرماركت...)' : 'Business (café, restaurant, supermarket...)')),
+                            ]
+                          : [
+                              DropdownMenuItem(value: 'driver', child: Text(s.ar ? 'سواق' : 'Driver')),
+                              DropdownMenuItem(value: 'employee', child: Text(s.ar ? 'موظف مخزن' : 'Warehouse employee')),
+                              DropdownMenuItem(value: 'admin', child: Text(s.ar ? 'أدمن' : 'Admin')),
+                            ],
+                      onChanged: (v) => setState(() => _role = v ?? _role),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   TextFormField(controller: _name, autofillHints: const [AutofillHints.name], textInputAction: TextInputAction.next, validator: (v) => _vName(v, s), decoration: InputDecoration(labelText: s.fullName, prefixIcon: const Icon(Icons.badge_outlined))),
                   const SizedBox(height: 12),
