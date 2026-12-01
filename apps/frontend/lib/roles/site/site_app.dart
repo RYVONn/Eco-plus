@@ -86,7 +86,7 @@ class _SiteAppState extends ConsumerState<SiteApp> {
             padding: EdgeInsets.symmetric(horizontal: pad),
             decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: _line, width: 1.5))),
             child: Row(children: [
-              InkWell(onTap: () => _go('home'), child: const Row(children: [LogoMark(size: 30), SizedBox(width: 8), Text('ecoplus', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 22))])),
+              InkWell(onTap: () => _go('home'), child: const Row(children: [LogoMark(size: 30), SizedBox(width: 8), Text('EcoPlus', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 22))])),
               const SizedBox(width: 16),
               if (wide)
                 for (final n in siteNav)
@@ -283,7 +283,7 @@ class _SiteAppState extends ConsumerState<SiteApp> {
         color: _ink,
         padding: EdgeInsets.symmetric(horizontal: pad, vertical: 36),
         child: Wrap(spacing: 24, runSpacing: 12, alignment: WrapAlignment.spaceBetween, children: [
-          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('ecoplus', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700)), Text(t('صوّر. إحنا نيجي. وانت تكسب.', 'Snap it. We collect. You earn.'), style: const TextStyle(color: Color(0xFFCFE2D8)))]),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('EcoPlus', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700)), Text(t('صوّر. إحنا نيجي. وانت تكسب.', 'Snap it. We collect. You earn.'), style: const TextStyle(color: Color(0xFFCFE2D8)))]),
           Text(t('أرقام وأسعار الموقع أمثلة للتصميم ولسه هتتحدد.', 'Numbers and prices on this site are design examples and will be set later.'), style: const TextStyle(color: Color(0xFFCFE2D8))),
         ]),
       );

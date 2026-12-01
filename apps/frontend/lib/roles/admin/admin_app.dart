@@ -136,7 +136,7 @@ class _Nav extends ConsumerWidget {
     final t = ref.watch(txProvider);
     final cur = ref.watch(adminProvider.select((s) => s.page));
     return ListView(padding: const EdgeInsets.all(12), children: [
-      Padding(padding: const EdgeInsets.fromLTRB(8, 8, 8, 12), child: Row(children: [const LogoMark(size: 28), const SizedBox(width: 8), const Flexible(child: Wordmark(size: 22))])),
+      Padding(padding: const EdgeInsets.fromLTRB(8, 8, 8, 12), child: Row(children: [const LogoMark(size: 40), const SizedBox(width: 8), const Flexible(child: Wordmark(size: 22))])),
       for (final g in adminNav) ...[
         Padding(padding: const EdgeInsets.fromLTRB(8, 14, 8, 6), child: Text(_tx(t, g.$1), style: Theme.of(context).textTheme.labelMedium?.copyWith(color: context.eco.inkSoft))),
         for (final id in g.$2)
