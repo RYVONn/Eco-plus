@@ -1,6 +1,6 @@
 # Flutter apps: status (2026-11-28)
 
-1. `apps/frontend` (mobile and web, one app, `flutter analyze` clean, 41 tests pass on Flutter 3.47.7) and `apps/dashboard` (web only, clean, 4 tests).
+1. `apps/frontend` (mobile and web, one app with every role including admin, `flutter analyze` clean, tests pass on Flutter 3.47.7). There is no separate dashboard app.
 2. Live against the API (real accounts): login, register, phone login, bag scan with camera, pickup request, shipment list and detail with handover code, notifications, driver routes, employee weighing, staff screens; the dashboard's overview, shipments, routes, orders, invoices, users and levels, fleet, setup, map and stock.
 3. Preview only (sample data, accounts with a negative id): the `*-preview` routes for citizen, business, buyer, admin, driver, and the client and factory portals.
 4. Citizen role sign-in lands on `/citizen` (`roles/citizen`), which has only partial API wiring; business sign-in lands on `/home` (`features/citizen/citizen_shell.dart`).

@@ -23,4 +23,4 @@ description: AZTEAC (AOS ch. 17) website standards: Next.js, strict TypeScript, 
 - Canonical URL on every page; permanent 301 redirects when URLs change, tested on deploy.
 
 ## EcoPlus note
-No public website yet. The admin and factory dashboard is Flutter Web in `apps/dashboard` (not started); this skill applies if a marketing site is added later.
+The public site is `apps/landing` (static). The admin lives inside the Flutter app (`apps/frontend`); this skill applies to the marketing site.
