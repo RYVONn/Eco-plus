@@ -9,6 +9,7 @@ import '../../features/notifications/notifications_screen.dart' show notificatio
 import '../../features/citizen/scan_screen.dart';
 import '../../features/impact/impact_view.dart';
 import '../common/kit.dart';
+import '../common/receipts.dart';
 import 'citizen_logic.dart';
 import 'citizen_map.dart';
 import 'citizen_rewards.dart';
@@ -877,6 +878,10 @@ class MePage extends ConsumerWidget {
         const SizedBox(height: 12),
         if (!real) ...[
           Row3(leading: const Icon(Icons.place_rounded), title: t('عناويني', 'My addresses'), onTap: () => pushPage(context, const AddrsPage())),
+          const SizedBox(height: 8),
+        ],
+        if (real) ...[
+          Row3(leading: const Icon(Icons.receipt_long_rounded), title: t('الإيصالات', 'Receipts'), onTap: () => pushPage(context, const ReceiptsPage())),
           const SizedBox(height: 8),
         ],
         Row3(leading: const Icon(Icons.notifications_rounded), title: t('التنبيهات', 'Notifications'), onTap: () => pushPage(context, const NotifsPage())),

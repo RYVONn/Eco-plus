@@ -10,6 +10,7 @@ import '../../features/impact/impact_view.dart';
 import '../citizen/citizen_app.dart' show ContactPage, IssuePage, NotifsPage;
 import '../citizen/citizen_logic.dart' show realAccountProvider;
 import '../common/kit.dart';
+import '../common/receipts.dart';
 import 'business_logic.dart';
 
 final bizTabProvider = NotifierProvider<_IntNotifier, int>(_IntNotifier.new);
@@ -1203,6 +1204,7 @@ class _MorePage extends ConsumerWidget {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         if (real) ...[
           item(Icons.bar_chart_rounded, t('أثري', 'My impact'), Scaffold(appBar: RoleBar(title: t('أثري', 'My impact')), body: ImpactView(t: t.call, onFirstScan: () => Navigator.of(context).pop()))),
+          item(Icons.receipt_long_rounded, t('الإيصالات', 'Receipts'), const ReceiptsPage()),
           item(Icons.notifications_rounded, t('الإشعارات', 'Notifications'), const NotifsPage()),
           item(Icons.support_agent_rounded, t('الدعم', 'Support'), const ContactPage()),
         ] else ...[

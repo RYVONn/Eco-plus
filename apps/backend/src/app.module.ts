@@ -15,6 +15,7 @@ import { FactoriesModule } from './factories/factories.module.js';
 import { FleetModule } from './fleet/fleet.module.js';
 import { HealthController } from './health/health.controller.js';
 import { InvoicesModule } from './invoices/invoices.module.js';
+import { ReceiptsModule } from './receipts/receipts.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { OrdersModule } from './orders/orders.module.js';
 import { AlertsModule } from './alerts/alerts.module.js';
@@ -61,6 +62,7 @@ import { WeighingModule } from './weighing/weighing.module.js';
     FactoriesModule,
     OrdersModule,
     InvoicesModule,
+    ReceiptsModule,
     RoutesModule,
     AdminModule,
   ],
