@@ -155,11 +155,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
                       key: ValueKey(_group),
+                      isExpanded: true,
                       initialValue: _role,
                       items: _group == 'seller'
                           ? [
                               DropdownMenuItem(value: 'citizen', child: Text(s.ar ? 'فرد' : 'Individual')),
-                              DropdownMenuItem(value: 'business', child: Text(s.ar ? 'نشاط تجاري (كافيه، مطعم، سوبرماركت...)' : 'Business (café, restaurant, supermarket...)')),
+                              DropdownMenuItem(value: 'business', child: Text(s.ar ? 'نشاط تجاري' : 'Business')),
                             ]
                           : [
                               DropdownMenuItem(value: 'driver', child: Text(s.ar ? 'سواق' : 'Driver')),
