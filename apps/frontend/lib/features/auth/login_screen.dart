@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -38,6 +39,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
     try {
       await ref.read(sessionProvider.notifier).login(_id.text.trim(), _pw.text);
+      TextInput.finishAutofillContext();
     } catch (e) {
       final err = ApiError.from(e);
       if (mounted) setState(() => _error = err.isNetwork ? s.noConnection : (err.status == 401 ? s.wrongCredentials : err.text(ar: s.ar)));
@@ -52,7 +54,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final c = context.eco;
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      body: SafeArea(
+      body: AutofillGroup(child: SafeArea(
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
@@ -122,7 +124,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }

@@ -138,10 +138,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     onChanged: (v) => setState(() => _role = v ?? _role),
                   ),
                   const SizedBox(height: 16),
-                  TextFormField(controller: _name, textInputAction: TextInputAction.next, validator: (v) => _vName(v, s), decoration: InputDecoration(labelText: s.fullName, prefixIcon: const Icon(Icons.badge_outlined))),
+                  TextFormField(controller: _name, autofillHints: const [AutofillHints.name], textInputAction: TextInputAction.next, validator: (v) => _vName(v, s), decoration: InputDecoration(labelText: s.fullName, prefixIcon: const Icon(Icons.badge_outlined))),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _phone,
+                    autofillHints: const [AutofillHints.telephoneNumber],
                     keyboardType: TextInputType.phone,
                     textInputAction: TextInputAction.next,
                     textDirection: TextDirection.ltr,
@@ -151,6 +152,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _email,
+                    autofillHints: const [AutofillHints.email],
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.next,
                     textDirection: TextDirection.ltr,
@@ -174,6 +176,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _pw,
+                    autofillHints: const [AutofillHints.newPassword],
                     obscureText: _hide,
                     validator: (v) => _vPassword(v, s),
                     onFieldSubmitted: (_) => _submit(),
