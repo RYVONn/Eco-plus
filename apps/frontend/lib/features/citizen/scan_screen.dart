@@ -31,6 +31,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   Uint8List? _bytes;
   String _material = 'plastic';
   double _fill = 0.7;
+  final _notes = TextEditingController();
   ({double lat, double lng})? _where;
   bool _locating = false;
   bool _busy = false;
@@ -106,6 +107,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
         'imageUrl': ?imageUrl,
         'contentType': _material,
         'fillLevel': double.parse(_fill.toStringAsFixed(2)),
+        if (_notes.text.trim().isNotEmpty) 'notes': _notes.text.trim(),
         'lat': _where!.lat,
         'lng': _where!.lng,
       });
@@ -119,6 +121,12 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  @override
+  void dispose() {
+    _notes.dispose();
+    super.dispose();
   }
 
   @override
@@ -187,6 +195,16 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                 Text('${(_fill * 100).round()}%', style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: c.primary)),
               ]),
               Slider(value: _fill, min: 0, max: 1, divisions: 20, onChanged: (v) => setState(() => _fill = v)),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _notes,
+                maxLength: 300,
+                maxLines: 2,
+                decoration: InputDecoration(
+                  labelText: s.ar ? 'ملاحظات (اختياري)' : 'Notes (optional)',
+                  hintText: s.ar ? 'مثلاً: الوزن حوالي 8 كجم، زجاجتين مش فاضيين' : 'For example: about 8 kg, two bottles are not empty',
+                ),
+              ),
               const SizedBox(height: 16),
               _label(t, c, s.location),
               EcoCard(

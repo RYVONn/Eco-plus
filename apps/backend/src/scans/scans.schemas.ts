@@ -21,6 +21,7 @@ export const createScanSchema = z
     confidence: fraction.optional(),
     // The material the user chose after the model got it wrong.
     correctedContentType: contentType.optional(),
+    notes: z.string().trim().max(300).optional(),
     lat: latSchema.optional(),
     lng: lngSchema.optional(),
   })

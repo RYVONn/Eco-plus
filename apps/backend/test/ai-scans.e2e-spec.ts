@@ -34,6 +34,13 @@ describe('AI scans, training consent and AI reports', () => {
       expect(res.body).toMatchObject({ source: 'manual', fillLevel: 0.7, aiFillLevel: null, userCorrected: false, correctedContentType: null });
     });
 
+    it('saves a free note with the scan and refuses an over-long one', async () => {
+      const c = await registerCustomer(app);
+      const res = await http().post('/scans').set(as(c.token)).send({ contentType: 'plastic', fillLevel: 0.6, notes: '  about 8 kg, two bottles are not empty ' }).expect(201);
+      expect(res.body.notes).toBe('about 8 kg, two bottles are not empty');
+      await http().post('/scans').set(as(c.token)).send({ contentType: 'plastic', notes: 'x'.repeat(301) }).expect(422);
+    });
+
     it('uses the AI fill level when the model is at least 0.8 sure', async () => {
       const c = await registerCustomer(app);
       const res = await aiScan(c, { aiFillLevel: 0.9, confidence: 0.8, contamination: 0.1, fillLevel: 0.2 }).expect(201);
