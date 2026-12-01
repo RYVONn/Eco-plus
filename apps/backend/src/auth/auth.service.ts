@@ -1,11 +1,11 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { ConflictException, HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import bcrypt from 'bcryptjs';
 import type { Env } from '../config/env.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { LoginDto, OtpVerifyDto, RegisterDto } from './auth.schemas.js';
+import type { ForgotPasswordDto, LoginDto, OtpVerifyDto, RegisterDto, ResetPasswordDto } from './auth.schemas.js';
 import { OtpService } from './otp.service.js';
 import { decryptSecret, encryptSecret, newTotpSecret, otpauthUrl, verifyTotp } from './totp.js';
 
@@ -153,6 +153,48 @@ export class AuthService {
       this.prisma.auditLog.create({ data: { actorId: userId, action: 'totp_disabled', targetUserId: userId } }),
     ]);
     return { enabled: false };
+  }
+
+  private normalizeIdentifier(identifier: string) {
+    return identifier.includes('@') ? identifier.toLowerCase() : identifier;
+  }
+
+  /**
+   * Sends a reset code to the email or phone of an account. The answer is the same whether or not the
+   * account exists, so this cannot be used to find out who is registered.
+   */
+  async forgotPassword(dto: ForgotPasswordDto) {
+    const identifier = this.normalizeIdentifier(dto.identifier);
+    const answer = { expiresInSeconds: 300, resendAfterSeconds: 30 };
+    const user = await this.prisma.user.findFirst({ where: { OR: [{ email: identifier }, { phone: identifier }] }, select: { isActive: true } });
+    if (!user?.isActive) return answer;
+    const byEmail = identifier.includes('@');
+    try {
+      return await this.otp.request(`reset:${identifier}`, {
+        to: identifier,
+        channel: byEmail ? 'email' : 'sms',
+        subject: 'EcoPlus password reset code',
+        text: (code) => `EcoPlus password reset code: ${code}. It works for 5 minutes. If you did not ask for it, ignore this message.`,
+      });
+    } catch (e) {
+      if (e instanceof HttpException && e.getStatus() === HttpStatus.TOO_MANY_REQUESTS) return answer;
+      throw e;
+    }
+  }
+
+  /** Sets a new password with the code from the message and signs the account out everywhere. */
+  async resetPassword(dto: ResetPasswordDto) {
+    const identifier = this.normalizeIdentifier(dto.identifier);
+    await this.otp.verify(`reset:${identifier}`, dto.code);
+    const user = await this.prisma.user.findFirst({ where: { OR: [{ email: identifier }, { phone: identifier }] }, select: { id: true, isActive: true } });
+    if (!user?.isActive) throw new BadRequestException('The code is wrong or expired.');
+    const passwordHash = await bcrypt.hash(dto.newPassword, BCRYPT_COST);
+    await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id: user.id }, data: { passwordHash } }),
+      this.prisma.refreshToken.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: new Date() } }),
+      this.prisma.auditLog.create({ data: { actorId: user.id, action: 'password_reset', targetUserId: user.id } }),
+    ]);
+    return { ok: true };
   }
 
   requestOtp(phone: string) {

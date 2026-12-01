@@ -5,6 +5,7 @@ Status: draft for Moaz to answer, 2026-12-01. Linear refused new issues (free is
 Order I suggest: 1 OTP, 2 Session, 3 Photo storage, 4 Tracking, 5 Invoices, 6 Forgot password, 7 Roles and sign-up, 8 Field role, 9 Scan notes, 10 Guides, 11 Business UI, 12 Monthly supply.
 
 ## 1. OTP: make the SMS arrive
+- Update 2026-12-02: the backend now sends codes (sign-in and password reset) to one n8n webhook, `docs/n8n/ecoplus-codes-workflow.json` plus `docs/n8n/README.md` is the workflow to import. Codes reach people only after the workflow is active and `SMS_WEBHOOK_URL` and `SMS_WEBHOOK_TOKEN` are set on `ecoplus-api`.
 - Understood: you asked for an OTP and nothing came.
 - Found: the OTP code exists (request, verify, hash, expiry) but delivery needs `SMS_WEBHOOK_URL` and `SMS_WEBHOOK_TOKEN`. Production has neither, so the code is made and never sent. Not finished.
 - Plan: connect SMS (your n8n workflow or a provider that works in Egypt), set the variables, redeploy, test with a real phone. Until then the login screen says the SMS service is not connected.
@@ -32,6 +33,7 @@ Order I suggest: 1 OTP, 2 Session, 3 Photo storage, 4 Tracking, 5 Invoices, 6 Fo
 - Need from you: who pays whom in the MVP (rewards are out, citizens get points only)? Payment methods (cash, transfer, InstaPay, wallet)? Does the QR open a public verify page? Company or tax details to print?
 
 ## 6. Forgot password by email
+- Update 2026-12-02: built as `POST /auth/password/forgot` and `POST /auth/password/reset` (email or phone, 6-digit code, 5 minutes, works once, signs out every device), screen `/forgot` in the app, same n8n webhook as the OTP. Delivery waits for the n8n setup.
 - Understood: tap Forgot password, enter the email, get an email, set a new password. You will send your workflow.
 - Found: no endpoint exists yet.
 - Plan: `POST /auth/forgot-password` (always answers OK), one-time hashed token for 30 minutes, call the email workflow, `POST /auth/reset-password`, sign out old sessions, rate limits.
