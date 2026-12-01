@@ -267,7 +267,8 @@ describe('Core flow: scan -> request -> shipment -> collect -> weigh -> points -
 
       await http().post(`/shipments/${id}/collect`).set(as(citizen.token)).expect(403);
       await http().post(`/shipments/${id}/weigh`).set(as(citizen.token)).send({}).expect(403);
-      await http().post(`/shipments/${id}/weigh`).set(as(driver)).send({}).expect(403);
+      // A driver may weigh at the customer, so the role passes and only the empty body is refused.
+      await http().post(`/shipments/${id}/weigh`).set(as(driver)).send({}).expect(422);
       await http().get('/warehouse/stock').set(as(citizen.token)).expect(403);
       await http().get('/warehouse/batches').set(as(driver)).expect(403);
       await http().get(`/shipments/by-qr/${pickup.body.shipment.qrCode}`).set(as(citizen.token)).expect(403);
