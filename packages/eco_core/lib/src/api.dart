@@ -83,6 +83,16 @@ class _ExpiredNotifier extends Notifier<int> {
   void fire() => state++;
 }
 
+Future<String?>? refreshing;
+
+Future<String?> _refreshTokens(Dio plain, TokenStore tokens) async {
+  final refresh = await tokens.refresh;
+  if (refresh == null) return null;
+  final res = await plain.post('/auth/refresh', data: {'refreshToken': refresh});
+  await tokens.save(res.data['accessToken'] as String, res.data['refreshToken'] as String);
+  return res.data['accessToken'] as String;
+}
+
 final dioProvider = Provider<Dio>((ref) {
   final tokens = ref.watch(tokenStoreProvider);
   final dio = Dio(BaseOptions(baseUrl: apiBaseUrl, connectTimeout: const Duration(seconds: 10), receiveTimeout: const Duration(seconds: 20)));
@@ -98,15 +108,23 @@ final dioProvider = Provider<Dio>((ref) {
       final retried = e.requestOptions.extra['retried'] == true;
       final isAuthCall = e.requestOptions.path.startsWith('/auth/');
       if (e.response?.statusCode == 401 && !retried && !isAuthCall) {
-        final refresh = await tokens.refresh;
-        if (refresh != null) {
-          try {
-            final res = await plain.post('/auth/refresh', data: {'refreshToken': refresh});
-            await tokens.save(res.data['accessToken'] as String, res.data['refreshToken'] as String);
+        try {
+          // Several screens poll at once; they share one refresh, because the server revokes every session when a used refresh token comes back.
+          final sent = (e.requestOptions.headers['Authorization'] as String?)?.replaceFirst('Bearer ', '');
+          final current = await tokens.access;
+          String? access = current != null && current != sent ? current : null;
+          if (access == null) {
+            final inFlight = refreshing ??= _refreshTokens(plain, tokens).whenComplete(() => refreshing = null);
+            access = await inFlight;
+          }
+          if (access != null) {
             final opts = e.requestOptions..extra['retried'] = true;
-            opts.headers['Authorization'] = 'Bearer ${res.data['accessToken']}';
+            opts.headers['Authorization'] = 'Bearer $access';
             return handler.resolve(await dio.fetch(opts));
-          } catch (_) {
+          }
+        } on DioException catch (err) {
+          // Only a refused refresh token ends the session; a network drop must not sign the person out.
+          if (err.requestOptions.path.startsWith('/auth/') && err.response?.statusCode == 401) {
             await tokens.clear();
             ref.read(sessionExpiredProvider.notifier).fire();
           }
