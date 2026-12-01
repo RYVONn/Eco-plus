@@ -1,6 +1,6 @@
 # Full test pass (28 Nov 2026)
 
-State of `main` at `07f33f0`: backend `test`, `flutter (apps/frontend)` and `flutter (apps/dashboard)` are green in CI. CI has no real database for the Flutter apps, no Docker, no Firebase and no phone. Everything below is what CI cannot cover. Tick each box and note the date.
+State of `main` at `07f33f0`: backend `test` and `flutter (apps/frontend)` are green in CI. CI has no real database for the Flutter apps, no Docker, no Firebase and no phone. Everything below is what CI cannot cover. Tick each box and note the date.
 
 ## 1. Backend on your machine
 - [ ] `cd apps/backend && npx prisma migrate deploy` applies all migrations on a clean database.
