@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EcoPlus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one long scroll, dark green hero and band sections alternating with paper sections; each service gets its own full section with real screens in device frames. */
+:root{
+  --ink:#10241A;
+  --deep:#0E2A1E;
+  --lime:#CDF25A;
+  --mint:#69B58A;
+  --leaf:#0B7F5E;
+  --paper:#F4F6F1;
+  --card:#FFFFFF;
+  --muted:#4A5F53;
+  --line:#D9E0D6;
+  --amber:#F2B84B;
+  --display:"Bricolage Grotesque","Trebuchet MS",Arial,sans-serif;
+  --body:"Figtree","Segoe UI",Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:18px;line-height:1.55}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--display);line-height:1.08;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(40px,6.2vw,76px);font-weight:800}
+h2{font-size:clamp(30px,4vw,48px);font-weight:800}
+h3{font-size:22px;font-weight:600}
+p{margin:0}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--lime);outline-offset:3px;border-radius:6px}
+.wrap{width:min(1180px,100% - 40px);margin-inline:auto}
+.eyebrow{font-weight:600;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--leaf)}
+.dark .eyebrow{color:var(--lime)}
+.lead{font-size:clamp(18px,2vw,22px);color:var(--muted);max-width:56ch}
+.dark .lead{color:#C4D6CB}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:14px 24px;border-radius:999px;font-weight:600;text-decoration:none;border:2px solid transparent;font-size:17px}
+.btn.primary{background:var(--lime);color:var(--ink)}
+.btn.primary:hover{background:#DAFA7A}
+.btn.ghost{border-color:currentColor}
+.btn.ghost:hover{background:rgba(255,255,255,.08)}
+.light .btn.ghost:hover{background:rgba(16,36,26,.06)}
+.btn.solid{background:var(--deep);color:#fff}
+.chip{display:inline-block;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:600;background:#E4F1E8;color:var(--leaf)}
+.chip.plan{background:#FBEFD2;color:#8A5A00}
+
+/* nav */
+header{position:sticky;top:0;z-index:20;background:rgba(14,42,30,.96);backdrop-filter:blur(8px)}
+.nav{display:flex;align-items:center;gap:24px;height:68px;color:#fff}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:800;font-size:24px;text-decoration:none}
+.nav ul{display:flex;gap:4px;list-style:none;margin:0 0 0 auto;padding:0}
+.nav li a{display:block;white-space:nowrap;padding:8px 9px;border-radius:8px;text-decoration:none;font-size:16px;font-weight:500;color:#D5E4DA}
+.nav li a:hover{background:rgba(255,255,255,.1);color:#fff}
+.nav .btn{padding:9px 18px;font-size:15px;white-space:nowrap}
+@media(max-width:1060px){.nav ul{display:none}.nav .btn{margin-left:auto}}
+
+/* hero */
+.dark{background:var(--deep);color:#fff}
+.hero{padding:72px 0 0;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center}
+.hero h1 em{font-style:normal;color:var(--lime)}
+.hero .lead{margin:24px 0 32px;font-size:clamp(20px,2.2vw,26px)}
+.slogan{font-size:clamp(54px,8.4vw,104px);line-height:.98}
+.slogan .w{display:inline-block}
+.slogan .w3{color:var(--lime)}
+.cta{display:flex;flex-wrap:wrap;gap:14px}
+.hero-meta{display:flex;gap:12px 36px;margin:34px 0 56px;flex-wrap:wrap;color:#B6CCBE;font-size:15px}
+.hero-meta b{display:block;color:#fff;font-family:var(--display);font-size:26px}
+.stage{position:relative;height:640px}
+.stage .ph{position:absolute}
+.stage .p1{left:0;top:50px;transform:rotate(-5deg);width:250px}
+.stage .p2{left:calc(50% - 140px);top:0;z-index:2;width:280px}
+.stage .p3{right:0;top:80px;transform:rotate(5deg);width:250px}
+.ph{border-radius:34px;padding:9px;background:#05130C;box-shadow:0 30px 60px rgba(0,0,0,.35)}
+.ph img{border-radius:26px;width:100%;height:auto}
+@media(max-width:900px){.hero .wrap{grid-template-columns:1fr}.stage{height:480px}.stage .p1{width:170px}.stage .p2{width:200px;left:calc(50% - 100px)}.stage .p3{width:170px}}
+@media(max-width:520px){.stage .p1{width:130px}.stage .p2{width:160px;left:calc(50% - 80px)}.stage .p3{width:130px}.stage{height:400px}}
+.ticker{background:var(--lime);color:var(--ink);overflow:hidden;white-space:nowrap;border-block:2px solid var(--ink)}
+.ticker div{display:inline-block;padding:14px 0;font-family:var(--display);font-weight:800;font-size:26px;animation:tick 28s linear infinite}
+.ticker span{margin:0 26px}
+.ticker i{font-style:normal;opacity:.45}
+@keyframes tick{to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.ticker div{animation:none}}
+
+section{padding:96px 0}
+.head{display:grid;gap:14px;margin-bottom:48px}
+.head.center{text-align:center;justify-items:center}
+
+/* how it works */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;counter-reset:s}
+.step{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px;display:grid;gap:12px;align-content:start}
+.step::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--deep);color:var(--lime);font-family:var(--display);font-weight:800;font-size:20px}
+.step p{color:var(--muted);font-size:16px}
+
+/* pinned steps */
+.dots{display:none}
+.js-pin .pin{height:420vh;position:relative}
+.js-pin .pin-in{position:sticky;top:84px;height:calc(100vh - 108px);display:grid;align-content:center;justify-items:center;gap:22px}
+.js-pin .steps{display:grid;grid-template-columns:minmax(0,640px);width:100%;justify-content:center}
+.js-pin .step{grid-area:1/1;padding:38px;opacity:0;transform:translateY(32px) scale(.97);pointer-events:none;animation:none;transition:opacity .45s,transform .45s}
+.js-pin .step.on{opacity:1;transform:none;pointer-events:auto}
+.js-pin .step:hover{transform:none;box-shadow:none}
+.js-pin .step h3{font-size:clamp(26px,3.4vw,38px)}
+.js-pin .step p{font-size:18px}
+.js-pin .dots{display:flex;gap:10px;align-items:center;font-family:var(--display);font-weight:700;color:var(--muted)}
+.js-pin .dots i{width:34px;height:6px;border-radius:6px;background:var(--line);transition:background .3s,width .3s}
+.js-pin .dots i.on{background:var(--deep);width:54px}
+@media(prefers-reduced-motion:reduce){.js-pin .pin{height:auto}.js-pin .pin-in{position:static;height:auto}.js-pin .steps{grid-template-columns:1fr 1fr;max-width:none}.js-pin .step{opacity:1;transform:none;pointer-events:auto;grid-area:auto}.js-pin .dots{display:none}}
+.formula{margin-top:28px;background:var(--deep);color:#fff;border-radius:22px;padding:26px 32px;display:flex;flex-wrap:wrap;gap:18px 28px;align-items:center}
+.formula b{font-family:var(--display);font-size:clamp(20px,2.6vw,30px);font-weight:600}
+.formula b span{color:var(--lime)}
+.formula p{color:#B6CCBE;font-size:16px}
+@media(max-width:980px){.steps{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.steps{grid-template-columns:1fr}}
+
+/* service sections */
+.svc{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+.svc.flip .copy{order:2}
+.copy{display:grid;gap:18px;align-content:center}
+.copy ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:10px}
+.copy li{display:flex;gap:12px;font-size:17px}
+.copy li::before{content:"";flex:none;width:22px;height:22px;margin-top:3px;border-radius:7px;background:var(--lime) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%2310241A' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+.light .copy li::before{background-color:var(--deep);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23CDF25A' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.apps{display:flex;gap:8px;flex-wrap:wrap}
+.pair{display:flex;gap:20px;justify-content:center;align-items:flex-start}
+.pair .ph{width:min(250px,44%)}
+.pair .ph:nth-child(2){margin-top:48px}
+.dark .ph{background:#000;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.light .ph{box-shadow:0 24px 50px rgba(16,36,26,.22)}
+.win{border-radius:16px;overflow:hidden;background:#fff;border:1px solid var(--line);box-shadow:0 24px 60px rgba(16,36,26,.2)}
+.dark .win{border-color:#24473A;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.win .bar{display:flex;gap:7px;padding:11px 14px;background:#E9EEE7}
+.win .bar i{width:11px;height:11px;border-radius:50%;background:#BCC8BE}
+.win img{width:100%;height:auto}
+.stack{display:grid;gap:22px}
+.stack .ph{width:240px;justify-self:end;margin-top:-90px;margin-right:24px;position:relative}
+@media(max-width:900px){.svc{grid-template-columns:1fr;gap:36px}.svc.flip .copy{order:0}.stack .ph{width:190px}}
+.alt{background:#E9EFE6}
+
+/* prices and levels */
+.cols{display:grid;grid-template-columns:1.1fr .9fr;gap:28px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:30px}
+.panel h3{margin-bottom:6px}
+.panel>p{color:var(--muted);font-size:16px;margin-bottom:18px}
+table{width:100%;border-collapse:collapse;font-size:17px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:13px 8px;border-bottom:1px solid var(--line)}
+th{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+td:last-child,th:last-child{text-align:right}
+.dot{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:10px}
+.levels{display:grid;gap:12px}
+.lvl{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-radius:16px;background:var(--paper);border:1px solid var(--line)}
+.lvl b{font-family:var(--display);font-size:22px}
+.lvl small{display:block;color:var(--muted);font-size:14px}
+.lvl em{font-style:normal;font-family:var(--display);font-weight:800;font-size:26px;color:var(--leaf)}
+.fine{font-size:14px;color:var(--muted);margin-top:16px}
+@media(max-width:900px){.cols{grid-template-columns:1fr}}
+
+/* trust */
+.trust{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.tcard{border:1px solid #2A5240;background:#12372A;border-radius:22px;padding:28px;display:grid;gap:10px;align-content:start}
+.tcard p{color:#C4D6CB;font-size:16px}
+.tcard h3{color:var(--lime)}
+@media(max-width:900px){.trust{grid-template-columns:1fr}}
+
+/* why */
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.fact{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px}
+.fact b{display:block;font-family:var(--display);font-size:clamp(38px,5vw,60px);font-weight:800;color:var(--leaf);line-height:1}
+.fact p{margin-top:10px;color:var(--muted);font-size:16px}
+.pains{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:20px}
+.pain{padding:18px 20px;border-radius:16px;background:var(--card);border-left:5px solid var(--amber);font-size:16px}
+.pain b{display:block;font-size:17px}
+.pain span{color:var(--muted)}
+@media(max-width:900px){.facts,.pains{grid-template-columns:1fr}}
+
+/* status */
+.status{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.srow{display:flex;gap:14px;justify-content:space-between;align-items:center;padding:18px 22px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.srow b{display:block;font-size:18px}
+.srow span{color:var(--muted);font-size:15px}
+@media(max-width:760px){.status{grid-template-columns:1fr}}
+
+/* faq */
+.faq{display:grid;gap:12px;max-width:820px;margin-inline:auto}
+details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:0 22px}
+summary{cursor:pointer;padding:20px 0;font-weight:600;font-size:18px;list-style:none;display:flex;justify-content:space-between;gap:16px}
+summary::after{content:"+";font-size:26px;line-height:1;color:var(--leaf)}
+details[open] summary::after{content:"\2212"}
+details p{padding:0 0 20px;color:var(--muted);font-size:17px}
+
+/* cta */
+.final{text-align:center}
+.final .wrap{display:grid;gap:22px;justify-items:center}
+.who{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:8px}
+.who a{padding:16px 24px;border-radius:16px;background:#12372A;border:1px solid #2A5240;text-decoration:none;font-weight:600}
+.who a:hover{border-color:var(--lime)}
+footer{background:#08180F;color:#9DB5A6;padding:36px 0;font-size:15px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-between;align-items:center}
+footer .brand{color:#fff;font-size:20px}
+
+/* motion */
+.stage .ph{animation:float 7s ease-in-out infinite}
+.stage .p2{animation-delay:-2s}.stage .p3{animation-delay:-4s}
+@keyframes float{50%{translate:0 -14px}}
+.slogan .w{animation:pop .7s cubic-bezier(.2,.8,.2,1) both}
+.slogan .w2{animation-delay:.15s}.slogan .w3{animation-delay:.3s}
+@keyframes pop{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+.eyebrow,.hero .lead,.cta,.hero-meta{animation:pop .7s .45s cubic-bezier(.2,.8,.2,1) both}
+.step,.tcard,.fact,.pain,.srow,.panel,.lvl,details{transition:transform .25s,box-shadow .25s,border-color .25s}
+.step:hover,.fact:hover,.pain:hover,.srow:hover{transform:translateY(-6px);box-shadow:0 18px 36px rgba(16,36,26,.12)}
+.tcard:hover{transform:translateY(-6px);border-color:var(--lime)}
+.lvl:hover{transform:translateX(6px);border-color:var(--mint)}
+.ph,.win{transition:transform .35s}
+.svc .ph:hover,.svc .win:hover{transform:translateY(-8px) scale(1.02)}
+.btn{transition:transform .2s,background .2s}.btn:hover{transform:translateY(-2px)}
+.nav li a.on{background:rgba(205,242,90,.16);color:var(--lime)}
+.progress{position:fixed;left:0;top:0;height:3px;width:0;background:var(--lime);z-index:30}
+@supports (animation-timeline:view()){
+  .rv{animation:rv linear both;animation-timeline:view();animation-range:entry 0% entry 45%}
+  @keyframes rv{from{opacity:.2;transform:translateY(36px)}to{opacity:1;transform:none}}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+
+.viewer{display:grid;gap:18px;justify-items:center}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tabs button{font:inherit;font-weight:600;font-size:16px;padding:10px 20px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;transition:all .2s}
+.tabs button:hover{border-color:var(--mint)}
+.tabs button[aria-selected="true"]{background:var(--deep);border-color:var(--deep);color:var(--lime)}
+.vstage{display:flex;align-items:center;gap:clamp(10px,4vw,48px)}
+.vphone{width:min(300px,62vw);border-radius:40px;padding:11px;background:#05130C;box-shadow:0 30px 60px rgba(16,36,26,.3);cursor:pointer;position:relative}
+.vphone img{border-radius:30px;width:100%;height:auto;aspect-ratio:340/736;transition:opacity .18s,transform .18s}
+.vphone img.out{opacity:0;transform:scale(.97)}
+.nb{width:56px;height:56px;border-radius:50%;border:2px solid var(--deep);background:var(--card);color:var(--ink);font-size:24px;cursor:pointer;transition:all .2s;flex:none}
+.nb:hover{background:var(--deep);color:var(--lime);transform:scale(1.08)}
+.cap{display:flex;gap:14px;align-items:baseline;font-size:20px}
+.cap span{color:var(--muted);font-size:16px;font-variant-numeric:tabular-nums}
+.dots{display:flex;gap:8px}
+.dots i{width:9px;height:9px;border-radius:50%;background:#B9C7BC;transition:all .25s}
+.dots i.on{background:var(--leaf);width:26px;border-radius:9px}
+/* calculator */
+.calc{margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:28px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:30px}
+.calc h3{margin-bottom:6px}
+.calc p.sm{color:var(--muted);font-size:16px}
+.ctl{display:grid;gap:18px;margin-top:20px}
+.ctl label{display:grid;gap:8px;font-weight:600;font-size:15px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{font:inherit;font-weight:600;font-size:15px;padding:9px 16px;border-radius:999px;border:2px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--deep);border-color:var(--deep);color:var(--lime)}
+input[type=range]{width:100%;accent-color:var(--leaf)}
+.out{background:var(--deep);color:#fff;border-radius:20px;padding:28px;display:grid;gap:10px;align-content:center;text-align:center}
+.out .big{font-family:var(--display);font-weight:800;font-size:clamp(56px,8vw,92px);color:var(--lime);line-height:1;font-variant-numeric:tabular-nums}
+.out small{color:#B6CCBE;font-size:15px}
+.bar2{height:12px;border-radius:99px;background:#24473A;overflow:hidden}.bar2 i{display:block;height:100%;width:0;background:var(--lime);transition:width .5s}
+@media(max-width:900px){.calc{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="progress" id="prog"></div>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top" aria-label="EcoPlus home">
+      <svg width="34" height="34" viewBox="0 0 100 100" aria-hidden="true"><rect x="20" y="17" width="60" height="18" rx="9" fill="#CDF25A"/><rect x="20" y="41" width="43" height="18" rx="9" fill="#CDF25A"/><rect x="20" y="65" width="60" height="18" rx="9" fill="#69B58A"/></svg>
+      ecoplus
+    </a>
+    <ul>
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#inside">Try the app</a></li>
+      <li><a href="#homes">Homes</a></li>
+      <li><a href="#business">Businesses</a></li>
+      <li><a href="#market">Buyers</a></li>
+      <li><a href="#field">Field</a></li>
+      <li><a href="#ops">Ops</a></li>
+      <li><a href="#prices">Prices</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul>
+    <a class="btn primary" href="#join">Get early access</a>
+  </div>
+</header>
+
+<main id="top">
+<!-- HERO -->
+<div class="dark hero">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow" style="margin-bottom:18px">Recycling marketplace for Egypt</p>
+      <h1 class="slogan"><span class="w w1">Collect.</span> <span class="w w2">Weight.</span> <span class="w w3">Earn.</span></h1>
+      <p class="lead">Recycle at home or at work. We pick it up, weigh it, and you earn on every kilo.</p>
+      <div class="cta">
+        <a class="btn primary" href="#join">Get early access</a>
+        <a class="btn ghost" href="#how">See how it works</a>
+      </div>
+      <div class="hero-meta">
+        <div><b>8</b>apps and portals</div>
+        <div><b>4</b>materials</div>
+        <div><b>1</b>truth: the weighed kilo</div>
+      </div>
+    </div>
+    <div class="stage" aria-label="EcoPlus app screens">
+      <div class="ph p1"><img src="img/m-points.jpg" alt="Points and level screen in the citizen app" width="360" height="779"></div>
+      <div class="ph p2"><img src="img/m-home.jpg" alt="Citizen app home screen" width="360" height="779"></div>
+      <div class="ph p3"><img src="img/m-result.jpg" alt="Result of a bag scan" width="360" height="779"></div>
+    </div>
+  </div>
+  <div class="ticker" aria-hidden="true"><div><span>Plastic</span><i>/</i><span>Paper</span><i>/</i><span>Cardboard</span><i>/</i><span>Metal</span><i>/</i><span>Plastic</span><i>/</i><span>Paper</span><i>/</i><span>Cardboard</span><i>/</i><span>Metal</span><i>/</i><span>Plastic</span><i>/</i><span>Paper</span><i>/</i><span>Cardboard</span><i>/</i><span>Metal</span><i>/</i><span>Plastic</span><i>/</i><span>Paper</span><i>/</i><span>Cardboard</span><i>/</i><span>Metal</span><i>/</i></div></div>
+</div>
+
+<!-- HOW -->
+<section id="how" class="light">
+  <div class="wrap">
+    <div class="head rv">
+      <p class="eyebrow">How it works</p>
+      <h2>Four steps from a bag at home to points in your account</h2>
+      <p class="lead">Nothing is paid on an estimate. The photo helps us plan the pickup; the scale decides the reward.</p>
+    </div>
+    <div class="pin" id="pin"><div class="pin-in">
+    <div class="steps">
+      <div class="step rv"><h3>Snap</h3><p>Photograph the bag in the app. The on-device model suggests the material and fill level. If it is unsure, you pick the type yourself.</p></div>
+      <div class="step rv"><h3>Collect</h3><p>Choose a time window. A driver follows an ordered route and collects. The handover code stays in your app and is never shown to the driver.</p></div>
+      <div class="step rv"><h3>Weigh</h3><p>At the warehouse an employee scans the shipment QR and weighs it. Contaminated material is rejected with a reason.</p></div>
+      <div class="step rv"><h3>Earn</h3><p>Points are added once, from the weighed value, and written to an append-only ledger. Your level grows as you contribute.</p></div>
+    </div>
+      <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><span id="pn">1 / 4</span></div>
+    </div></div>
+    <div class="formula">
+      <b><span>Points</span> = weight × material factor × level multiplier</b>
+      <p>Example: 4.2 kg of PET × 10 × 1.0 = +42 points.</p>
+    </div>
+    <div class="calc rv" id="calc">
+      <div>
+        <h3>Try the formula</h3>
+        <p class="sm">Pick a material, set the weight and your level. Factors here are illustrative.</p>
+        <div class="ctl">
+          <label>Material<div class="seg" id="mat" role="group" aria-label="Material">
+            <button type="button" aria-pressed="true" data-f="10">Plastic</button>
+            <button type="button" aria-pressed="false" data-f="5">Paper</button>
+            <button type="button" aria-pressed="false" data-f="4">Cardboard</button>
+            <button type="button" aria-pressed="false" data-f="20">Metal</button></div></label>
+          <label><span>Weight: <b id="kgv">4.2 kg</b></span><input id="kg" type="range" min="0.5" max="25" step="0.1" value="4.2"></label>
+          <label>Level<div class="seg" id="lvl" role="group" aria-label="Level">
+            <button type="button" aria-pressed="true" data-m="1">Bronze</button>
+            <button type="button" aria-pressed="false" data-m="1.1">Silver</button>
+            <button type="button" aria-pressed="false" data-m="1.25">Gold</button>
+            <button type="button" aria-pressed="false" data-m="1.5">Platinum</button></div></label>
+        </div>
+      </div>
+      <div class="out">
+        <small>You earn</small>
+        <div class="big" id="pts">+42</div>
+        <small id="eq">4.2 kg × 10 × 1.0</small>
+        <div class="bar2" aria-hidden="true"><i id="pb"></i></div>
+        <small id="nl">to the next level</small>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- INSIDE -->
+<section id="inside" class="alt">
+  <div class="wrap">
+    <div class="head center rv">
+      <p class="eyebrow">Inside the app</p>
+      <h2>Flip through the real screens</h2>
+      <p class="lead">Pick a role, then tap the phone or use the arrows. Every screen is from the actual design.</p>
+    </div>
+    <div class="viewer rv">
+      <div class="tabs" role="tablist" aria-label="Role"><button type="button" role="tab" aria-selected="true" data-r="citizen">Citizen</button><button type="button" role="tab" aria-selected="false" data-r="business">Business</button><button type="button" role="tab" aria-selected="false" data-r="driver">Driver</button><button type="button" role="tab" aria-selected="false" data-r="employee">Employee</button><button type="button" role="tab" aria-selected="false" data-r="buyer">Buyer</button></div>
+      <div class="vstage">
+        <button class="nb prev" type="button" aria-label="Previous screen">&#8592;</button>
+        <div class="vphone" id="vphone" tabindex="0" aria-label="App screen, tap for the next one"><img id="vimg" src="img/s/citizen-0.jpg" alt="Citizen app: Home" width="340" height="736"></div>
+        <button class="nb next" type="button" aria-label="Next screen">&#8594;</button>
+      </div>
+      <p class="cap"><b id="vcap">Home</b><span id="vcount">1 / 8</span></p>
+      <div class="dots" id="vdots" aria-hidden="true"></div>
+    </div>
+  </div>
+</section>
+
+<!-- HOMES -->
+<section id="homes" class="dark">
+  <div class="wrap svc">
+    <div class="copy rv">
+      <div class="apps"><span class="chip">Citizen app</span><span class="chip">Mobile</span></div>
+      <h2>For homes: turn the bag under the sink into points</h2>
+      <p class="lead">Sign up with your phone number, photograph what you have and book a pickup. Follow each shipment, watch your level rise and see what your recycling adds up to.</p>
+      <ul>
+        <li>Scan a bag and review the result, or pick the material by hand</li>
+        <li>Choose an address and a pickup window, then track the shipment with its QR</li>
+        <li>Points history, level and progress to the next level</li>
+        <li>Impact report in kilograms of material and CO2</li>
+        <li>Notifications, Arabic and English, account deletion in the app</li>
+      </ul>
+    </div>
+    <div class="pair">
+      <div class="ph"><img src="img/m-scan.jpg" alt="Scanning a bag" width="360" height="779" loading="lazy"></div>
+      <div class="ph"><img src="img/m-impact.jpg" alt="Impact report screen" width="360" height="779" loading="lazy"></div>
+    </div>
+  </div>
+</section>
+
+<!-- BUSINESS -->
+<section id="business" class="light">
+  <div class="wrap svc flip">
+    <div class="copy rv">
+      <div class="apps"><span class="chip">Business app</span><span class="chip">Client portal</span><span class="chip">Mobile and web</span></div>
+      <h2>For cafés, restaurants and shops: sell your volume, not your time</h2>
+      <p class="lead">Sign a selling agreement once, list your branches and request a pickup in a minute. Get paid by weighed kilo, with a receipt and a monthly statement.</p>
+      <ul>
+        <li>Sell flow with material, branch and time window, one-time or repeating</li>
+        <li>Today's prices per kilo and an estimated payout before you confirm</li>
+        <li>Wallet, payouts, invoices and an impact certificate</li>
+        <li>Branches and team members with their own access</li>
+        <li>Web client portal for owners: pickups, branches, impact and money</li>
+      </ul>
+    </div>
+    <div class="stack">
+      <div class="win"><div class="bar"><i></i><i></i><i></i></div><img src="img/c-overview.jpg" alt="Client portal overview on the web" width="1100" height="773" loading="lazy"></div>
+      <div class="ph"><img src="img/b-home.jpg" alt="Business app home" width="360" height="779" loading="lazy"></div>
+    </div>
+  </div>
+</section>
+
+<!-- BUYERS -->
+<section id="market" class="alt">
+  <div class="wrap svc">
+    <div class="copy rv">
+      <div class="apps"><span class="chip">Buyer app</span><span class="chip">Factory portal</span><span class="chip">Mobile and web</span></div>
+      <h2>For recyclers and factories: buy sorted material by the lot</h2>
+      <p class="lead">Browse lots that the warehouse has already weighed and graded. Request what you need, pay, and download the invoice. Factories also get a catalog, orders and a quality view on the web.</p>
+      <ul>
+        <li>Marketplace of weighed lots with grade, weight and price</li>
+        <li>Requests, orders, payment, invoices and contracts in one place</li>
+        <li>Saved searches and alerts when a matching lot appears</li>
+        <li>Factory web portal: catalog, place order, track status, invoices</li>
+        <li>Stock comes straight from warehouse batches, so the weight on your invoice is the weight we measured</li>
+      </ul>
+    </div>
+    <div class="stack">
+      <div class="win"><div class="bar"><i></i><i></i><i></i></div><img src="img/f-overview.jpg" alt="Factory portal overview" width="1100" height="773" loading="lazy"></div>
+      <div class="ph"><img src="img/y-market.jpg" alt="Buyer marketplace" width="360" height="779" loading="lazy"></div>
+    </div>
+  </div>
+</section>
+
+<!-- FIELD -->
+<section id="field" class="light">
+  <div class="wrap svc flip">
+    <div class="copy rv">
+      <div class="apps"><span class="chip">Driver app</span><span class="chip">Employee app</span><span class="chip">Mobile</span></div>
+      <h2>For drivers and warehouse staff: a clear task, one tap at a time</h2>
+      <p class="lead">Drivers get an ordered list of stops and open each one in Maps. Warehouse employees scan, weigh and decide. Both apps are built for a quick shift, not a long tutorial.</p>
+      <ul>
+        <li>Driver: shift and vehicle, ordered stops, route in Maps, confirm collection, earnings and history</li>
+        <li>Driver never sees the handover code: the customer reads it out</li>
+        <li>Employee: queue, scan the shipment QR, weigh, accept or reject with a reason</li>
+        <li>Print labels, create batches and watch stock per material</li>
+        <li>Weighing is one all-or-nothing, idempotent transaction: no double points, no half records</li>
+      </ul>
+    </div>
+    <div class="pair">
+      <div class="ph"><img src="img/d-route.jpg" alt="Driver route screen" width="360" height="779" loading="lazy"></div>
+      <div class="ph"><img src="img/e-weigh.jpg" alt="Employee weighing screen" width="360" height="779" loading="lazy"></div>
+    </div>
+  </div>
+</section>
+
+<!-- OPS -->
+<section id="ops" class="dark">
+  <div class="wrap svc">
+    <div class="copy rv">
+      <div class="apps"><span class="chip">Admin dashboard</span><span class="chip">Web</span></div>
+      <h2>For operations: one live view of the whole chain</h2>
+      <p class="lead">The admin dashboard shows pickups, drivers, warehouse capacity and money on one screen, and lets the team change the rules without a new release.</p>
+      <ul>
+        <li>Live map and today's pickups, requests and routes</li>
+        <li>Assign drivers, monitor warehouse capacity and lots</li>
+        <li>Compare the AI estimate with the actual weighed value</li>
+        <li>Set levels, point factors and material prices</li>
+        <li>Users and roles, points ledger, reports and an audit log</li>
+      </ul>
+    </div>
+    <div class="stack">
+      <div class="win"><div class="bar"><i></i><i></i><i></i></div><img src="img/a-overview.jpg" alt="Admin dashboard overview" width="1100" height="773" loading="lazy"></div>
+      <div class="win" style="width:78%;justify-self:end;margin-top:-70px;margin-right:18px"><div class="bar"><i></i><i></i><i></i></div><img src="img/a-live.jpg" alt="Admin live map" width="1100" height="773" loading="lazy"></div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICES -->
+<section id="prices" class="light">
+  <div class="wrap">
+    <div class="head rv">
+      <p class="eyebrow">Prices and levels</p>
+      <h2>Clear prices per kilo, and a level that rewards regular recyclers</h2>
+    </div>
+    <div class="cols">
+      <div class="panel rv">
+        <h3>Example price list</h3>
+        <p>Businesses see today's prices before they confirm. Admins edit prices without a code change.</p>
+        <table>
+          <thead><tr><th>Material</th><th>Typical items</th><th>EGP per kg</th></tr></thead>
+          <tbody>
+            <tr><td><span class="dot" style="background:#4C9AE0"></span>Plastic</td><td>Bottles, packaging</td><td>8</td></tr>
+            <tr><td><span class="dot" style="background:#F2B84B"></span>Paper</td><td>Office paper, newspapers</td><td>4</td></tr>
+            <tr><td><span class="dot" style="background:#B58A5C"></span>Cardboard</td><td>Boxes, cartons</td><td>3</td></tr>
+            <tr><td><span class="dot" style="background:#8E9AA3"></span>Metal</td><td>Cans, scrap</td><td>20</td></tr>
+          </tbody>
+        </table>
+        <p class="fine">Example values from the app design. Real prices will follow written offers from the first factories.</p>
+      </div>
+      <div class="panel rv">
+        <h3>Levels</h3>
+        <p>Your level is the highest one whose minimum points you have reached.</p>
+        <div class="levels">
+          <div class="lvl"><div><b>Bronze</b><small>from the start</small></div><em>×1.0</em></div>
+          <div class="lvl"><div><b>Silver</b><small>500 points</small></div><em>×1.1</em></div>
+          <div class="lvl"><div><b>Gold</b><small>2,000 points</small></div><em>×1.25</em></div>
+          <div class="lvl"><div><b>Platinum</b><small>5,000 points</small></div><em>×1.5</em></div>
+        </div>
+        <p class="fine">Points work like a loyalty card. Rewards and redemption come after launch.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TRUST -->
+<section class="dark">
+  <div class="wrap">
+    <div class="head rv">
+      <p class="eyebrow">Built to be trusted</p>
+      <h2>Four rules the system enforces for you</h2>
+    </div>
+    <div class="trust">
+      <div class="tcard rv"><h3>The scale is the truth</h3><p>Points and payouts come only from the weighed value, never from the photo estimate.</p></div>
+      <div class="tcard rv"><h3>A ledger nobody edits</h3><p>Points are append-only. A correction is a new row, so history always adds up.</p></div>
+      <div class="tcard rv"><h3>A code only the customer holds</h3><p>The handover code is shown to the customer and never to the driver, so a pickup cannot be claimed by guessing.</p></div>
+      <div class="tcard rv"><h3>All or nothing</h3><p>Weighing, ledger, batch and notification happen in one transaction. If any step fails, everything rolls back.</p></div>
+      <div class="tcard rv"><h3>Roles with limits</h3><p>Citizens, businesses, drivers, employees, buyers, factories and admins each see only their own screens and data.</p></div>
+      <div class="tcard rv"><h3>Your account, your call</h3><p>Language, notifications and account deletion are in the app settings.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- WHY -->
+<section id="why" class="light">
+  <div class="wrap">
+    <div class="head rv">
+      <p class="eyebrow">Why EcoPlus</p>
+      <h2>Most recyclable waste in Egypt never reaches a factory</h2>
+      <p class="lead">Figures from our project research. Recycling rates differ by source, so we show the range.</p>
+    </div>
+    <div class="facts">
+      <div class="fact rv"><b data-n="21" data-s="M+">21M+</b><p>tons of municipal waste a year in Egypt</p></div>
+      <div class="fact rv"><b data-n="30" data-p="~" data-s="%">~30%</b><p>of it is dry recyclable: plastic, paper, glass and metal</p></div>
+      <div class="fact rv"><b>12–37%</b><p>reported recycling rate, depending on the study and the Ministry's 2024 figure</p></div>
+    </div>
+    <div class="pains">
+      <div class="pain rv"><b>Mixed at the source</b><span>Food, plastic and paper end up in one bag.</span></div>
+      <div class="pain rv"><b>Manual, costly sorting</b><span>Slow and error-prone, and it lowers the value of the material.</span></div>
+      <div class="pain rv"><b>Inefficient routes</b><span>Fixed schedules ignore how full a bin is.</span></div>
+      <div class="pain rv"><b>No incentive</b><span>Nothing rewards separating at home.</span></div>
+      <div class="pain rv"><b>Broken link with factories</b><span>Inconsistent quality and quantity.</span></div>
+      <div class="pain rv"><b>No real-time data</b><span>Nobody can see where waste builds up or measure success.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- STATUS -->
+<section class="alt">
+  <div class="wrap">
+    <div class="head rv">
+      <p class="eyebrow">Where we are</p>
+      <h2>A graduation project in active build</h2>
+      <p class="lead">EcoPlus is not open to the public yet. This is the honest state of each part, taken from our task board.</p>
+    </div>
+    <div class="status">
+      <div class="srow rv"><div><b>Backend foundations and core flow</b><span>Login and roles, requests, shipments, weighing, points</span></div><span class="chip">Mostly built</span></div>
+      <div class="srow rv"><div><b>Logistics and factory side</b><span>Routes, handover, catalog, orders, invoices</span></div><span class="chip">In progress</span></div>
+      <div class="srow rv"><div><b>Apps and web portals</b><span>Designed in full, Flutter build to follow the backend</span></div><span class="chip">Designed</span></div>
+      <div class="srow rv"><div><b>AI bag scan</b><span>Photo model for material, fill level and contamination</span></div><span class="chip plan">Planned</span></div>
+      <div class="srow rv"><div><b>Live tracking and route optimization</b><span>Maps routing and real-time updates</span></div><span class="chip plan">Planned</span></div>
+      <div class="srow rv"><div><b>Micro pilot with cafés and a factory</b><span>Four to eight weeks, then the final report</span></div><span class="chip plan">Planned</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq" class="light">
+  <div class="wrap">
+    <div class="head center">
+      <p class="eyebrow">Questions</p>
+      <h2>Short answers</h2>
+    </div>
+    <div class="faq">
+      <details><summary>What can I recycle with EcoPlus?</summary><p>Plastic, paper, cardboard and metal. Each material has its own price per kilo and its own factor in the points formula.</p></details>
+      <details><summary>What if the AI gets my bag wrong?</summary><p>The photo is only a suggestion. If confidence is low the app asks you to pick the type, and the final reward always follows the weight measured at the warehouse.</p></details>
+      <details><summary>Is cash payment available?</summary><p>Businesses are paid by weighed kilo into the app wallet. Citizens earn points that work like a loyalty card; rewards and redemption come after launch.</p></details>
+      <details><summary>Why does the driver not see the handover code?</summary><p>So that a pickup can only be completed by the person who owns the material. You read the code out at the door.</p></details>
+      <details><summary>Can a factory trust the weights on its invoice?</summary><p>Invoice lines come from warehouse batches built from weighed shipments, so they trace back to a scale reading.</p></details>
+      <details><summary>Which languages does it support?</summary><p>Arabic and English, switchable in the app settings.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="join" class="dark final">
+  <div class="wrap">
+    <p class="eyebrow">Get early access</p>
+    <h2>Be part of the first pilot</h2>
+    <p class="lead">Tell us which side you are on. Contact details and the sign-up form open with the pilot.</p>
+    <div class="who">
+      <a href="#homes">I recycle at home</a>
+      <a href="#business">I run a café or shop</a>
+      <a href="#market">I buy recyclables</a>
+      <a href="#field">I drive or work in a warehouse</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <svg width="28" height="28" viewBox="0 0 100 100" aria-hidden="true"><rect x="20" y="17" width="60" height="18" rx="9" fill="#CDF25A"/><rect x="20" y="41" width="43" height="18" rx="9" fill="#CDF25A"/><rect x="20" y="65" width="60" height="18" rx="9" fill="#69B58A"/></svg>
+      ecoplus
+    </a>
+    <span>University graduation project, 2026. Prices and figures shown are examples until real quotes exist.</span>
+  </div>
+</footer>
+<script>
+(function(){
+  var $=function(q,r){return (r||document).querySelector(q)},$$=function(q,r){return Array.prototype.slice.call((r||document).querySelectorAll(q))};
+  var kg=$('#kg'),f=10,m=1,names=['Bronze','Silver','Gold','Platinum'],mins=[0,500,2000,5000],lv=0;
+  function calc(){var w=parseFloat(kg.value),p=Math.round(w*f*m);
+    $('#kgv').textContent=w.toFixed(1)+' kg';$('#pts').textContent='+'+p;
+    $('#eq').textContent=w.toFixed(1)+' kg × '+f+' × '+(m===1?'1.0':m);
+    var nx=lv<3?mins[lv+1]:null;
+    if(nx){$('#pb').style.width=Math.min(100,p/nx*100)+'%';$('#nl').textContent=Math.max(0,nx-p)+' more points to '+names[lv+1]+' (from 0)';}
+    else{$('#pb').style.width='100%';$('#nl').textContent='Top level';}}
+  function seg(id,fn){$$('#'+id+' button').forEach(function(b){b.addEventListener('click',function(){
+    $$('#'+id+' button').forEach(function(x){x.setAttribute('aria-pressed','false')});b.setAttribute('aria-pressed','true');fn(b);calc();})})}
+  seg('mat',function(b){f=parseFloat(b.dataset.f)});
+  seg('lvl',function(b){m=parseFloat(b.dataset.m);lv=$$('#lvl button').indexOf(b)});
+  kg.addEventListener('input',calc);calc();
+
+  // pinned how-it-works steps
+  (function(){var pin=$('#pin');if(!pin||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+    document.documentElement.classList.add('js-pin');
+    var st=$$('#pin .step'),dt=$$('#pin .dots i'),pn=$('#pn'),cur=-1;
+    function upd(){var r=pin.getBoundingClientRect(),t=r.height-window.innerHeight,p=t>0?Math.min(.999,Math.max(0,-r.top/t)):0,i=Math.floor(p*st.length);
+      if(i===cur)return;cur=i;st.forEach(function(s,k){s.classList.toggle('on',k===i)});dt.forEach(function(d,k){d.classList.toggle('on',k===i)});pn.textContent=(i+1)+' / '+st.length;}
+    window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);upd();})();
+  // scroll progress and active nav
+  var links=$$('.nav li a'),secs=links.map(function(a){return $(a.getAttribute('href'))});
+  function onS(){var h=document.documentElement,y=h.scrollTop,t=h.scrollHeight-h.clientHeight;
+    $('#prog').style.width=(t?y/t*100:0)+'%';
+    var cur=-1;secs.forEach(function(s,i){if(s&&s.getBoundingClientRect().top<140)cur=i});
+    links.forEach(function(a,i){a.classList.toggle('on',i===cur)});}
+  window.addEventListener('scroll',onS,{passive:true});onS();
+  // count up facts when seen
+  if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;io.unobserve(e.target);
+      var el=e.target,n=+el.dataset.n,p=el.dataset.p||'',s=el.dataset.s||'',t0=performance.now();
+      (function step(t){var k=Math.min(1,(t-t0)/1100),v=Math.round(n*(1-Math.pow(1-k,3)));el.textContent=p+v+s;if(k<1)requestAnimationFrame(step)})(t0);})},{threshold:.6});
+    $$('[data-n]').forEach(function(el){io.observe(el)});
+  }
+
+  // app viewer
+  var META={"citizen": ["Home", "Scan a bag", "Review the result", "Pick a time", "Shipments", "Points and level", "Points history", "Impact"], "business": ["Home", "Choose materials", "Confirm request", "Request placed", "Pickup and handover code", "Today's prices", "Payouts", "Branches"], "driver": ["Start shift", "Vehicle", "Ordered route", "Stop details", "Handover code entry", "Handover", "Stop done", "Earnings"], "employee": ["Queue", "Scan the QR", "Weigh", "Confirm points", "Reject with reason", "Label", "Batches", "Stock"], "buyer": ["Marketplace", "Lot detail", "Request", "Order", "Payment", "Order detail", "Wallet", "Contracts"]};
+  var role='citizen',idx=0,vimg=$('#vimg'),busy=false;
+  function dots(){var d=$('#vdots');d.innerHTML='';META[role].forEach(function(_,i){var e=document.createElement('i');if(i===idx)e.className='on';d.appendChild(e)})}
+  function show(i,instant){var n=META[role].length;idx=(i+n)%n;var src='img/s/'+role+'-'+idx+'.jpg';
+    function done(){vimg.src=src;vimg.alt=role+' app: '+META[role][idx];vimg.classList.remove('out');
+      $('#vcap').textContent=META[role][idx];$('#vcount').textContent=(idx+1)+' / '+n;dots();
+      var nx=new Image();nx.src='img/s/'+role+'-'+((idx+1)%n)+'.jpg';}
+    if(instant){done();return}
+    vimg.classList.add('out');setTimeout(done,170);}
+  $('.nb.next').addEventListener('click',function(){show(idx+1)});
+  $('.nb.prev').addEventListener('click',function(){show(idx-1)});
+  $('#vphone').addEventListener('click',function(){show(idx+1)});
+  $('#vphone').addEventListener('keydown',function(e){if(e.key==='ArrowRight')show(idx+1);if(e.key==='ArrowLeft')show(idx-1)});
+  var sx=null;$('#vphone').addEventListener('touchstart',function(e){sx=e.touches[0].clientX},{passive:true});
+  $('#vphone').addEventListener('touchend',function(e){if(sx===null)return;var dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>40){e.preventDefault();show(idx+(dx<0?1:-1))}sx=null});
+  $$('.tabs button').forEach(function(b){b.addEventListener('click',function(){
+    $$('.tabs button').forEach(function(x){x.setAttribute('aria-selected','false')});b.setAttribute('aria-selected','true');role=b.dataset.r;idx=0;show(0)})});
+  dots();
+})();
+</script>
+</body>
+</html>
