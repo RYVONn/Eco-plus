@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/session.dart';
 import '../../features/citizen/scan_screen.dart';
 import '../../features/impact/impact_view.dart';
-import '../citizen/citizen_app.dart' show ContactPage, NotifsPage;
+import '../citizen/citizen_app.dart' show ContactPage, IssuePage, NotifsPage;
 import '../citizen/citizen_logic.dart' show realAccountProvider;
 import '../common/kit.dart';
 import 'business_logic.dart';
@@ -281,27 +281,24 @@ class _PickupsPage extends ConsumerStatefulWidget {
 }
 
 class _PickupsPageState extends ConsumerState<_PickupsPage> {
-  bool _upcoming = true;
+  String _f = 'all';
 
   @override
   Widget build(BuildContext context) {
     final t = ref.watch(txProvider);
     final s = ref.watch(businessProvider);
-    final list = s.pickups.where((p) => _upcoming != p.done).toList();
+    final list = s.pickups.where((p) => _f == 'all' || (_f == 'act' ? !p.done : p.done)).toList();
+    final filters = [('all', t('الكل', 'All')), ('act', t('شغالة', 'Active')), ('done', t('خلصت', 'Done'))];
     return Scaffold(
       appBar: RoleBar(title: t('الاستلامات', 'Pickups'), back: false, actions: [IconButton(icon: const Icon(Icons.repeat_rounded), tooltip: t('متكرر', 'Recurring'), onPressed: () => pushPage(context, const _RecurringPage()))]),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        SegmentedButton<bool>(
-          segments: [ButtonSegment(value: true, label: Text(t('جاية', 'Upcoming'))), ButtonSegment(value: false, label: Text(t('سابقة', 'Past')))],
-          selected: {_upcoming},
-          onSelectionChanged: (v) => setState(() => _upcoming = v.first),
-        ),
+        Wrap(spacing: 8, children: [for (final f in filters) ChoiceChip(label: Text(f.$2), selected: _f == f.$1, onSelected: (_) => setState(() => _f = f.$1))]),
         const SizedBox(height: 12),
         if (list.isEmpty) EmptyState(icon: Icons.inbox_rounded, title: t('مفيش حاجة هنا.', 'Nothing here.'), body: ''),
         for (final p in list)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Row3(title: '#${p.id} · ${t(p.whenAr, p.whenEn)}', subtitle: '${t(s.branches[p.branch].ar, s.branches[p.branch].en)} · ${_kg(t, p.kg)}', trailing: Tag(_stage(t, p.stage), color: p.done ? context.eco.primary : context.eco.amber), onTap: () => pushPage(context, _PickupDetailPage(p.id))),
+            child: Row3(title: '#${p.id}', subtitle: '${_kg(t, p.kg)} · ${t(p.whenAr, p.whenEn)}', trailing: Tag(p.done ? t('خلصت', 'Done') : t('شغالة', 'Active'), color: p.done ? context.eco.inkSoft : context.eco.primary), onTap: () => pushPage(context, _PickupDetailPage(p.id))),
           ),
         const SizedBox(height: 8),
         BigButton(t('بيع', 'Sell'), icon: Icons.add_rounded, onTap: () => pushPage(context, const _ScanPage())),
@@ -623,26 +620,45 @@ class _PickupDetailPage extends ConsumerWidget {
     final s = ref.watch(businessProvider);
     final c = context.eco;
     final p = s.pickups.firstWhere((x) => x.id == id);
-    final steps = [t('اتجدولت', 'Scheduled'), t('السواق متعيّن', 'Driver assigned'), t('اتجمّعت', 'Collected'), t('اتوزنت', 'Weighed')];
+    final real = ref.watch(realAccountProvider);
+    final steps = [
+      (t('اتحجز', 'Booked'), t('استلامك اتأكد.', 'Your pickup is confirmed.')),
+      (t('السواق اتعيّن', 'Driver assigned'), real ? t('السواق جاي لك.', 'A driver is on the way.') : t('بيجيلك 4 – 6 م.', 'Arrives 4 – 6 PM.')),
+      (t('اتستلم', 'Collected'), t('السواق استلم الأكياس.', 'The driver has the bags.')),
+      (t('اتوزن', 'Weighed'), t('الوزن اتسجل.', 'The weight is recorded.')),
+    ];
+    final code = real ? ref.watch(_bizCodeProvider(p.id)).value : '4821';
     return Scaffold(
-      appBar: RoleBar(title: '${t('استلام', 'Pickup')} #${p.id}'),
+      appBar: RoleBar(title: '#${p.id}'),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Row3(title: t(p.whenAr, p.whenEn), subtitle: t(s.branches[p.branch].ar, s.branches[p.branch].en), trailing: Tag(steps[p.stage])),
-        SectionLabel(t('المراحل', 'Progress')),
         for (var i = 0; i < steps.length; i++)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5),
-            child: Row(children: [
-              Icon(i <= p.stage ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, color: i <= p.stage ? c.primary : c.inkSoft),
-              const SizedBox(width: 10),
-              Text(steps[i], style: TextStyle(fontWeight: i == p.stage ? FontWeight.w700 : FontWeight.w400)),
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row3(
+              leading: Icon(i <= p.stage ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, color: i <= p.stage ? c.primary : c.inkSoft),
+              title: steps[i].$1,
+              subtitle: steps[i].$2,
+            ),
+          ),
+        if (!real && p.stage >= 1 && p.stage < 3) ...[
+          SectionLabel(t('السواق', 'Your driver')),
+          Row3(
+            leading: Icon(Icons.person_rounded, color: c.primary),
+            title: t('سواق 1', 'Driver 1'),
+            subtitle: t('مثال · عربية 12', 'Example · Van 12'),
+            trailing: IconButton(icon: const Icon(Icons.call_rounded), onPressed: () => toast(context, t('بنتصل بالسواق', 'Calling driver'))),
+          ),
+        ],
+        if ((p.stage == 1 || p.stage == 2) && code != null) ...[
+          SectionLabel(t('كود التسليم', 'Handover code')),
+          EcoCard(
+            color: EcoColors.bloom,
+            child: Column(children: [
+              Text(code, style: Theme.of(context).textTheme.displayMedium?.copyWith(color: const Color(0xFF0D2B22), letterSpacing: 10)),
+              const SizedBox(height: 6),
+              Text(t('اديه للسواق وقت الاستلام بس. مش بيظهر عنده.', 'Give it to the driver at pickup only. It is not shown to them.'), textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF3E5A50))),
             ]),
           ),
-        if (!p.done && p.stage >= 1) ...[
-          SectionLabel(t('كود التسليم', 'Handover code')),
-          EcoCard(child: Center(child: Text(ref.watch(realAccountProvider) ? (ref.watch(_bizCodeProvider(p.id)).value ?? '…') : '4821', style: Theme.of(context).textTheme.displaySmall?.copyWith(letterSpacing: 6, color: c.primary)))),
-          const SizedBox(height: 4),
-          Text(t('اديه للسواق وقت الاستلام بس.', 'Give it to the driver at pickup only.'), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: c.inkSoft)),
         ],
         SectionLabel(t('الخامات', 'Items')),
         for (var i = 0; i < bMats.length; i++)
@@ -652,12 +668,16 @@ class _PickupDetailPage extends ConsumerWidget {
               child: Row(children: [Expanded(child: Text(_matName(t, i))), Text(p.done ? '${fmt(p.weighed![i])} / ${_kg(t, p.items[i])}' : _kg(t, p.items[i]))]),
             ),
         const SizedBox(height: 16),
-        if (ref.watch(realAccountProvider))
-          const SizedBox.shrink()
-        else if (p.done)
+        if (real && !p.done)
+          BigButton(t('تحديث الحالة', 'Refresh status'), onTap: () => ref.read(businessProvider.notifier).refresh())
+        else if (!real && p.done)
           BigButton(t('الإيصال', 'Receipt'), onTap: () => pushPage(context, _ReceiptPage(p.id)))
-        else
+        else if (!real)
           BigButton(t('المرحلة الجاية (تجربة)', 'Next stage (demo)'), outlined: true, onTap: () => ref.read(businessProvider.notifier).advance(p.id)),
+        if (!p.done) ...[
+          const SizedBox(height: 10),
+          BigButton(t('بلّغ عن مشكلة', 'Report an issue'), outlined: true, onTap: () => pushPage(context, IssuePage(shipment: '#${p.id}'))),
+        ],
       ]),
     );
   }
