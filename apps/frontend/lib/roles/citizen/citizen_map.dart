@@ -194,7 +194,7 @@ class _RealMapState extends ConsumerState<_RealMap> {
                   child: Container(decoration: BoxDecoration(color: const Color(0xFF1E6FD9), shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3))),
                 ),
               ]),
-            const SimpleAttributionWidget(source: Text('OpenStreetMap contributors')),
+            const SimpleAttributionLayer(source: Text('OpenStreetMap contributors')),
           ],
         ),
         Positioned(
