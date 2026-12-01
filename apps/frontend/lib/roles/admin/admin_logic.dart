@@ -256,6 +256,30 @@ class AdminNotifier extends Notifier<AdminState> {
       ]);
     } catch (_) {}
     try {
+      final unpaidRes = (await dio.get('/admin/payouts', queryParameters: {'status': 'unpaid', 'limit': 30})).data;
+      final unpaid = _items(unpaidRes);
+      final receipts = _items((await dio.get('/receipts', queryParameters: {'limit': 30})).data);
+      String n(Object? v) => '${v ?? ''}';
+      String who(Map<String, dynamic> x) {
+        final u = (((x['shipment'] as Map?)?['request'] as Map?)?['scan'] as Map?)?['user'] as Map?;
+        return n((u?['businessProfile'] as Map?)?['businessName'] ?? u?['name']);
+      }
+      live['ledger'] = _with('ledger', [
+        StatsBlock([
+          (c('مستحق دفعه', 'Cash due'), '${(unpaidRes as Map)['totalEgp']} EGP', ''),
+          (c('إيصالات', 'Receipts'), '${receipts.length}', ''),
+        ]),
+        TableBlock(c('مبالغ لسه ما اتدفعتش', 'Unpaid payouts'), [c('الإيصال', 'Receipt'), c('العميل', 'Customer'), c('الوزن كجم', 'Weight kg'), c('المبلغ', 'Amount')], [1.6, 2.4, 1.4, 1.6], [
+          for (final p in unpaid) [s('RC-${'${p['id']}'.padLeft(6, '0')}'), s(who(p)), s(n(p['actualWeightKg'])), s('${n(p['payout'])} EGP')],
+        ], ops: [
+          for (final p in unpaid) [RowOp(c('اتدفع', 'Mark paid'), '/admin/payouts/${p['id']}/pay')],
+        ]),
+        TableBlock(c('الإيصالات', 'Receipts'), [c('الرقم', 'Number'), c('العميل', 'Customer'), c('الخامة', 'Material'), c('الوزن كجم', 'Weight kg'), c('القيمة', 'Value')], [1.6, 2.2, 1.6, 1.4, 1.6], [
+          for (final r in receipts) [s(n(r['number'])), s(n((r['customer'] as Map?)?['businessName'] ?? (r['customer'] as Map?)?['name'])), s(n(r['material'])), s(n(r['weightKg'])), s(r['payoutEgp'] != null ? '${n(r['payoutEgp'])} EGP${r['paidAt'] != null ? ' ✓' : ''}' : '${n(r['points'])} pts')],
+        ]),
+      ]);
+    } catch (_) {}
+    try {
       final rows = _items((await dio.get('/admin/alert-settings')).data);
       String n(Object? v) => '${v ?? ''}';
       live['settings'] = _with('settings', [
