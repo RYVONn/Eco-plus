@@ -8,6 +8,15 @@ import '../../core/api.dart';
 import '../../core/session.dart';
 import '../../widgets/brand.dart';
 
+const _bizKinds = [
+  ('cafe', 'كافيه', 'Café'),
+  ('restaurant', 'مطعم', 'Restaurant'),
+  ('supermarket', 'سوبر ماركت', 'Supermarket'),
+  ('mall_shop', 'محل في مول', 'Shop in a mall'),
+  ('factory', 'مصنع', 'Factory'),
+  ('other', 'أخرى', 'Other'),
+];
+
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
   @override
@@ -22,6 +31,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _pw = TextEditingController();
   final _bizName = TextEditingController();
   final _bizType = TextEditingController();
+  final _cr = TextEditingController();
+  String _bizKind = 'cafe';
   String _role = 'citizen';
   bool _pending = false;
   final _license = TextEditingController();
@@ -32,7 +43,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   @override
   void dispose() {
-    for (final c in [_name, _phone, _email, _pw, _bizName, _bizType]) {
+    for (final c in [_name, _phone, _email, _pw, _bizName, _bizType, _cr]) {
       c.dispose();
     }
     super.dispose();
@@ -68,7 +79,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         'password': _pw.text,
         'role': _role,
         if (_role == 'business') 'businessName': _bizName.text.trim(),
-        if (_role == 'business') 'businessType': _bizType.text.trim(),
+        if (_role == 'business') 'businessType': _bizKind == 'other' ? _bizType.text.trim() : _bizKind,
+        if (_role == 'business' || _role == 'factory') 'commercialRegNo': _cr.text.trim(),
         if (_role == 'driver') 'licenseNo': _license.text.trim(),
         if (_role == 'factory') 'companyName': _company.text.trim(),
       });
@@ -163,7 +175,18 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     const SizedBox(height: 12),
                     TextFormField(controller: _bizName, textInputAction: TextInputAction.next, validator: (v) => _vRequired(v, s), decoration: InputDecoration(labelText: s.businessName, prefixIcon: const Icon(Icons.store_outlined))),
                     const SizedBox(height: 12),
-                    TextFormField(controller: _bizType, textInputAction: TextInputAction.next, validator: (v) => _vRequired(v, s), decoration: InputDecoration(labelText: s.businessType, prefixIcon: const Icon(Icons.category_outlined))),
+                    DropdownButtonFormField<String>(
+                      initialValue: _bizKind,
+                      decoration: InputDecoration(labelText: s.ar ? 'نوع النشاط' : 'Business type', prefixIcon: const Icon(Icons.storefront_outlined)),
+                      items: [for (final k in _bizKinds) DropdownMenuItem(value: k.$1, child: Text(s.ar ? k.$2 : k.$3))],
+                      onChanged: (v) => setState(() => _bizKind = v ?? _bizKind),
+                    ),
+                    if (_bizKind == 'other') ...[
+                      const SizedBox(height: 12),
+                      TextFormField(controller: _bizType, textInputAction: TextInputAction.next, validator: (v) => _vRequired(v, s), decoration: InputDecoration(labelText: s.ar ? 'اكتب نوع النشاط' : 'Describe the business', prefixIcon: const Icon(Icons.edit_outlined))),
+                    ],
+                    const SizedBox(height: 12),
+                    TextFormField(controller: _cr, textInputAction: TextInputAction.next, textDirection: TextDirection.ltr, validator: (v) => (v ?? '').trim().length < 5 ? (s.ar ? 'اكتب رقم السجل التجاري' : 'Enter the commercial register number') : null, decoration: InputDecoration(labelText: s.ar ? 'رقم السجل التجاري' : 'Commercial register number', prefixIcon: const Icon(Icons.assignment_outlined))),
                   ],
                   if (_role == 'driver') ...[
                     const SizedBox(height: 12),
@@ -172,6 +195,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   if (_role == 'factory') ...[
                     const SizedBox(height: 12),
                     TextFormField(controller: _company, textInputAction: TextInputAction.next, validator: (v) => _vRequired(v, s), decoration: InputDecoration(labelText: s.ar ? 'اسم المصنع' : 'Factory name', prefixIcon: const Icon(Icons.factory_outlined))),
+                    const SizedBox(height: 12),
+                    TextFormField(controller: _cr, textInputAction: TextInputAction.next, textDirection: TextDirection.ltr, validator: (v) => (v ?? '').trim().length < 5 ? (s.ar ? 'اكتب رقم السجل التجاري' : 'Enter the commercial register number') : null, decoration: InputDecoration(labelText: s.ar ? 'رقم السجل التجاري' : 'Commercial register number', prefixIcon: const Icon(Icons.assignment_outlined))),
                   ],
                   const SizedBox(height: 12),
                   TextFormField(

@@ -41,7 +41,7 @@ export class AuthService {
 
     const pending = !['citizen', 'business'].includes(dto.role);
     const user = await this.prisma.$transaction(async (tx) => {
-      const factory = dto.role === 'factory' ? await tx.factory.create({ data: { name: dto.companyName! } }) : null;
+      const factory = dto.role === 'factory' ? await tx.factory.create({ data: { name: dto.companyName!, commercialRegNo: dto.commercialRegNo } }) : null;
       const warehouse = dto.role === 'employee' ? await tx.warehouse.findFirst({ orderBy: { id: 'asc' } }) : null;
       if (dto.role === 'employee' && !warehouse) {
         throw new HttpException({ code: 'no_warehouse', message: 'Create a warehouse first.' }, HttpStatus.UNPROCESSABLE_ENTITY);
@@ -69,7 +69,7 @@ export class AuthService {
         await tx.citizenProfile.create({ data: { userId: created.id, levelId: firstLevel.id } });
       } else if (dto.role === 'business') {
         await tx.businessProfile.create({
-          data: { userId: created.id, businessName: dto.businessName!, businessType: dto.businessType! },
+          data: { userId: created.id, businessName: dto.businessName!, businessType: dto.businessType!, commercialRegNo: dto.commercialRegNo },
         });
       } else if (dto.role === 'driver') {
         await tx.driver.create({ data: { userId: created.id, licenseNo: dto.licenseNo! } });

@@ -6,6 +6,7 @@ export const createFactorySchema = z.object({
   name: z.string().trim().min(2).max(120),
   contact: z.string().trim().max(200).optional(),
   address: z.string().trim().max(300).optional(),
+  commercialRegNo: z.string().trim().min(5).max(30).optional(),
 });
 
 export const updateFactorySchema = createFactorySchema

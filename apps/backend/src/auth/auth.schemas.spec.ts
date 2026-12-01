@@ -31,14 +31,15 @@ describe('registerSchema', () => {
     expect(registerSchema.safeParse({ ...base, role: 'driver' }).success).toBe(false);
     expect(registerSchema.safeParse({ ...base, role: 'driver', licenseNo: 'LIC-9' }).success).toBe(true);
     expect(registerSchema.safeParse({ ...base, role: 'factory' }).success).toBe(false);
-    expect(registerSchema.safeParse({ ...base, role: 'factory', companyName: 'Plant' }).success).toBe(true);
+    expect(registerSchema.safeParse({ ...base, role: 'factory', companyName: 'Plant', commercialRegNo: 'CR-123456' }).success).toBe(true);
+    expect(registerSchema.safeParse({ ...base, role: 'factory', companyName: 'Plant' }).success).toBe(false);
     expect(registerSchema.safeParse({ ...base, role: 'superuser' }).success).toBe(false);
   });
 
   it('requires business details for the business role', () => {
     expect(registerSchema.safeParse({ ...base, role: 'business' }).success).toBe(false);
     expect(
-      registerSchema.safeParse({ ...base, role: 'business', businessName: 'Corner Cafe', businessType: 'cafe' }).success,
+      registerSchema.safeParse({ ...base, role: 'business', businessName: 'Corner Cafe', businessType: 'cafe', commercialRegNo: 'CR-123456' }).success,
     ).toBe(true);
   });
 

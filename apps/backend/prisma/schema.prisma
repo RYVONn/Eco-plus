@@ -234,6 +234,8 @@ model BusinessProfile {
   businessName String
   businessType String
   agreementRef String?
+  // Commercial register number. Required at sign-up; older rows may be empty.
+  commercialRegNo String?
   lat          Float?
   lng          Float?
 
@@ -503,6 +505,7 @@ model Factory {
   name    String
   contact String?
   address String?
+  commercialRegNo String?
 
   users  User[]
   orders FactoryOrder[]

@@ -18,6 +18,7 @@ export const registerSchema = z
     role: z.enum(['citizen', 'business', 'driver', 'employee', 'factory', 'admin']),
     businessName: z.string().trim().min(2).max(120).optional(),
     businessType: z.string().trim().min(2).max(60).optional(),
+    commercialRegNo: z.string().trim().min(5, 'Commercial register number is too short').max(30).regex(/^[A-Za-z0-9\-\/ ]+$/, 'Use letters, digits, - or /').optional(),
     licenseNo: z.string().trim().min(3).max(40).optional(),
     companyName: z.string().trim().min(2).max(120).optional(),
   })
@@ -27,6 +28,7 @@ export const registerSchema = z
     }
     if (v.role === 'driver' && !v.licenseNo) ctx.addIssue({ code: 'custom', path: ['licenseNo'], message: 'Required for drivers' });
     if (v.role === 'factory' && !v.companyName) ctx.addIssue({ code: 'custom', path: ['companyName'], message: 'Required for buyers' });
+    if ((v.role === 'business' || v.role === 'factory') && !v.commercialRegNo) ctx.addIssue({ code: 'custom', path: ['commercialRegNo'], message: 'Commercial register number is required' });
     if (v.role === 'business') {
       if (!v.businessName) ctx.addIssue({ code: 'custom', path: ['businessName'], message: 'Required for businesses' });
       if (!v.businessType) ctx.addIssue({ code: 'custom', path: ['businessType'], message: 'Required for businesses' });

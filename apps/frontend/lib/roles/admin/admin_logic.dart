@@ -343,9 +343,9 @@ class AdminNotifier extends Notifier<AdminState> {
         case 'citizen':
           await dio.post('/auth/register', data: {...person, 'role': 'citizen'});
         case 'business':
-          await dio.post('/auth/register', data: {...person, 'role': 'business', 'businessName': f['company'], 'businessType': f['businessType']});
+          await dio.post('/auth/register', data: {...person, 'role': 'business', 'businessName': f['company'], 'businessType': f['businessType'], 'commercialRegNo': f['commercialRegNo']});
         case 'buyer':
-          final factory = (await dio.post('/factories', data: {'name': f['company']})).data as Map<String, dynamic>;
+          final factory = (await dio.post('/factories', data: {'name': f['company'], if ((f['commercialRegNo'] ?? '').isNotEmpty) 'commercialRegNo': f['commercialRegNo']})).data as Map<String, dynamic>;
           await dio.post('/factories/${factory['id']}/users', data: person);
         default:
           await dio.post('/admin/users', data: {...person, 'role': role});
