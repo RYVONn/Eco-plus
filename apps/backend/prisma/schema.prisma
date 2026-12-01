@@ -263,6 +263,8 @@ model BagScan {
   correctedContentType String?
   lat           Float?
   lng           Float?
+  // Free text from the person who scanned (for example an estimated weight). A hint for staff; the weighed value is the truth.
+  notes         String?
   scannedAt     DateTime   @default(now())
 
   user    User           @relation(fields: [userId], references: [id])

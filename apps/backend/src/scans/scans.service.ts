@@ -32,6 +32,7 @@ export class ScansService {
         modelVersion: dto.modelVersion,
         userCorrected: corrected,
         correctedContentType: corrected ? dto.correctedContentType : null,
+        notes: dto.notes || undefined,
         lat: dto.lat,
         lng: dto.lng,
         source: dto.source,
