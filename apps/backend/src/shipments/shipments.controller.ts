@@ -20,14 +20,14 @@ export class ShipmentsController {
   }
 
   // Declared before ":id" so "by-qr" is not read as an id.
-  @Roles('employee', 'admin')
+  @Roles('employee', 'admin', 'driver')
   @Get('by-qr/:code')
-  @ApiOperation({ summary: 'Find a shipment from its QR code (employee scan)' })
-  byQr(@Param('code') code: string) {
-    return this.shipments.getByQr(code);
+  @ApiOperation({ summary: 'Find a shipment from its QR code (employee or driver scan)' })
+  byQr(@CurrentUser() user: AuthUser, @Param('code') code: string) {
+    return this.shipments.getByQr(user, code);
   }
 
-  @Roles('citizen', 'business', 'admin', 'employee')
+  @Roles('citizen', 'business', 'admin', 'employee', 'driver')
   @Get(':id')
   @ApiOperation({ summary: 'One shipment (owner, admin or employee)' })
   get(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number) {

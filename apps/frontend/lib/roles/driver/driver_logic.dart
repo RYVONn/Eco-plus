@@ -22,6 +22,11 @@ const sampleStops = [
   Stop('عميل 4', 'Customer 4', 'شارع المثال 4', 'Example St 4', 2, '11:30', 7, '—', '—'),
 ];
 
+String _note(Object? v) {
+  final text = '${v ?? ''}'.trim();
+  return text.isEmpty ? '—' : text;
+}
+
 /// Preview only. In the real app the code is checked by the server and never shown to the driver.
 const demoHandoverCode = '4821';
 
@@ -38,6 +43,7 @@ class DriverState {
     this.prefs = const [true, true, false],
     this.routeId,
     this.shipmentIds = const [],
+    this.qrCodes = const [],
     this.loading = false,
   })  : status = status ?? List.filled(stops.length, StopStatus.todo),
         bags = bags ?? [for (final s in stops) s.bags];
@@ -52,6 +58,7 @@ class DriverState {
   /// Set only for a real route loaded from the server.
   final int? routeId;
   final List<int> shipmentIds;
+  final List<String> qrCodes;
   final bool loading;
 
   int count(StopStatus s) => status.where((x) => x == s).length;
@@ -76,6 +83,7 @@ class DriverState {
         prefs: prefs ?? this.prefs,
         routeId: routeId,
         shipmentIds: shipmentIds,
+        qrCodes: qrCodes,
         loading: loading ?? this.loading,
       );
 }
@@ -135,8 +143,8 @@ class DriverNotifier extends Notifier<DriverState> {
             1,
             '—',
             0,
-            '—',
-            '—',
+            _note(s['note']),
+            _note(s['note']),
           ),
       ];
       state = DriverState(
@@ -147,6 +155,7 @@ class DriverNotifier extends Notifier<DriverState> {
         prefs: state.prefs,
         routeId: (route['id'] as num).toInt(),
         shipmentIds: [for (final s in raw) (s['shipmentId'] as num).toInt()],
+        qrCodes: [for (final s in raw) '${s['qrCode'] ?? ''}'],
       );
     } catch (_) {
       state = state.copyWith(loading: false);
@@ -196,7 +205,7 @@ class DriverNotifier extends Notifier<DriverState> {
   /// Closing the shift is only possible after the warehouse employee confirmed the handover.
   bool finishShift() {
     if (!state.warehouseOk) return false;
-    state = DriverState(prefs: state.prefs, stops: state.stops, routeId: state.routeId, shipmentIds: state.shipmentIds);
+    state = DriverState(prefs: state.prefs, stops: state.stops, routeId: state.routeId, shipmentIds: state.shipmentIds, qrCodes: state.qrCodes);
     return true;
   }
 }

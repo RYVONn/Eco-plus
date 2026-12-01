@@ -14,7 +14,10 @@ final materialsProvider = FutureProvider.autoDispose<List<Json>>((ref) async => 
 
 /// Employee: find a shipment by its QR code, then accept it with material, weight and grade, or reject it with a reason.
 class WeighScreen extends ConsumerStatefulWidget {
-  const WeighScreen({super.key});
+  const WeighScreen({super.key, this.qr});
+
+  /// A bag to open at once, for a driver weighing at the customer.
+  final String? qr;
 
   @override
   ConsumerState<WeighScreen> createState() => _WeighScreenState();
@@ -30,6 +33,16 @@ class _WeighScreenState extends ConsumerState<WeighScreen> {
   bool _accept = true;
   bool _busy = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final code = widget.qr;
+    if (code != null && code.isNotEmpty) {
+      _qr.text = code;
+      Future.microtask(_find);
+    }
+  }
 
   @override
   void dispose() {
@@ -82,6 +95,11 @@ class _WeighScreenState extends ConsumerState<WeighScreen> {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ref.read(stringsProvider).weighedOk)));
       });
 
+  String? get _note {
+    final text = '${(((_shipment?['request'] as Json?)?['scan'] as Json?)?['notes']) ?? ''}'.trim();
+    return text.isEmpty ? null : text;
+  }
+
   void _reset() => setState(() {
         _shipment = null;
         _qr.clear();
@@ -128,6 +146,16 @@ class _WeighScreenState extends ConsumerState<WeighScreen> {
                     StatusChip(status ?? ''),
                   ]),
                 ),
+                if (_note != null) ...[
+                  const SizedBox(height: 12),
+                  EcoCard(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(s.ar ? 'ملاحظة العميل' : 'Customer note', style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 4),
+                      Text(_note!),
+                    ]),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 if (status == 'weighed' || status == 'rejected')
                   _Done(text: s.alreadyWeighed, again: s.weighAnother, onAgain: _reset)

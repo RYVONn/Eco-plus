@@ -25,6 +25,9 @@ function toDriverView(route: RouteWithStops) {
       proofUrl: s.proofUrl,
       lat: s.shipment.gpsLat,
       lng: s.shipment.gpsLng,
+      qrCode: s.shipment.qrCode,
+      note: s.shipment.request.scan.notes,
+      fillLevel: s.shipment.request.scan.fillLevel,
       customer: s.shipment.request.scan.user,
     })),
   };
@@ -53,7 +56,7 @@ export class DriverRoutesService {
             gpsLat: true,
             gpsLng: true,
             handoverCode: true,
-            request: { select: { scan: { select: { user: { select: { name: true, phone: true } } } } } },
+            request: { select: { scan: { select: { notes: true, fillLevel: true, user: { select: { name: true, phone: true } } } } } },
           },
         },
       },

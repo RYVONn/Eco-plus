@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/session.dart';
+import '../../features/staff/weigh_screen.dart';
 import '../common/kit.dart';
+import '../citizen/citizen_logic.dart' show realAccountProvider;
 import 'driver_logic.dart';
 
 const _orange = EcoColors.driver;
@@ -33,12 +35,13 @@ class _Tabs extends ConsumerWidget {
     final t = ref.watch(txProvider);
     final i = ref.watch(driverTabProvider);
     return Scaffold(
-      body: IndexedStack(index: i, children: const [RoutePage(), ShiftsPage(), WeekPage(), MePage()]),
+      body: IndexedStack(index: i, children: [const RoutePage(), if (ref.watch(realAccountProvider)) const WeighScreen(), const ShiftsPage(), const WeekPage(), const MePage()]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: i,
         onDestinationSelected: ref.read(driverTabProvider.notifier).open,
         destinations: [
           NavigationDestination(icon: const Icon(Icons.route_rounded), label: t('المسار', 'Route')),
+          if (ref.watch(realAccountProvider)) NavigationDestination(icon: const Icon(Icons.scale_rounded), label: t('الوزن', 'Weigh')),
           NavigationDestination(icon: const Icon(Icons.history_rounded), label: t('الورديات', 'Shifts')),
           NavigationDestination(icon: const Icon(Icons.bar_chart_rounded), label: t('يومي', 'Week')),
           NavigationDestination(icon: const Icon(Icons.person_rounded), label: t('حسابي', 'Profile')),
@@ -346,6 +349,10 @@ class StopDonePage extends ConsumerWidget {
             const SizedBox(height: 8),
             Text(t('العميل هيتبلّغ.', 'The customer will be notified.'), style: TextStyle(color: c.inkSoft)).fadeUp(index: 2),
             const SizedBox(height: 32),
+            if (ref.watch(realAccountProvider) && i < ref.watch(driverProvider).qrCodes.length) ...[
+              BigButton(t('وزّن هنا', 'Weigh here'), outlined: true, icon: Icons.scale_rounded, onTap: () => pushPage(context, WeighScreen(qr: ref.read(driverProvider).qrCodes[i]))),
+              const SizedBox(height: 10),
+            ],
             BigButton(allDone ? t('إنهاء الوردية', 'End shift') : t('رجوع للمسار', 'Back to route'), color: _orange, onTap: () {
               final nav = Navigator.of(context);
               nav.popUntil((r) => r.isFirst);
@@ -453,7 +460,7 @@ class HandoverPage extends ConsumerWidget {
         BigButton(t('اقفل الوردية', 'Close shift'), color: _orange, onTap: st.warehouseOk ? () {
           ref.read(driverProvider.notifier).finishShift();
           toast(context, t('اتقفلت الوردية', 'Shift closed'));
-          ref.read(driverTabProvider.notifier).open(1);
+          ref.read(driverTabProvider.notifier).open(ref.read(realAccountProvider) ? 2 : 1);
           popToRoot(context);
         } : null),
       ]),

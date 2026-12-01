@@ -1,4 +1,5 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import type { AuthUser } from '../auth/auth-user.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PointsService } from '../points/points.service.js';
@@ -22,6 +23,18 @@ export class WeighingService {
    * add the weight to a warehouse batch, set the shipment status and notify the user.
    * If any step fails nothing is saved. Sending the same weighing twice returns the first result.
    */
+  /**
+   * Weighings are signed by an employee profile. A driver who weighs at the customer gets one on first use,
+   * in the first warehouse, so both field roles use the same weighing path and the same checks.
+   */
+  async weigherId(user: AuthUser): Promise<number> {
+    if (user.role !== 'driver') return user.id;
+    const warehouse = await this.prisma.warehouse.findFirst({ orderBy: { id: 'asc' }, select: { id: true } });
+    if (!warehouse) throw new ConflictException({ code: 'setup_incomplete', message: 'No warehouse is set up yet.' });
+    await this.prisma.employee.upsert({ where: { userId: user.id }, update: {}, create: { userId: user.id, warehouseId: warehouse.id, position: 'Field driver' } });
+    return user.id;
+  }
+
   weigh(employeeUserId: number, shipmentId: number, dto: WeighDto) {
     return this.prisma.$transaction(async (tx) => {
       // Lock the shipment row so two simultaneous submits are handled one after the other.
