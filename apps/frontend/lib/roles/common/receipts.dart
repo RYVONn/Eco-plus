@@ -32,7 +32,7 @@ class ReceiptsPage extends ConsumerWidget {
       appBar: RoleBar(title: t('الإيصالات', 'Receipts')),
       body: list.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => Center(child: Text(t('مقدرناش نحمّل الإيصالات', 'Could not load receipts'))),
+        error: (_, _) => Center(child: Text(t('مقدرناش نحمّل الإيصالات', 'Could not load receipts'))),
         data: (rows) => RefreshIndicator(
           onRefresh: () async => ref.refresh(_receiptsProvider.future),
           child: ListView(padding: const EdgeInsets.all(16), children: [
