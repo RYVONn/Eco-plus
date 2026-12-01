@@ -57,7 +57,7 @@ export async function registerCustomer(app: App, role: 'citizen' | 'business' = 
     ...uniqueContact(),
     password: TEST_PASSWORD,
     role,
-    ...(role === 'business' ? { businessName: 'Corner Cafe', businessType: 'cafe' } : {}),
+    ...(role === 'business' ? { businessName: 'Corner Cafe', businessType: 'cafe', commercialRegNo: 'CR-123456' } : {}),
   };
   const res = await request(app.getHttpServer()).post('/auth/register').send(body).expect(201);
   return { id: res.body.user.id, token: res.body.accessToken, role };

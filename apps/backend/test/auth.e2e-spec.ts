@@ -50,11 +50,23 @@ describe('Authentication', () => {
         businessName: 'Corner Cafe',
         businessType: 'cafe',
       })
+      .expect(422);
+    await http()
+      .post('/auth/register')
+      .send({
+        name: 'Cafe Owner',
+        ...contact,
+        password: TEST_PASSWORD,
+        role: 'business',
+        businessName: 'Corner Cafe',
+        businessType: 'cafe',
+        commercialRegNo: 'CR-123456',
+      })
       .expect(201);
   });
 
   it('lets anyone ask for a driver, buyer or admin account but keeps it inactive until an admin approves', async () => {
-    for (const body of [{ role: 'admin' }, { role: 'driver', licenseNo: 'LIC-9' }, { role: 'factory', companyName: 'New Plant' }]) {
+    for (const body of [{ role: 'admin' }, { role: 'driver', licenseNo: 'LIC-9' }, { role: 'factory', companyName: 'New Plant', commercialRegNo: 'CR-998877' }]) {
       const contact = uniqueContact();
       const res = await http().post('/auth/register').send({ name: 'Newcomer', ...contact, password: TEST_PASSWORD, ...body }).expect(201);
       expect(res.body.pendingApproval).toBe(true);
