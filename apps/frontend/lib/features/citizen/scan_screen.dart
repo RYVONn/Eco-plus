@@ -13,6 +13,7 @@ import '../../app/theme.dart';
 import '../../core/api.dart';
 import '../../widgets/motion.dart';
 import 'citizen_data.dart';
+import 'prep_guide.dart';
 
 const _materials = ['plastic', 'paper', 'cardboard', 'glass', 'aluminium', 'metal', 'mixed'];
 
@@ -189,6 +190,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                     onSelected: (_) => setState(() => _material = m),
                   ),
               ]),
+              PrepGuide(material: _material, ar: s.ar),
               const SizedBox(height: 24),
               Row(children: [
                 Expanded(child: _label(t, c, s.fillLevel, bottom: 0)),
