@@ -13,11 +13,11 @@ import { WeighingService } from './weighing.service.js';
 export class WeighingController {
   constructor(private readonly weighing: WeighingService) {}
 
-  @Roles('employee')
+  @Roles('employee', 'driver')
   @HttpCode(201)
   @Post(':id/weigh')
   @ApiOperation({
-    summary: 'Weigh a collected shipment: accept (material, weight, grade) or reject (reason). 201 the first time, 200 when the same weighing is sent again.',
+    summary: 'Weigh a collected shipment (employee, or a driver at the customer): accept (material, weight, grade) or reject (reason). 201 the first time, 200 when the same weighing is sent again.',
   })
   async weigh(
     @CurrentUser() user: AuthUser,
@@ -25,7 +25,7 @@ export class WeighingController {
     @Body(new ZodValidationPipe(weighSchema)) dto: WeighDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const result = await this.weighing.weigh(user.id, id, dto);
+    const result = await this.weighing.weigh(await this.weighing.weigherId(user), id, dto);
     if (result.replay) res.status(200);
     return result;
   }

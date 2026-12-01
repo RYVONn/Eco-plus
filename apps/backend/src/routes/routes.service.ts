@@ -29,7 +29,7 @@ const routeInclude = {
           gpsLat: true,
           gpsLng: true,
           handoverCode: true,
-          request: { select: { scan: { select: { user: { select: { name: true, phone: true } } } } } },
+          request: { select: { scan: { select: { notes: true, fillLevel: true, user: { select: { name: true, phone: true } } } } } },
         },
       },
     },
