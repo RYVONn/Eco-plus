@@ -10,7 +10,11 @@ import {
   type OtpVerifyDto,
   type RefreshDto,
   type RegisterDto,
+  forgotPasswordSchema,
+  type ForgotPasswordDto,
   loginSchema,
+  resetPasswordSchema,
+  type ResetPasswordDto,
   totpCodeSchema,
   type TotpCodeDto,
   otpRequestSchema,
@@ -65,6 +69,22 @@ export class AuthController {
   @ApiOperation({ summary: 'Admin: turn two-factor off with a current code' })
   totpDisable(@CurrentUser() user: AuthUser, @Body(new ZodValidationPipe(totpCodeSchema)) dto: TotpCodeDto) {
     return this.auth.totpDisable(user.id, dto.code);
+  }
+
+  @Public()
+  @HttpCode(200)
+  @Post('auth/password/forgot')
+  @ApiOperation({ summary: 'Send a 6-digit password reset code to the account email or phone. Same answer whether or not the account exists' })
+  forgotPassword(@Body(new ZodValidationPipe(forgotPasswordSchema)) dto: ForgotPasswordDto) {
+    return this.auth.forgotPassword(dto);
+  }
+
+  @Public()
+  @HttpCode(200)
+  @Post('auth/password/reset')
+  @ApiOperation({ summary: 'Set a new password with the code. Signs the account out on every device' })
+  resetPassword(@Body(new ZodValidationPipe(resetPasswordSchema)) dto: ResetPasswordDto) {
+    return this.auth.resetPassword(dto);
   }
 
   @Public()

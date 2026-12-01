@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/session.dart';
+import '../features/auth/forgot_password_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/phone_login_screen.dart';
 import '../features/auth/register_screen.dart';
@@ -34,7 +35,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (session.isLoading) return null;
       final user = session.value;
       final atLogin = state.matchedLocation == '/login';
-      final atRegister = state.matchedLocation == '/register' || state.matchedLocation == '/phone';
+      final atRegister = state.matchedLocation == '/register' || state.matchedLocation == '/phone' || state.matchedLocation == '/forgot';
       if (state.matchedLocation == '/site') return null;
       if (user == null) return atLogin || atRegister ? null : '/login';
       return atLogin || atRegister || state.matchedLocation == '/' ? homeFor(user) : null;
@@ -43,6 +44,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/', pageBuilder: (_, st) => _page(st, const _Splash())),
       GoRoute(path: '/login', pageBuilder: (_, st) => _page(st, const LoginScreen())),
       GoRoute(path: '/phone', pageBuilder: (_, st) => _page(st, const PhoneLoginScreen())),
+      GoRoute(path: '/forgot', pageBuilder: (_, st) => _page(st, const ForgotPasswordScreen())),
       GoRoute(path: '/register', pageBuilder: (_, st) => _page(st, const RegisterScreen())),
       GoRoute(path: '/home', pageBuilder: (_, st) => _page(st, const CitizenShell())),
       GoRoute(path: '/scan', pageBuilder: (_, st) => _page(st, const ScanScreen(), rise: true)),

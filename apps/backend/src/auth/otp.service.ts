@@ -27,7 +27,14 @@ export class OtpService {
     return createHmac('sha256', key).update(`${phone}:${code}`).digest('hex');
   }
 
-  async request(phone: string): Promise<{ expiresInSeconds: number; resendAfterSeconds: number }> {
+  /**
+   * `phone` is the key the code is stored under. Sign-in uses the phone number; password reset uses
+   * "reset:<identifier>", so a code for one purpose never works for the other. `to` is where it is delivered.
+   */
+  async request(
+    phone: string,
+    delivery: { to?: string; channel?: 'sms' | 'email'; subject?: string; text?: (code: string) => string } = {},
+  ): Promise<{ expiresInSeconds: number; resendAfterSeconds: number }> {
     const now = Date.now();
     const recent = await this.prisma.otpCode.findMany({
       where: { phone, failedAt: null, createdAt: { gt: new Date(now - HOUR_MS) } },
@@ -59,7 +66,8 @@ export class OtpService {
     });
     if (!devCode) {
       try {
-        await this.sms.send(phone, `EcoPlus code: ${code}. It works for 5 minutes. Do not share it.`);
+        const text = delivery.text ? delivery.text(code) : `EcoPlus code: ${code}. It works for 5 minutes. Do not share it.`;
+        await this.sms.send(delivery.to ?? phone, text, { channel: delivery.channel, subject: delivery.subject });
       } catch (e) {
         await this.prisma.otpCode.update({ where: { id: row.id }, data: { failedAt: new Date() } });
         this.log.error(`SMS failed for ${phone}: ${(e as Error).message}`);

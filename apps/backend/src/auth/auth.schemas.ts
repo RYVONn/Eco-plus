@@ -56,6 +56,16 @@ export const otpVerifySchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),
 });
 
+export const forgotPasswordSchema = z.object({ identifier: z.string().trim().min(3).max(254) });
+
+export const resetPasswordSchema = z.object({
+  identifier: z.string().trim().min(3).max(254),
+  code: z.string().regex(/^[0-9]{6}$/, 'The code is 6 digits'),
+  newPassword: password,
+});
+
+export type ForgotPasswordDto = z.infer<typeof forgotPasswordSchema>;
+export type ResetPasswordDto = z.infer<typeof resetPasswordSchema>;
 export type OtpRequestDto = z.infer<typeof otpRequestSchema>;
 export type OtpVerifyDto = z.infer<typeof otpVerifySchema>;
 export type RegisterDto = z.infer<typeof registerSchema>;
