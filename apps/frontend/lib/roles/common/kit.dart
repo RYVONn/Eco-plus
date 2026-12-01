@@ -41,7 +41,7 @@ class RoleBar extends ConsumerWidget implements PreferredSizeWidget {
     return AppBar(
       automaticallyImplyLeading: false,
       leading: back && Navigator.of(context).canPop() ? IconButton(icon: const BackButtonIcon(), onPressed: () => Navigator.of(context).pop()) : null,
-      title: Text(title, style: Theme.of(context).textTheme.titleLarge),
+      title: Row(mainAxisSize: MainAxisSize.min, children: [const LogoMark(size: 34), const SizedBox(width: 10), Flexible(child: Text(title, style: Theme.of(context).textTheme.titleLarge, overflow: TextOverflow.ellipsis))]),
       actions: [
         ...actions,
         TextButton(onPressed: ref.read(arabicProvider.notifier).toggle, child: Text(s.language)),

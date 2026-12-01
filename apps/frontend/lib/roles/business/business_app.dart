@@ -1030,7 +1030,7 @@ class _CertificatePage extends ConsumerWidget {
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(gradient: EcoColors.canopyGradient, borderRadius: BorderRadius.circular(kRadius)),
           child: Column(children: [
-            const LogoMark(size: 56, onDark: true),
+            const LogoMark(size: 80, onDark: true),
             const SizedBox(height: 14),
             Text(_bizName(t, s), style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white), textAlign: TextAlign.center),
             const SizedBox(height: 6),

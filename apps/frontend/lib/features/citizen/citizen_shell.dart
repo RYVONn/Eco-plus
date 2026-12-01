@@ -57,7 +57,7 @@ class _Header extends ConsumerWidget {
     final unread = ref.watch(unreadProvider).value ?? 0;
     final t = Theme.of(context).textTheme;
     return Row(children: [
-      const LogoMark(size: 40),
+      const LogoMark(size: 56),
       const SizedBox(width: 12),
       Expanded(child: Text(s.hello((user?.name ?? '').split(' ').first), style: t.titleLarge, overflow: TextOverflow.ellipsis)),
       IconButton(

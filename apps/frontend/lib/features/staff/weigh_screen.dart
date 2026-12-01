@@ -105,7 +105,7 @@ class _WeighScreenState extends ConsumerState<WeighScreen> {
             constraints: const BoxConstraints(maxWidth: 480),
             child: ListView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 24), children: [
               Row(children: [
-                const LogoMark(size: 40),
+                const LogoMark(size: 56),
                 const SizedBox(width: 12),
                 Expanded(child: Text(s.weighTitle, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
                 IconButton(icon: Icon(Icons.translate_rounded, color: c.ink), onPressed: ref.read(arabicProvider.notifier).toggle),

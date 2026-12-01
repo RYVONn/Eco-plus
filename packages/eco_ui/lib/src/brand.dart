@@ -60,7 +60,7 @@ class Wordmark extends StatelessWidget {
     final base = color ?? context.eco.ink;
     return Directionality(
       textDirection: TextDirection.ltr,
-      child: Text('ecoplus', style: TextStyle(fontFamily: kFont, fontSize: size, fontWeight: FontWeight.w700, letterSpacing: -0.5, height: 1, color: base)),
+      child: Text('EcoPlus', style: TextStyle(fontFamily: kFont, fontSize: size, fontWeight: FontWeight.w700, letterSpacing: -0.5, height: 1, color: base)),
     );
   }
 }

@@ -44,7 +44,7 @@ class _PortalShellState extends ConsumerState<PortalShell> {
       });
 
   Widget _nav(Tx t, {VoidCallback? onPick}) => ListView(padding: const EdgeInsets.all(12), children: [
-        const Padding(padding: EdgeInsets.fromLTRB(8, 8, 8, 12), child: Row(children: [LogoMark(size: 28), SizedBox(width: 8), Flexible(child: Wordmark(size: 22))])),
+        const Padding(padding: EdgeInsets.fromLTRB(8, 8, 8, 12), child: Row(children: [LogoMark(size: 40), SizedBox(width: 8), Flexible(child: Wordmark(size: 22))])),
         for (final g in widget.nav) ...[
           Padding(padding: const EdgeInsets.fromLTRB(8, 14, 8, 6), child: Text(_tx(t, g.$1), style: Theme.of(context).textTheme.labelMedium?.copyWith(color: context.eco.inkSoft))),
           for (final id in g.$2)

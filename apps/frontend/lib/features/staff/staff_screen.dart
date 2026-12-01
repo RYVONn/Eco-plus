@@ -21,7 +21,7 @@ class StaffScreen extends ConsumerWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const LogoMark(size: 56),
+              const LogoMark(size: 80),
               const SizedBox(height: 20),
               Text(s.hello(user?.name ?? ''), style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),

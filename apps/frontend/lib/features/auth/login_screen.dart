@@ -70,7 +70,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   child: SizedBox(
                     width: double.infinity,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const LogoMark(size: 56, animate: true, onDark: true),
+                      const LogoMark(size: 88, animate: true, onDark: true),
                       const SizedBox(height: 34),
                       const Wordmark(size: 40, color: EcoColors.onCanopy).fadeUp(index: 2),
                       const SizedBox(height: 10),

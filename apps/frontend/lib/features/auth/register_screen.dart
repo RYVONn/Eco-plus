@@ -117,7 +117,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               child: Form(
                 key: _form,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const LogoMark(size: 48),
+                  const LogoMark(size: 72),
                   const SizedBox(height: 16),
                   Text(s.createAccount, style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
                   const SizedBox(height: 4),
