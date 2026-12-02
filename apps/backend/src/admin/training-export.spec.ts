@@ -17,11 +17,15 @@ describe('trainingToCsv', () => {
         finalContentType: 'glass',
         weighedMaterial: 'Glass',
         weighedKg: '4.250',
+        labelContentType: 'glass',
+        labelFillLevel: 0.8,
+        labelContamination: 0.1,
+        datasetSplit: 'test',
       },
     ]);
     const [header, line, end] = csv.split('\n');
-    expect(header.split(',')).toHaveLength(13);
-    expect(line).toBe('7,2026-11-24T10:00:00.000Z,/uploads/a.png,v1,ai,plastic,0.5,0.9,,true,glass,Glass,4.250');
+    expect(header.split(',')).toHaveLength(17);
+    expect(line).toBe('7,2026-11-24T10:00:00.000Z,/uploads/a.png,v1,ai,plastic,0.5,0.9,,true,glass,Glass,4.250,glass,0.8,0.1,test');
     expect(end).toBe('');
   });
 
@@ -45,6 +49,10 @@ describe('trainingToCsv', () => {
         finalContentType: 'paper',
         weighedMaterial: null,
         weighedKg: null,
+        labelContentType: null,
+        labelFillLevel: null,
+        labelContamination: null,
+        datasetSplit: null,
       },
     ]);
     expect(csv.split('\n')[1]).toContain("'=cmd");
