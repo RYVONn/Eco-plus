@@ -176,7 +176,7 @@ class AdminNotifier extends Notifier<AdminState> {
       final users = <Map<String, dynamic>>[];
       int? cursor;
       for (var i = 0; i < 6; i++) {
-        final page = (await dio.get('/admin/users', queryParameters: {'limit': 50, if (cursor != null) 'cursor': cursor})).data as Map<String, dynamic>;
+        final page = (await dio.get('/admin/users', queryParameters: {'limit': 50, 'cursor': ?cursor})).data as Map<String, dynamic>;
         users.addAll((page['items'] as List).cast<Map<String, dynamic>>());
         cursor = (page['nextCursor'] as num?)?.toInt();
         if (cursor == null) break;
