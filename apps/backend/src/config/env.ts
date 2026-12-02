@@ -16,6 +16,7 @@ const envSchema = z.object({
   REFRESH_TTL_DAYS: z.coerce.number().int().positive().default(30),
   CORS_ORIGINS: z.string().default(''),
   THROTTLE_LIMIT: z.coerce.number().int().positive().default(120),
+  WRITE_THROTTLE_LIMIT: z.coerce.number().int().positive().default(30),
   AUTH_THROTTLE_LIMIT: z.coerce.number().int().positive().default(10),
   // Reverse proxies in front of the API (Coolify's Traefik is 1). Rate limits need it to see the real client IP.
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),

@@ -1,5 +1,4 @@
 import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Query, Res } from '@nestjs/common';
-import { Throttle } from '../common/rate-limit.js';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { type AuthUser, CurrentUser } from '../auth/auth-user.js';
@@ -20,7 +19,6 @@ export class RequestsController {
   ) {}
 
   @Roles('citizen', 'business')
-  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @Post()
   @ApiOperation({ summary: 'Request a pickup for one of my scans. 201 with a shipment when ready or merged, 200 with decision "wait" when not full enough.' })
   async create(

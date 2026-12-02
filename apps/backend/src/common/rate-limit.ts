@@ -22,7 +22,7 @@ interface Limiter {
   name: string;
   ttl: number;
   limit: number;
-  applies: (url: string) => boolean;
+  applies: (url: string, method: string) => boolean;
 }
 
 interface Hit {
@@ -53,6 +53,13 @@ export class RateLimitGuard implements CanActivate {
         applies: (url) => url.startsWith('/auth'),
       },
       {
+        // Scan, pickup request and photo upload: the calls abuse would use.
+        name: 'write',
+        ttl: 60_000,
+        limit: config.get('WRITE_THROTTLE_LIMIT', { infer: true }),
+        applies: (url, method) => method === 'POST' && /^\/(scans|pickup-requests|uploads\/image)(\?|$)/.test(url),
+      },
+      {
         // Each phone code costs an SMS, so one IP address gets a small hourly allowance.
         name: 'otp',
         ttl: 3_600_000,
@@ -77,7 +84,7 @@ export class RateLimitGuard implements CanActivate {
     const route = `${context.getClass().name}.${context.getHandler().name}`;
     const tracker = req.ip ?? 'unknown';
     for (const limiter of this.limiters) {
-      if (!limiter.applies(req.url)) continue;
+      if (!limiter.applies(req.url, req.method)) continue;
       const { limit, ttl } = overrides[limiter.name] ?? limiter;
       const key = `${limiter.name}:${route}:${tracker}`;
       let hit = this.hits.get(key);
