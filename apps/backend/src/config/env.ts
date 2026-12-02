@@ -27,6 +27,8 @@ const envSchema = z.object({
   BUSINESS_READY_FILL_THRESHOLD: z.coerce.number().min(0).max(1).default(0.4),
   // A scan's AI fill level only drives the pickup decision when the model is at least this sure; otherwise the user's own fill level is used.
   AI_CONFIDENCE_THRESHOLD: z.coerce.number().min(0).max(1).default(0.8),
+  // The model version the app should use. Empty until a model is trained and shipped; the app then keeps asking the user for the material.
+  AI_MODEL_VERSION: z.string().trim().min(1).max(40).optional(),
   // How many kg a full bag holds. Used only to compare the AI fill level with the weighed kg in the accuracy report. Placeholder until measured.
   AI_BAG_CAPACITY_KG: z.coerce.number().positive().default(10),
   // Decision rule v2: a bag below the threshold is still collected when another open shipment is
