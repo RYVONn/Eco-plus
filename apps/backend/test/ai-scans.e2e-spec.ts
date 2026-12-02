@@ -159,3 +159,25 @@ describe('AI scans, training consent and AI reports', () => {
     });
   });
 });
+
+describe('GET /ai/config', () => {
+  let app: INestApplication;
+  beforeAll(async () => {
+    app = await createTestApp();
+  });
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('tells the app there is no model yet, with the classes and the threshold', async () => {
+    const c = await registerCustomer(app);
+    const res = await request(app.getHttpServer()).get('/ai/config').set({ Authorization: `Bearer ${c.token}` }).expect(200);
+    expect(res.body).toMatchObject({ enabled: false, modelVersion: null, fallback: 'manual' });
+    expect(res.body.confidenceThreshold).toBeGreaterThan(0);
+    expect(res.body.classes).toEqual(expect.arrayContaining(['plastic', 'paper', 'glass', 'mixed']));
+  });
+
+  it('needs a login', async () => {
+    await request(app.getHttpServer()).get('/ai/config').expect(401);
+  });
+});
