@@ -53,7 +53,8 @@ class BuyerApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final onboarded = ref.watch(buyerOnboardedProvider);
+    final user = ref.watch(sessionProvider).value;
+    final onboarded = ref.watch(buyerOnboardedProvider) || (user != null && !user.isDemo);
     return Navigator(key: ValueKey(onboarded), onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => onboarded ? const _Tabs() : const _SignupPage()));
   }
 }
