@@ -1,0 +1,42 @@
+name: Seed demo data
+
+on:
+  workflow_dispatch:
+    inputs:
+      password:
+        description: Password for the demo accounts
+        default: EcoDemo2026
+      api_url:
+        description: Production API address, used to check that the demo accounts can sign in
+        default: https://ecoplus-api.vercel.app
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/backend
+    env:
+      DATABASE_URL: ${{ secrets.DEMO_DATABASE_URL }}
+      DEMO_PASSWORD: ${{ inputs.password }}
+      DEMO_CONFIRM: 'yes'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: apps/backend/.nvmrc
+          cache: npm
+          cache-dependency-path: apps/backend/package-lock.json
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run db:seed-ref
+      - run: npm run db:seed-demo
+      - name: Demo accounts can sign in
+        run: |
+          fail=0
+          for role in citizen cafe driver employee factory; do
+            code=$(curl -s -o /tmp/r.json -w '%{http_code}' -X POST "${{ inputs.api_url }}/auth/login" -H 'content-type: application/json' -d "{\"identifier\":\"demo.${role}@demo.ecoplus.test\",\"password\":\"${DEMO_PASSWORD}\"}")
+            echo "$role -> HTTP $code"
+            [ "$code" = "200" ] || [ "$code" = "201" ] || fail=1
+          done
+          exit $fail
