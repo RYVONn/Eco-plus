@@ -1,5 +1,5 @@
 // One-time demo data on the production database, run right after the migrations of a production build.
-// It skips itself once the demo citizen exists, and it never fails the deploy. Remove it from vercel-build when the demo is over.
+// It skips itself once the demo admin exists, and it never fails the deploy. Remove it from vercel-build when the demo is over.
 import { spawnSync } from 'node:child_process';
 import pg from 'pg';
 
@@ -11,7 +11,7 @@ const env = { ...process.env, DATABASE_URL: url, DEMO_CONFIRM: 'yes', DEMO_PASSW
 try {
   const client = new pg.Client({ connectionString: url });
   await client.connect();
-  const demo = await client.query(`select 1 from users where email = 'demo.citizen@demo.ecoplus.test'`);
+  const demo = await client.query(`select 1 from users where email = 'demo.admin@demo.ecoplus.test'`);
   const levels = await client.query('select count(*)::int as n from levels');
   await client.end();
   if (demo.rowCount > 0) {

@@ -45,6 +45,7 @@ const NAMED: Plan[] = [
   { email: 'demo.cafe@demo.ecoplus.test', name: 'Bleu Cafe', phone: '+201900000002', role: 'business' },
   { email: 'demo.driver@demo.ecoplus.test', name: 'Karim Driver', phone: '+201900000003', role: 'driver' },
   { email: 'demo.employee@demo.ecoplus.test', name: 'Mona Employee', phone: '+201900000004', role: 'employee' },
+  { email: 'demo.admin@demo.ecoplus.test', name: 'Demo Admin', phone: '+201900000006', role: 'admin' },
   { email: 'demo.factory@demo.ecoplus.test', name: 'Nile Plastics Buyer', phone: '+201900000005', role: 'factory', extra: 'Nile Plastics' },
 ];
 
