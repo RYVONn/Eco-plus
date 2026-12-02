@@ -1,5 +1,7 @@
 # Release builds (MOA-268)
 
+How to publish on Google Play and the App Store: see `store-publishing.md`. The GitHub workflow **Release builds** builds the signed APK and AAB (and, optionally, an unsigned iOS check build).
+
 What is ready in the repository and what each person still has to do. Nothing here was built or installed by the author of this page: run each command, and write the result in the table at the bottom.
 
 ## State today
@@ -9,7 +11,7 @@ What is ready in the repository and what each person still has to do. Nothing he
 | Android app name and id | `EcoPlus`, `com.ecoplus.ecoplus_app` (change the id before the first store upload; it cannot change later) |
 | Version | `1.0.0+1` in `apps/frontend/pubspec.yaml` (`name+build`; raise the build number for every upload) |
 | Android release signing | Wired to `apps/frontend/android/key.properties`; without that file it silently uses the debug key (not for distribution) |
-| Launcher icon and splash | Still the Flutter defaults. Needs a brand icon file from the team |
+| Launcher icon | EcoPlus brand icon on Android (adaptive), iOS and web. Splash screen is still the default white |
 | Crash reporting | Not set up in the apps (backend has Sentry). Firebase is imported for push but `google-services.json` is not in the repository |
 | iOS | Project exists. Needs an Apple Developer account (paid, yearly) for TestFlight; skip if no iPhone users in the pilot |
 | Web (dashboard and app) | `vercel.json` in each app builds with `API_URL=https://ecoplus-api.vercel.app`. Change the URL to the real production API |

@@ -92,6 +92,9 @@ class S {
   // Scan
   String get scanTitle => _('صوّر شنطتك', 'Scan your bag');
   String get photo => _('صورة الشنطة', 'Bag photo');
+  String get photoTips => _(
+      'افتح الشنطة وصوّرها من فوق، الشنطة كلها في الصورة\nضوء كويس من غير فلاش ولا اهتزاز\nشنطة واحدة في الصورة\nمن غير وشوش أو أوراق شخصية أو رقم البيت',
+      'Open the bag and shoot it from above, whole bag in the frame\nGood light, no flash glare, no blur\nOne bag per photo\nNo faces, ID papers or house numbers');
   String get photoHint => _('التقط صورة أو اختر من المعرض', 'Take a photo or choose from the gallery');
   String get camera => _('الكاميرا', 'Camera');
   String get gallery => _('المعرض', 'Gallery');

@@ -175,7 +175,17 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                         ]),
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 10),
+              for (final tip in s.photoTips.split('\n'))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 2),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Icon(Icons.check_rounded, size: 16, color: c.primary),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text(tip, style: t.bodySmall?.copyWith(color: c.inkSoft))),
+                  ]),
+                ),
+              const SizedBox(height: 22),
               _label(t, c, s.material),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final m in _materials)

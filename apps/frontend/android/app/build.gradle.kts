@@ -6,6 +6,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Push notifications: the Firebase plugin is applied only when google-services.json is present (see docs/release/store-publishing.md).
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 // Release signing: create android/key.properties (never committed) as described in docs/release/release-guide.md.
 val keyProperties = Properties().apply {
     val file = rootProject.file("key.properties")
@@ -23,7 +28,6 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.ecoplus.ecoplus_app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.

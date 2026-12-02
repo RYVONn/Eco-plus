@@ -41,7 +41,12 @@ Future<void> _register(Ref ref) async {
     if (initial != null) open(initial);
 
     final token = await messaging.getToken();
-    if (token != null) await send(token);
+    if (token != null) {
+      await send(token);
+      final hooks = ref.read(logoutHooksProvider);
+      hooks.clear();
+      hooks.add(() => ref.read(dioProvider).delete('/me/device-tokens/${Uri.encodeComponent(token)}'));
+    }
     messaging.onTokenRefresh.listen(send);
   } catch (e) {
     debugPrint('Push is off: $e');
