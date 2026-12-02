@@ -1,6 +1,6 @@
 # Security checklist (MOA-265)
 
-Reviewed on 28 Nov 2026 against `main`. **Done** = in the code and covered by a test or a command that was run. **Accepted** = a known risk, with the reason. **Open** = still to do, with the owner.
+Reviewed on 28 Nov 2026 and again on 3 Dec 2026 against `main`. **Done** = in the code and covered by a test or a command that was run. **Accepted** = a known risk, with the reason. **Open** = still to do, with the owner.
 
 ## Authentication
 
@@ -26,7 +26,7 @@ Reviewed on 28 Nov 2026 against `main`. **Done** = in the code and covered by a 
 | --- | --- | --- |
 | Validation | Done | Every body and query goes through a zod schema. |
 | SQL | Done | Prisma everywhere. The few raw queries use tagged templates (parameterised); there is no `$queryRawUnsafe`. |
-| Uploads | Done, reviewed | Photo type is decided by magic bytes (JPEG, PNG), never by name or header. The stored name is 128 random bits plus the extension and the download route only accepts that exact pattern, so `../` and other paths give 404 (tested). Size limit `MAX_UPLOAD_MB`. Files are served only to signed-in users with `nosniff` and `private` cache headers. In production they live in a private Vercel Blob store. **Open:** images are not resized or re-encoded, so EXIF data (including GPS) stays in stored photos. |
+| Uploads | Done, reviewed | Photo type is decided by magic bytes (JPEG, PNG), never by name or header. The stored name is 128 random bits plus the extension and the download route only accepts that exact pattern, so `../` and other paths give 404 (tested). Size limit `MAX_UPLOAD_MB`. Files are served only to signed-in users with `nosniff` and `private` cache headers. In production they live in a private Vercel Blob store. Location and camera metadata (EXIF, XMP, PNG text chunks) is stripped before a photo is stored (`strip-metadata.ts`, tested); the pixels are not re-encoded. |
 
 ## Secrets
 
@@ -56,7 +56,7 @@ Reviewed on 28 Nov 2026 against `main`. **Done** = in the code and covered by a 
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Backend packages | Done | `npm audit --omit=dev` reports 0 problems. Two were fixed with `overrides` in `package.json`: `zod` (pulled in by `@vercel/blob`) and `effect` (pulled in by the Prisma CLI). Remove the overrides once those packages ship fixed versions. |
+| Backend packages | Done | `npm audit --omit=dev` reports 0 problems. Two were fixed with `overrides` in `package.json`: `zod` (pulled in by `@vercel/blob`) and `effect` (pulled in by the Prisma CLI); `cross-spawn` is pinned to 7.0.7 or later (a critical advisory in a Prisma dev dependency, found on 3 Dec). Remove the overrides once those packages ship fixed versions. |
 | Flutter packages | Open | `flutter pub outdated` and a review were not run (no Flutter in the review environment). |
 | Updates | Open | Minor updates for NestJS and others are available; apply them in a separate pull request with the full test run. |
 
@@ -64,10 +64,18 @@ Reviewed on 28 Nov 2026 against `main`. **Done** = in the code and covered by a 
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Scan, request and login | Accepted | One global limit (`THROTTLE_LIMIT`, per IP) plus the stricter auth limits. Scan and request have no own limit. Revisit if abuse shows up. |
+| Scan, request, photo upload and login | Done | One global limit (`THROTTLE_LIMIT`, per IP), the stricter auth limits, and 30 a minute per IP on `POST /scans`, `POST /pickup-requests` and `POST /uploads/image`. Counters are per serverless instance (accepted for the pilot). |
 
 ## Legal
 
 | Item | Status | Notes |
 | --- | --- | --- |
 | Personal data law | Open | Needs the legal check in the Business track (Egypt's data protection law). Not a code task. |
+
+## Needs the owner (not a code task)
+
+1. Enrol every admin in two-factor sign-in and set `TOTP_ENCRYPTION_KEY` in production.
+2. Create a limited database role on Neon for the app and keep a separate role for migrations.
+3. Change the admin password that was shared in chat, and delete `.env.prod` and `.env.local` from `apps/backend`.
+4. Egypt's data protection law check, then link the privacy policy in the app and the store listing.
+5. Run `flutter pub outdated` and review the Flutter packages on a machine with Flutter.

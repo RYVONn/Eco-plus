@@ -1,4 +1,5 @@
 import { Controller, Get, Header, Param, Post, StreamableFile, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Throttle } from '../common/rate-limit.js';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../auth/roles.decorator.js';
@@ -11,6 +12,7 @@ export class UploadsController {
   constructor(private readonly uploads: UploadsService) {}
 
   @Roles('citizen', 'business', 'admin', 'employee', 'driver')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @Post('image')
   @UseInterceptors(FileInterceptor('file'))
   @ApiConsumes('multipart/form-data')

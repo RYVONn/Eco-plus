@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
+import { Throttle } from '../common/rate-limit.js';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { type AuthUser, CurrentUser } from '../auth/auth-user.js';
 import { Roles } from '../auth/roles.decorator.js';
@@ -14,6 +15,7 @@ export class ScansController {
   constructor(private readonly scans: ScansService) {}
 
   @Roles('citizen', 'business')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @Post()
   @ApiOperation({ summary: 'Record a bag: photo URL, material type, fill level and location. A scan from the AI also carries model version, AI fill level, contamination, confidence and the user correction; the AI fill level drives the pickup decision only at or above AI_CONFIDENCE_THRESHOLD' })
   create(@CurrentUser() user: AuthUser, @Body(new ZodValidationPipe(createScanSchema)) dto: CreateScanDto) {

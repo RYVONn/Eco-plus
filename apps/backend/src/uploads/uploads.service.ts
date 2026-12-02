@@ -4,6 +4,7 @@ import { mkdir, rm, stat, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { del, get, put } from '@vercel/blob';
+import { stripMetadata } from './strip-metadata.js';
 import { Injectable, Logger, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../config/env.js';
@@ -51,10 +52,11 @@ export class UploadsService {
     if (!type) {
       throw new UnprocessableEntityException({ code: 'unsupported_file', message: 'Only JPEG and PNG photos are accepted.' });
     }
+    const body = stripMetadata(file.buffer);
     // Random name: the original file name is never used.
     const name = `${randomBytes(16).toString('hex')}.${type}`;
     if (this.blobToken) {
-      await put(this.blobPath(name), file.buffer, {
+      await put(this.blobPath(name), body, {
         access: 'private',
         addRandomSuffix: false,
         contentType: type === 'png' ? 'image/png' : 'image/jpeg',
@@ -62,7 +64,7 @@ export class UploadsService {
       });
     } else {
       await mkdir(this.dir, { recursive: true });
-      await writeFile(join(this.dir, name), file.buffer, { flag: 'wx' });
+      await writeFile(join(this.dir, name), body, { flag: 'wx' });
     }
     return { url: `/uploads/${name}` };
   }

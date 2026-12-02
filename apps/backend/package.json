@@ -75,6 +75,7 @@
   },
   "overrides": {
     "effect": "^3.22.1",
-    "zod": "$zod"
+    "zod": "$zod",
+    "cross-spawn": "^7.0.7"
   }
 }
