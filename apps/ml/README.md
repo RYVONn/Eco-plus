@@ -1,0 +1,28 @@
+# EcoPlus bag model (MOA-256, 258, 259)
+
+Trains a small image model (MobileNetV3-Small) that says what is in a bag (plastic, paper, cardboard, glass, metal, mixed, other) and estimates fill level and contamination. Run it on Google Colab (free GPU) or any computer with Python 3.10+.
+
+Only the labelled photos are used. Contract with the app: `docs/ai/model-contract.md`. How to collect and label: `docs/ai/dataset-guide.md`.
+
+## The loop
+
+1. **Collect.** In the app, sign in as a citizen, turn on "use my photos for training" and scan real bags (different materials, light, fill levels). Staff can do the same.
+2. **Label.** Admin app > AI > Label photos. Aim for about 150 per class. `GET /admin/ai/dataset` shows what is missing.
+3. **Download.**
+   ```
+   pip install -r requirements.txt
+   ECO_API=https://ecoplus-api.vercel.app ECO_EMAIL=<admin email> ECO_PASSWORD=<password> python fetch_data.py
+   ```
+4. **Train.** `python train.py --epochs 15` (minutes on a GPU, longer on CPU). It keeps the best epoch by validation score.
+5. **Check accuracy.** `python evaluate.py` prints accuracy, precision and recall per class, a confusion table (which materials get mixed up) and how often the model is sure. This uses the validation split, run it as often as you like.
+6. **Try your own photos.** Take new photos that are not in the app and run `python predict.py photo1.jpg photo2.jpg`.
+7. **Improve.** Look at the confusion table. Add more photos of the classes that get confused, label them, fetch, train again. Repeat until the numbers are good enough (placeholder target: 85% accuracy and at least 70% recall for every class; agree the real target with the supervisor).
+8. **Final number.** `python evaluate.py --final` reads the locked test split. Run it once, for the report (MOA-258), never to tune the model.
+9. **Ship.** `python export_model.py --version v1`, convert to TFLite, bundle in the app, then set `AI_MODEL_VERSION=v1` on `ecoplus-api` (MOA-259, MOA-260).
+
+## Notes
+
+- Photos from the same bag or the same day should not be spread over train and test. The split is fixed per scan by the backend; when collecting, scan many different bags rather than many photos of one.
+- `python smoke_test.py` checks that the scripts run on fake photos. It says nothing about accuracy.
+- The scripts were run only on fake data so far. The first real run on Colab may need small fixes.
+- TFLite conversion: on Colab `pip install ai-edge-torch`, then convert the `BagNet` in `common.py` with `ai_edge_torch.convert(model, (torch.zeros(1,3,224,224),))`. Not done or tested yet.
