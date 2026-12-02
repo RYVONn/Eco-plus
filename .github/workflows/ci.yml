@@ -58,3 +58,16 @@ jobs:
           sed -i "s#^DATABASE_URL=.*#DATABASE_URL=$DATABASE_URL#" .env.test
           npm run test:e2e
       - run: npm run build
+      - name: Demo data seed runs, is repeatable and keeps points consistent
+        run: |
+          PGPASSWORD=ecoplus psql -h localhost -U ecoplus ecoplus_test -c 'create database ecoplus_demo'
+          export DATABASE_URL=postgresql://ecoplus:ecoplus@localhost:5432/ecoplus_demo
+          npx prisma migrate deploy
+          npm run db:seed-ref
+          export DEMO_PASSWORD=EcoDemo2026 DEMO_CONFIRM=yes
+          npm run db:seed-demo
+          npm run db:seed-demo
+          bad=$(PGPASSWORD=ecoplus psql -h localhost -U ecoplus ecoplus_demo -tA -c 'select count(*) from citizen_profiles c where c."totalPoints" <> coalesce((select sum(points) from points_ledger l where l."userId" = c."userId"), 0)')
+          users=$(PGPASSWORD=ecoplus psql -h localhost -U ecoplus ecoplus_demo -tA -c 'select count(*) from users')
+          echo "users=$users mismatched_totals=$bad"
+          test "$bad" = "0" && test "$users" -gt 150

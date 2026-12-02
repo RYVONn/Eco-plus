@@ -783,6 +783,8 @@ class PointsPage extends ConsumerWidget {
             Text(t(levels[li].$2, levels[li].$3), style: const TextStyle(color: EcoColors.onCanopy)),
           ]),
         ).fadeUp(),
+        const SizedBox(height: 12),
+        const LoyaltyCard(),
         SectionLabel(t('المستويات', 'Levels')),
         for (var i = 0; i < levels.length; i++)
           Padding(
@@ -807,6 +809,57 @@ class PointsPage extends ConsumerWidget {
           const SizedBox(height: 8),
           BigButton(t('المكافآت (معاينة)', 'Rewards (preview)'), outlined: true, onTap: () => pushPage(context, const RewardsPage())),
         ],
+      ]),
+    );
+  }
+}
+
+/// The loyalty card: a stamp for every tenth of the way to the next level. It reads the same balance the weighing adds to.
+class LoyaltyCard extends ConsumerWidget {
+  const LoyaltyCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = ref.watch(txProvider);
+    final st = ref.watch(citizenProvider);
+    final user = ref.watch(sessionProvider).value;
+    final li = levelIndex(st.points);
+    final tier = st.tier;
+    final levelName = tier?.name ?? t(levels[li].$2, levels[li].$3);
+    final from = tier?.minPoints ?? levels[li].$4;
+    final nextMin = tier != null ? tier.nextMin : (li + 1 < levels.length ? levels[li + 1].$4 : null);
+    final nextName = tier != null ? tier.nextName : (li + 1 < levels.length ? t(levels[li + 1].$2, levels[li + 1].$3) : null);
+    final stamps = nextMin == null ? 10 : (((st.points - from) / (nextMin - from)) * 10).floor().clamp(0, 10);
+    final id = (user?.id ?? 0).abs().toString().padLeft(6, '0');
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(color: EcoColors.bloom, borderRadius: BorderRadius.circular(kRadius)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.eco_rounded, color: Color(0xFF0B3D2E)),
+          const SizedBox(width: 8),
+          Expanded(child: Text('EcoPlus', style: Theme.of(context).textTheme.titleMedium?.copyWith(color: const Color(0xFF0B3D2E)))),
+          Text(levelName, style: const TextStyle(color: Color(0xFF0B3D2E), fontWeight: FontWeight.w700)),
+        ]),
+        const SizedBox(height: 14),
+        Text(user?.name ?? '', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: const Color(0xFF0B3D2E))),
+        Text('No. $id', textDirection: TextDirection.ltr, style: const TextStyle(color: Color(0xFF2F5D4A), letterSpacing: 2)),
+        const SizedBox(height: 14),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (var i = 0; i < 10; i++)
+            Container(
+              width: 26,
+              height: 26,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: i < stamps ? const Color(0xFF0B3D2E) : Colors.transparent, border: Border.all(color: const Color(0xFF0B3D2E), width: 1.5)),
+              child: i < stamps ? const Icon(Icons.recycling_rounded, size: 16, color: EcoColors.bloom) : null,
+            ),
+        ]),
+        const SizedBox(height: 10),
+        Text(
+          nextMin == null ? t('وصلت لأعلى مستوى', 'You are at the top level') : t('فاضل ${nextMin - st.points} نقطة على $nextName', '${nextMin - st.points} points to $nextName'),
+          style: const TextStyle(color: Color(0xFF0B3D2E)),
+        ),
+        Text('${st.points} ${t('نقطة', 'points')}', style: const TextStyle(color: Color(0xFF2F5D4A))),
       ]),
     );
   }

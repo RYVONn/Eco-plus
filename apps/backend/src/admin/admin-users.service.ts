@@ -20,12 +20,21 @@ export class AdminUsersService {
         ...(isActive !== undefined ? { isActive } : {}),
         ...(q ? { OR: [{ name: { contains: q, mode: 'insensitive' } }, { phone: { contains: q } }, { email: { contains: q, mode: 'insensitive' } }] } : {}),
       },
-      select: USER_FIELDS,
+      select: { ...USER_FIELDS, citizenProfile: { select: { totalPoints: true, level: { select: { name: true } } } }, businessProfile: { select: { businessName: true } } },
       orderBy: { id: 'desc' },
       take: limit + 1,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     });
-    return toPage(rows, limit);
+    const page = toPage(rows, limit);
+    return {
+      ...page,
+      items: page.items.map(({ citizenProfile, businessProfile, ...u }) => ({
+        ...u,
+        points: citizenProfile?.totalPoints ?? null,
+        level: citizenProfile?.level.name ?? null,
+        businessName: businessProfile?.businessName ?? null,
+      })),
+    };
   }
 
   /** An employee or admin login, made by an admin. Drivers and factory buyers have their own endpoints. The audit entry is part of the same step. */
