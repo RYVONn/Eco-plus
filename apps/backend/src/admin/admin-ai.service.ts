@@ -72,6 +72,10 @@ export class AdminAiService {
         confidence: true,
         contamination: true,
         userCorrected: true,
+        labelContentType: true,
+        labelFillLevel: true,
+        labelContamination: true,
+        datasetSplit: true,
         request: { select: { shipment: { select: { weighing: { select: { accepted: true, actualWeightKg: true, materialType: { select: { name: true } } } } } } } },
       },
       orderBy: { id: 'asc' },
@@ -93,6 +97,10 @@ export class AdminAiService {
         finalContentType: s.correctedContentType ?? s.contentType,
         weighedMaterial: weighed?.materialType?.name ?? null,
         weighedKg: weighed ? weighed.actualWeightKg.toFixed(3) : null,
+        labelContentType: s.labelContentType,
+        labelFillLevel: s.labelFillLevel,
+        labelContamination: s.labelContamination,
+        datasetSplit: s.datasetSplit,
       };
     });
     await this.prisma.auditLog.create({
