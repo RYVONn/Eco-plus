@@ -173,8 +173,14 @@ class AdminNotifier extends Notifier<AdminState> {
       ]);
     } catch (_) {}
     try {
-      final rows = ((await dio.get('/admin/users', queryParameters: {'limit': 50})).data as Map<String, dynamic>)['items'] as List;
-      final users = rows.cast<Map<String, dynamic>>();
+      final users = <Map<String, dynamic>>[];
+      int? cursor;
+      for (var i = 0; i < 6; i++) {
+        final page = (await dio.get('/admin/users', queryParameters: {'limit': 50, if (cursor != null) 'cursor': cursor})).data as Map<String, dynamic>;
+        users.addAll((page['items'] as List).cast<Map<String, dynamic>>());
+        cursor = (page['nextCursor'] as num?)?.toInt();
+        if (cursor == null) break;
+      }
       live['accounts'] = _with('accounts', [
         StatsBlock([
           (c('الحسابات', 'Accounts'), '${users.length}', ''),
@@ -182,14 +188,16 @@ class AdminNotifier extends Notifier<AdminState> {
         ]),
         TableBlock(
           c('الحسابات', 'Accounts'),
-          [c('الاسم', 'Name'), c('الدور', 'Role'), c('الموبايل', 'Phone'), c('الحالة', 'Status')],
-          [2, 1.6, 2.4, 1.6],
+          [c('الاسم', 'Name'), c('الدور', 'Role'), c('الموبايل', 'Phone'), c('النقاط', 'Points'), c('المستوى', 'Level'), c('الحالة', 'Status')],
+          [2, 1.4, 2.2, 1.2, 1.4, 1.4],
           [
             for (final u in users)
               [
                 s('${u['name']}'),
                 s('${u['role']}'),
                 s('${u['phone'] ?? u['email'] ?? '-'}'),
+                s('${u['points'] ?? '-'}'),
+                s('${u['level'] ?? '-'}'),
                 u['isActive'] == true ? ok('نشط', 'Active') : bd('موقوف', 'Disabled'),
               ],
           ],

@@ -45,6 +45,14 @@ class LedgerRow {
   final int points;
 }
 
+class Tier {
+  const Tier({required this.name, required this.minPoints, this.nextName, this.nextMin});
+  final String name;
+  final int minPoints;
+  final String? nextName;
+  final int? nextMin;
+}
+
 class CitizenState {
   const CitizenState({
     required this.points,
@@ -54,8 +62,12 @@ class CitizenState {
     this.extraAddress = false,
     this.prefs = const [true, true, false],
     this.perms = const [true, true, false],
+    this.tier,
   });
   final int points;
+
+  /// The level and the next level as the server reports them. Null in preview mode, where the sample levels above apply.
+  final Tier? tier;
   final List<CShip> ships;
   final List<LedgerRow> ledger;
   final int addressDefault;
@@ -70,7 +82,7 @@ class CitizenState {
     return null;
   }
 
-  CitizenState copyWith({int? points, List<CShip>? ships, List<LedgerRow>? ledger, int? addressDefault, bool? extraAddress, List<bool>? prefs, List<bool>? perms}) => CitizenState(
+  CitizenState copyWith({int? points, List<CShip>? ships, List<LedgerRow>? ledger, int? addressDefault, bool? extraAddress, List<bool>? prefs, List<bool>? perms, Tier? tier}) => CitizenState(
         points: points ?? this.points,
         ships: ships ?? this.ships,
         ledger: ledger ?? this.ledger,
@@ -78,6 +90,7 @@ class CitizenState {
         extraAddress: extraAddress ?? this.extraAddress,
         prefs: prefs ?? this.prefs,
         perms: perms ?? this.perms,
+        tier: tier ?? this.tier,
       );
 }
 
@@ -108,7 +121,10 @@ class CitizenNotifier extends Notifier<CitizenState> {
       final dio = ref.read(dioProvider);
       final pts = (await dio.get('/me/points', queryParameters: {'limit': 20})).data as Map<String, dynamic>;
       final sh = (await dio.get('/shipments', queryParameters: {'limit': 30})).data as Map<String, dynamic>;
-      state = state.copyWith(points: (pts['balance'] as num).toInt(), ships: _ships(sh), ledger: _ledger(pts));
+      final lv = pts['level'] as Map<String, dynamic>;
+      final nx = pts['nextLevel'] as Map<String, dynamic>?;
+      final tier = Tier(name: lv['name'] as String, minPoints: (lv['minPoints'] as num).toInt(), nextName: nx?['name'] as String?, nextMin: (nx?['minPoints'] as num?)?.toInt());
+      state = state.copyWith(points: (pts['balance'] as num).toInt(), ships: _ships(sh), ledger: _ledger(pts), tier: tier);
       return true;
     } catch (_) {
       // Keep what is on screen; the next refresh will try again.
