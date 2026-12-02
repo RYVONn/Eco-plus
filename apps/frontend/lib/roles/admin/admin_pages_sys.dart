@@ -19,6 +19,12 @@ final adminSysPages = <AdminPage>[
     StatsBlock([(c('كجم الشهر', 'kg this month'), '5190', '+9%'), (c('استلامات', 'Pickups'), '1042', '+6%'), (c('نسبة الرفض', 'Rejection rate'), '3.1%', '-0.4')]),
     BarsBlock(c('الكجم الشهري', 'Monthly kg'), [(c('أغسطس', 'Aug'), 3900), (c('سبتمبر', 'Sep'), 4420), (c('أكتوبر', 'Oct'), 4760), (c('نوفمبر', 'Nov'), 5190)]),
   ], acts: [c('صدّر PDF', 'Export PDF')]),
+  AdminPage('ai', c('داتا الـAI', 'AI dataset'), c('الصور المتسمّاة والأهداف', 'Labelled photos and targets'), [
+    StatsBlock([(c('صور', 'Photos'), '0', ''), (c('اتسمّى', 'Labelled'), '0', ''), (c('توافق الـAI', 'AI agreement'), '-', '')]),
+    TableBlock(c('لكل خامة', 'Per class'), [c('الخامة', 'Class'), c('الكل', 'Total'), c('تدريب', 'Train'), c('تحقق', 'Val'), c('اختبار', 'Test'), c('ناقص', 'Missing')], [2, 1, 1, 1, 1, 1], [
+      [c('بلاستيك', 'Plastic'), s('0'), s('0'), s('0'), s('0'), s('150')],
+    ]),
+  ], acts: [c('سمّي الصور', 'Label photos')]),
   AdminPage('support', c('الدعم', 'Support'), c('تذاكر العملاء', 'Customer tickets'), [
     TableBlock(c('التذاكر', 'Tickets'), [c('الرقم', 'ID'), c('من', 'From'), c('الموضوع', 'Subject'), c('الأولوية', 'Priority'), c('الحالة', 'Status')], [1, 1.6, 3, 1.2, 1.4], [
       [s('T-310'), c('سارة', 'Sara'), c('السواق مجاش', 'Driver did not come'), c('عالية', 'High'), wn('مفتوحة', 'Open')],
