@@ -19,6 +19,9 @@ class User {
   bool get isDemo => id < 0;
 }
 
+/// Actions that must run while the user is still signed in, just before logout (for example unregistering the phone from push).
+final logoutHooksProvider = Provider<List<Future<void> Function()>>((ref) => []);
+
 /// null = logged out. Loading while the saved token is being checked at start-up.
 final sessionProvider = AsyncNotifierProvider<SessionNotifier, User?>(SessionNotifier.new);
 
@@ -75,6 +78,11 @@ class SessionNotifier extends AsyncNotifier<User?> {
   void demoLogin(String role, String name) => state = AsyncData(User(id: -1, name: name, role: role));
 
   Future<void> logout() async {
+    for (final hook in List.of(ref.read(logoutHooksProvider))) {
+      try {
+        await hook();
+      } catch (_) {}
+    }
     final tokens = ref.read(tokenStoreProvider);
     final refresh = await tokens.refresh;
     if (refresh != null) {
