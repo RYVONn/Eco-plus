@@ -294,6 +294,23 @@ class AdminNotifier extends Notifier<AdminState> {
         ]),
       ]);
     } catch (_) {}
+    try {
+      final d = (await dio.get('/admin/ai/dataset')).data as Map<String, dynamic>;
+      String n(Object? v) => '${v ?? ''}';
+      final agree = d['aiAgreement'] as Map<String, dynamic>;
+      final cls = (d['perClass'] as List).cast<Map<String, dynamic>>();
+      const names = {'plastic': ('بلاستيك', 'Plastic'), 'paper': ('ورق', 'Paper'), 'cardboard': ('كرتون', 'Cardboard'), 'glass': ('زجاج', 'Glass'), 'metal': ('معادن', 'Metal'), 'mixed': ('مخلوط', 'Mixed'), 'other': ('حاجة تانية', 'Other')};
+      live['ai'] = _with('ai', [
+        StatsBlock([
+          (c('صور (وافقوا على التدريب)', 'Photos (agreed to training)'), n(d['photos']), ''),
+          (c('اتسمّى', 'Labelled'), n(d['labeled']), ''),
+          (c('توافق الـAI مع التسمية', 'AI matched the label'), agree['rate'] == null ? '-' : '${((agree['rate'] as num) * 100).round()}%', ''),
+        ]),
+        TableBlock(c('لكل خامة (الهدف ${(d['targets'] as Map)['perClass']} صورة)', 'Per class (target ${(d['targets'] as Map)['perClass']} photos)'), [c('الخامة', 'Class'), c('الكل', 'Total'), c('تدريب', 'Train'), c('تحقق', 'Val'), c('اختبار', 'Test'), c('ناقص', 'Missing')], [2, 1, 1, 1, 1, 1], [
+          for (final k in cls) [Cell(names['${k['label']}']?.$1 ?? n(k['label']), names['${k['label']}']?.$2 ?? n(k['label'])), s(n(k['total'])), s(n(k['train'])), s(n(k['val'])), s(n(k['test'])), (k['missing'] as num) > 0 ? wn(n(k['missing']), n(k['missing'])) : ok('0', '0')],
+        ]),
+      ]);
+    } catch (_) {}
     if (live.isNotEmpty) state = state.copyWith(live: {...state.live, ...live});
   }
 

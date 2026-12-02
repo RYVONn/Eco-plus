@@ -10,6 +10,7 @@ import '../common/kit.dart';
 import '../driver/driver_app.dart';
 import '../employee/employee_app.dart';
 import 'admin_data.dart';
+import 'admin_labeling.dart';
 import 'admin_logic.dart';
 import 'admin_pages_sys.dart';
 
@@ -473,6 +474,8 @@ Future<void> _runAct(BuildContext context, WidgetRef ref, Tx t, String act) asyn
   switch (act) {
     case 'Create account':
       return _createAccountDialog(context, ref, t);
+    case 'Label photos':
+      return showLabeling(context);
     case 'Add driver':
       return _createAccountDialog(context, ref, t, 'driver');
     case 'Add vehicle':
