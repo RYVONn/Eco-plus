@@ -84,6 +84,26 @@ async function main() {
   const named = new Map<Role, number>();
   for (const p of NAMED) named.set(p.role, (await ensureUser(p)).id);
 
+  const vehicle = (await prisma.vehicle.findFirst()) ?? (await prisma.vehicle.create({ data: { plate: 'DEMO-100', type: 'pickup truck', capacityKg: 1000 } }));
+
+  /** One pickup on the road for this customer, so the live tracking screen has something to show. Safe to repeat. */
+  async function ensureLive(customerId: number, driverId: number, material: string) {
+    const today = new Date(new Date().toISOString().slice(0, 10));
+    let shipment = await prisma.shipment.findFirst({ where: { status: 'assigned', request: { scan: { userId: customerId } } }, include: { stop: true } });
+    if (!shipment) {
+      const lat = between(30.03, 30.08);
+      const lng = between(31.2, 31.3);
+      const scan = await prisma.bagScan.create({ data: { userId: customerId, contentType: CONTENT[material]!, fillLevel: 0.8, contamination: 0.05, confidence: 0.9, source: 'ai', lat, lng } });
+      const request = await prisma.pickupRequest.create({ data: { scanId: scan.id, decision: 'ready', status: 'scheduled', reward: 'points', createdById: customerId } });
+      shipment = await prisma.shipment.create({ data: { requestId: request.id, qrCode: generateQrCode(), gpsLat: lat, gpsLng: lng, sourceType: customerId === named.get('business') ? 'business' : 'household', status: 'assigned', handoverCode: String(Math.floor(between(1000, 9999))) }, include: { stop: true } });
+    }
+    const route = (await prisma.route.findFirst({ where: { driverId, routeDate: today, status: 'in_progress' } })) ?? (await prisma.route.create({ data: { driverId, vehicleId: vehicle.id, routeDate: today, status: 'in_progress' } }));
+    if (!shipment.stop) await prisma.routeStop.create({ data: { routeId: route.id, shipmentId: shipment.id, stopOrder: (await prisma.routeStop.count({ where: { routeId: route.id } })) + 1 } });
+    await prisma.driver.update({ where: { userId: driverId }, data: { status: 'on_route', lastLat: shipment.gpsLat + 0.02, lastLng: shipment.gpsLng - 0.026, lastSeenAt: new Date() } });
+  }
+  await ensureLive(named.get('citizen')!, named.get('driver')!, 'PET plastic');
+  await ensureLive(named.get('business')!, named.get('driver')!, 'Cardboard');
+
   const alreadyBulk = (await prisma.user.count({ where: { email: { startsWith: 'bulk.' } } })) > 0;
   if (alreadyBulk) {
     console.log('Bulk demo history already exists. Named accounts are ready.');
@@ -106,8 +126,6 @@ async function main() {
   for (let i = 0; i < 5; i++) await mk('driver', `${pick(FIRST)} ${pick(LAST)}`, drivers);
   for (let i = 0; i < 3; i++) await mk('employee', `${pick(FIRST)} ${pick(LAST)}`, employees);
   for (const f of ['Delta Recycling', 'Canal Paper Mills']) await ensureUser({ email: `bulk.factory.${f.split(' ')[0]!.toLowerCase()}@demo.ecoplus.test`, name: `${f} Buyer`, phone: `+20${phoneBase + 900 + factoryIds.size}`, role: 'factory', extra: f });
-
-  const vehicle = (await prisma.vehicle.findFirst()) ?? (await prisma.vehicle.create({ data: { plate: 'DEMO-100', type: 'pickup truck', capacityKg: 1000 } }));
 
   // Events per customer in date order, so the level (and so the multiplier) grows the way it would in real use.
   type Ev = { userId: number; business: boolean; when: Date; material: string; kg: number; status: 'weighed' | 'rejected' | 'collected' | 'assigned' | 'created' };
