@@ -8,7 +8,7 @@ Only the labelled photos are used. Contract with the app: `docs/ai/model-contrac
 
 1. **Collect.** In the app, sign in as a citizen, turn on "use my photos for training" and scan real bags (different materials, light, fill levels). Staff can do the same.
 2. **Label.** Admin app > AI > Label photos. Aim for about 150 per class. `GET /admin/ai/dataset` shows what is missing.
-2b. **Optional: public starter data.** Download a public set (TrashNet, Garbage Dataset, RealWaste; check its licence), unzip it so each class is a folder, then `python import_public.py --src <folder> --source trashnet --license MIT`. Folders named plastic, paper, cardboard, glass, metal map directly, `trash` becomes `other`, others are skipped (`--map name=class` to change). Public photos go to train and val only: the test split must stay real bag photos. Sources are recorded in `data/SOURCES.md`. Re-running step 3 keeps the imported public rows.
+2b. **Optional: public starter data.** Download a public set (TrashNet, Garbage Dataset, RealWaste; check its licence), unzip it so each class is a folder, then `python import_public.py --src <folder> --source trashnet --license MIT`. Folders named plastic, paper, cardboard, glass, metal map directly, `trash` becomes `other`, others are skipped (`--map name=class` to change). Public photos go to train and val only: the test split must stay real bag photos. Sources are recorded in `data/SOURCES.md`. Then run `python dedup_public.py` once: public sets overlap, and a copy in both train and val would inflate the validation accuracy. Re-running step 3 keeps the imported public rows.
 3. **Download.**
    ```
    pip install -r requirements.txt
