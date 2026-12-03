@@ -45,14 +45,10 @@ void main() {
     expect(find.text('كام صلاحية بسيطة'), findsOneWidget);
   });
 
-  testWidgets('map tab shows nearby places and a selected point', (tester) async {
+  testWidgets('there is no map tab; the map lives inside a shipment', (tester) async {
     await _open(tester, onboarded: true);
-    await tester.tap(find.text('الخريطة'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('أماكن قريبة منك'), findsOneWidget);
-    await tester.tap(find.text('زجاج'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('أماكن قريبة منك'), findsOneWidget);
+    expect(find.text('الخريطة'), findsNothing);
+    expect(find.text('شحناتي'), findsWidgets);
   });
 
   testWidgets('rewards preview opens from points and lists the catalogue', (tester) async {
