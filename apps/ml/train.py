@@ -18,6 +18,7 @@ def main():
     ap.add_argument("--epochs", type=int, default=15)
     ap.add_argument("--batch", type=int, default=32)
     ap.add_argument("--lr", type=float, default=1e-3)
+    ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--no-pretrained", action="store_true", help="skip ImageNet weights (only for the smoke test)")
     ap.add_argument("--out", default="models")
     args = ap.parse_args()
@@ -26,8 +27,8 @@ def main():
     train_ds, val_ds = BagDataset(args.data, "train", True), BagDataset(args.data, "val", False)
     if len(train_ds) == 0 or len(val_ds) == 0:
         raise SystemExit("Need photos in both the train and val splits.")
-    train_dl = DataLoader(train_ds, args.batch, shuffle=True, num_workers=2)
-    val_dl = DataLoader(val_ds, args.batch, num_workers=2)
+    train_dl = DataLoader(train_ds, args.batch, shuffle=True, num_workers=args.workers)
+    val_dl = DataLoader(val_ds, args.batch, num_workers=args.workers)
 
     counts = torch.zeros(len(CLASSES))
     for r in train_ds.rows:
