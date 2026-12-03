@@ -43,7 +43,7 @@ describe('Field role: a driver weighs at the customer', () => {
     const other = await registerCustomer(app);
 
     await http().post('/driver/location').set(as(token)).send({ lat: 41.01, lng: 21.02 }).expect(200);
-    await http().post('/driver/location').set(as(token)).send({ lat: 999, lng: 21 }).expect(400);
+    await http().post('/driver/location').set(as(token)).send({ lat: 999, lng: 21 }).expect(422);
 
     const seen = await http().get(`/shipments/${shipment.id}/tracking`).set(as(customer.token)).expect(200);
     expect(seen.body.driver).toMatchObject({ lat: 41.01, lng: 21.02 });
