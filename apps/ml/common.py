@@ -14,9 +14,11 @@ MEAN, STD = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
 train_tf = transforms.Compose([
     transforms.RandomResizedCrop(SIZE, scale=(0.6, 1.0)),
     transforms.RandomHorizontalFlip(),
-    transforms.ColorJitter(0.3, 0.3, 0.3, 0.05),
+    transforms.RandomRotation(20),
+    transforms.ColorJitter(0.4, 0.4, 0.4, 0.05),
     transforms.ToTensor(),
     transforms.Normalize(MEAN, STD),
+    transforms.RandomErasing(p=0.25, scale=(0.02, 0.15)),
 ])
 eval_tf = transforms.Compose([
     transforms.Resize((SIZE, SIZE)),
@@ -47,15 +49,20 @@ class BagDataset(torch.utils.data.Dataset):
 
 
 class BagNet(nn.Module):
-    """MobileNetV3-Small backbone with three heads: class, fill level, contamination."""
+    """MobileNetV3 backbone (small or large) with three heads: class, fill level, contamination."""
 
-    def __init__(self, pretrained: bool):
+    def __init__(self, pretrained: bool, arch: str = "small"):
         super().__init__()
-        weights = models.MobileNet_V3_Small_Weights.DEFAULT if pretrained else None
-        self.backbone = models.mobilenet_v3_small(weights=weights).features
+        self.arch = arch
+        if arch == "large":
+            weights = models.MobileNet_V3_Large_Weights.DEFAULT if pretrained else None
+            self.backbone, width = models.mobilenet_v3_large(weights=weights).features, 960
+        else:
+            weights = models.MobileNet_V3_Small_Weights.DEFAULT if pretrained else None
+            self.backbone, width = models.mobilenet_v3_small(weights=weights).features, 576
         self.pool = nn.AdaptiveAvgPool2d(1)
-        self.cls = nn.Linear(576, len(CLASSES))
-        self.reg = nn.Linear(576, 2)
+        self.cls = nn.Linear(width, len(CLASSES))
+        self.reg = nn.Linear(width, 2)
 
     def forward(self, x):
         z = self.pool(self.backbone(x)).flatten(1)
@@ -64,7 +71,7 @@ class BagNet(nn.Module):
 
 def load_model(path: str, device: str = "cpu") -> BagNet:
     ckpt = torch.load(path, map_location=device)
-    m = BagNet(pretrained=False)
+    m = BagNet(pretrained=False, arch=ckpt.get("arch", "small"))
     m.load_state_dict(ckpt["model"])
     return m.to(device).eval()
 

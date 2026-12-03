@@ -2,6 +2,7 @@
 The `test` split is never read here.
 
 python train.py --epochs 15
+python train.py --epochs 20 --arch large --out models-large   # more accurate, bigger model
 """
 import argparse
 import time
@@ -20,6 +21,8 @@ def main():
     ap.add_argument("--batch", type=int, default=32)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--arch", choices=["small", "large"], default="small", help="large is more accurate and about 3x slower on the phone")
+    ap.add_argument("--label-smoothing", type=float, default=0.1)
     ap.add_argument("--no-pretrained", action="store_true", help="skip ImageNet weights (only for the smoke test)")
     ap.add_argument("--out", default="models")
     args = ap.parse_args()
@@ -36,10 +39,10 @@ def main():
         counts[CLASSES.index(r["label_content_type"])] += 1
     weights = (counts.sum() / (counts.clamp(min=1) * len(CLASSES))).to(dev)
 
-    model = BagNet(pretrained=not args.no_pretrained).to(dev)
+    model = BagNet(pretrained=not args.no_pretrained, arch=args.arch).to(dev)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, args.epochs)
-    ce = nn.CrossEntropyLoss(weight=weights)
+    ce = nn.CrossEntropyLoss(weight=weights, label_smoothing=args.label_smoothing)
 
 
     def macro_f1(pred, true):
@@ -85,7 +88,7 @@ def main():
         print(f"epoch {epoch + 1:2d}  loss {total / len(train_ds):.3f}  val accuracy {acc:.1%}  val macro-F1 {f1:.3f}  {time.time() - t0:.0f}s ({len(train_ds) / (time.time() - t0):.1f} img/s)")
         if f1 > best:
             best = f1
-            torch.save({"model": model.state_dict()}, out / "best.pt")
+            torch.save({"model": model.state_dict(), "arch": args.arch}, out / "best.pt")
 
     save_classes(out / "classes.json")
     print(f"best val macro-F1 {best:.3f}, saved to {out / 'best.pt'}")
