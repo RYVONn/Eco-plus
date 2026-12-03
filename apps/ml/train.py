@@ -37,7 +37,8 @@ def main():
     counts = torch.zeros(len(CLASSES))
     for r in train_ds.rows:
         counts[CLASSES.index(r["label_content_type"])] += 1
-    weights = (counts.sum() / (counts.clamp(min=1) * len(CLASSES))).to(dev)
+    present = (counts > 0).sum()
+    weights = torch.where(counts > 0, counts.sum() / (counts.clamp(min=1) * present), torch.zeros(len(CLASSES))).to(dev)
 
     model = BagNet(pretrained=not args.no_pretrained, arch=args.arch).to(dev)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
