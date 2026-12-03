@@ -349,6 +349,10 @@ model Driver {
   userId    Int          @id
   licenseNo String
   status    DriverStatus @default(available)
+  // Where the driver was last seen, sent by the driver app while on a route. Shown to the customer waiting for a pickup.
+  lastLat    Float?
+  lastLng    Float?
+  lastSeenAt DateTime?
 
   user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   routes Route[]

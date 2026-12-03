@@ -16,7 +16,7 @@ function forRole<T extends { handoverCode: string | null }>(user: AuthUser, ship
 
 const withDetails = {
   request: { include: { scan: { select: { id: true, userId: true, imageUrl: true, contentType: true, correctedContentType: true, fillLevel: true, notes: true } } } },
-  weighing: { include: { materialType: { select: { name: true } } } },
+  weighing: { include: { materialType: { select: { name: true } }, ledger: { select: { points: true } } } },
 } as const;
 
 @Injectable()
@@ -48,6 +48,37 @@ export class ShipmentsService {
       throw new ForbiddenException('This shipment belongs to someone else.');
     }
     return forRole(user, shipment);
+  }
+
+  /** Where the driver is, for a customer waiting for a pickup. Only while the shipment is on a route and not yet weighed. */
+  async tracking(user: AuthUser, id: number) {
+    const shipment = await this.prisma.shipment.findUnique({
+      where: { id },
+      select: {
+        status: true,
+        gpsLat: true,
+        gpsLng: true,
+        request: { select: { scan: { select: { userId: true } } } },
+        stop: { select: { collectedAt: true, route: { select: { vehicle: { select: { plate: true } }, driver: { select: { lastLat: true, lastLng: true, lastSeenAt: true, user: { select: { name: true } } } } } } } },
+      },
+    });
+    if (!shipment) throw new NotFoundException('Shipment not found.');
+    if (shipment.request.scan.userId !== user.id && !STAFF.includes(user.role)) {
+      throw new ForbiddenException('This shipment belongs to someone else.');
+    }
+    const driver = shipment.stop?.route.driver;
+    const live = shipment.status === 'assigned' || shipment.status === 'collected';
+    return {
+      status: shipment.status,
+      destination: { lat: shipment.gpsLat, lng: shipment.gpsLng },
+      driver: live && driver ? { name: driver.user.name.split(' ')[0], plate: shipment.stop?.route.vehicle.plate ?? null, lat: driver.lastLat, lng: driver.lastLng, seenAt: driver.lastSeenAt } : null,
+    };
+  }
+
+  /** The driver app reports its position while on a route. */
+  async setDriverLocation(user: AuthUser, lat: number, lng: number) {
+    await this.prisma.driver.update({ where: { userId: user.id }, data: { lastLat: lat, lastLng: lng, lastSeenAt: new Date() } });
+    return { ok: true };
   }
 
   /** Used by the employee after scanning the QR code. */

@@ -22,9 +22,51 @@ int levelIndex(int points) {
   return idx;
 }
 
+/// What the server knows about a pickup: where it is, the photo that was sent, and the weighed result.
+class ShipInfo {
+  const ShipInfo({required this.serverId, required this.qrCode, required this.createdAt, this.lat, this.lng, this.imageUrl, this.content, this.fill, this.material, this.weightKg, this.points, this.weighedAt, this.rejectReason});
+  final int serverId;
+  final String qrCode;
+  final DateTime createdAt;
+  final double? lat, lng, fill, weightKg;
+  final String? imageUrl, content, material, rejectReason;
+  final int? points;
+  final DateTime? weighedAt;
+
+  static double? _d(Object? v) => v == null ? null : double.tryParse('$v');
+
+  factory ShipInfo.fromJson(Map<String, dynamic> j) {
+    final scan = (j['request'] as Map?)?['scan'] as Map? ?? const {};
+    final w = j['weighing'] as Map?;
+    final ledger = (w?['ledger'] as List?)?.cast<Map>() ?? const [];
+    return ShipInfo(
+      serverId: (j['id'] as num).toInt(),
+      qrCode: '${j['qrCode']}',
+      createdAt: DateTime.tryParse('${j['createdAt']}')?.toLocal() ?? DateTime.now(),
+      lat: _d(j['gpsLat']),
+      lng: _d(j['gpsLng']),
+      imageUrl: scan['imageUrl'] as String?,
+      content: (scan['correctedContentType'] ?? scan['contentType']) as String?,
+      fill: _d(scan['fillLevel']),
+      material: (w?['materialType'] as Map?)?['name'] as String?,
+      weightKg: _d(w?['actualWeightKg']),
+      points: w == null ? null : ledger.fold<int>(0, (a, e) => a + (e['points'] as num).toInt()),
+      weighedAt: w == null ? null : DateTime.tryParse('${w['weighedAt']}')?.toLocal(),
+      rejectReason: w?['rejectReason'] as String?,
+    );
+  }
+}
+
 class CShip {
-  const CShip({required this.id, required this.bags, required this.whenAr, required this.whenEn, required this.step, this.code, this.ended});
+  const CShip({required this.id, required this.bags, required this.whenAr, required this.whenEn, required this.step, this.code, this.ended, this.info, this.sampleDate});
   final String id;
+
+  /// Null in preview mode, where the sample data has no server record.
+  final ShipInfo? info;
+
+  /// The day a preview shipment is dated, for the day filter.
+  final DateTime? sampleDate;
+  DateTime? get date => info?.createdAt ?? sampleDate;
 
   /// The handover code created by the server. Null in preview mode.
   final String? code;
@@ -36,7 +78,7 @@ class CShip {
   /// 'cancelled' or 'rejected' when the pickup was stopped; null otherwise.
   final String? ended;
   bool get done => step >= 3 || ended != null;
-  CShip withStep(int s) => CShip(id: id, bags: bags, whenAr: whenAr, whenEn: whenEn, step: s, code: code, ended: ended);
+  CShip withStep(int s) => CShip(id: id, bags: bags, whenAr: whenAr, whenEn: whenEn, step: s, code: code, ended: ended, info: info, sampleDate: sampleDate);
 }
 
 class LedgerRow {
@@ -146,6 +188,7 @@ class CitizenNotifier extends Notifier<CitizenState> {
               step: _steps[j['status']] ?? 0,
               ended: _ended.contains(j['status']) ? j['status'] as String : null,
               code: j['handoverCode'] as String?,
+              info: ShipInfo.fromJson(j),
             ),
       ];
 
@@ -168,12 +211,12 @@ class CitizenNotifier extends Notifier<CitizenState> {
     return d == null ? '' : '${d.day}/${d.month}';
   }
 
-  static const _sample = CitizenState(
+  static final _sample = CitizenState(
         points: 420,
         ships: [
-          CShip(id: 'EP-1042', bags: 3, whenAr: 'النهارده', whenEn: 'Today', step: 1),
-          CShip(id: 'EP-1038', bags: 2, whenAr: '12 نوفمبر', whenEn: 'Nov 12', step: 3),
-          CShip(id: 'EP-1031', bags: 1, whenAr: '5 نوفمبر', whenEn: 'Nov 5', step: 3),
+          CShip(id: 'EP-1042', bags: 3, whenAr: 'النهارده', whenEn: 'Today', step: 1, sampleDate: DateTime.now()),
+          CShip(id: 'EP-1038', bags: 2, whenAr: '12 نوفمبر', whenEn: 'Nov 12', step: 3, sampleDate: DateTime.now().subtract(const Duration(days: 3))),
+          CShip(id: 'EP-1031', bags: 1, whenAr: '5 نوفمبر', whenEn: 'Nov 5', step: 3, sampleDate: DateTime.now().subtract(const Duration(days: 10))),
         ],
         ledger: [
           LedgerRow('وزن مؤكد · بلاستيك', 'Weighed · plastic', 'EP-1038 · 12 نوفمبر', 'EP-1038 · Nov 12', 42),
@@ -187,7 +230,7 @@ class CitizenNotifier extends Notifier<CitizenState> {
   /// Books a new pickup for 3 bags and returns its number.
   String book(String whenAr, String whenEn) {
     final id = 'EP-${1043 + state.ships.where((s) => s.id.compareTo('EP-1043') >= 0).length}';
-    state = state.copyWith(ships: [CShip(id: id, bags: 3, whenAr: whenAr, whenEn: whenEn, step: 0), ...state.ships]);
+    state = state.copyWith(ships: [CShip(id: id, bags: 3, whenAr: whenAr, whenEn: whenEn, step: 0, sampleDate: DateTime.now()), ...state.ships]);
     return id;
   }
 
