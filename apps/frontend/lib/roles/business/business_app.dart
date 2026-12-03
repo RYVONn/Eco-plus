@@ -3,12 +3,15 @@ import 'dart:async';
 import 'package:eco_ui/eco_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart' show LatLng;
 
 import '../../core/session.dart';
 import '../../features/citizen/scan_screen.dart';
 import '../../features/impact/impact_view.dart';
 import '../citizen/citizen_app.dart' show ContactPage, IssuePage, NotifsPage;
 import '../citizen/citizen_logic.dart' show realAccountProvider;
+import '../common/ship_receipt.dart';
+import '../common/tracking_map.dart';
 import '../common/kit.dart';
 import '../common/receipts.dart';
 import 'business_logic.dart';
@@ -283,23 +286,25 @@ class _PickupsPage extends ConsumerStatefulWidget {
 
 class _PickupsPageState extends ConsumerState<_PickupsPage> {
   String _f = 'all';
+  DateTimeRange? _days;
 
   @override
   Widget build(BuildContext context) {
     final t = ref.watch(txProvider);
     final s = ref.watch(businessProvider);
-    final list = s.pickups.where((p) => _f == 'all' || (_f == 'act' ? !p.done : p.done)).toList();
+    final list = s.pickups.where((p) => (_f == 'all' || (_f == 'act' ? !p.done : p.done)) && inRange(p.date, _days)).toList();
     final filters = [('all', t('الكل', 'All')), ('act', t('شغالة', 'Active')), ('done', t('خلصت', 'Done'))];
     return Scaffold(
       appBar: RoleBar(title: t('الاستلامات', 'Pickups'), back: false, actions: [IconButton(icon: const Icon(Icons.repeat_rounded), tooltip: t('متكرر', 'Recurring'), onPressed: () => pushPage(context, const _RecurringPage()))]),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Wrap(spacing: 8, children: [for (final f in filters) ChoiceChip(label: Text(f.$2), selected: _f == f.$1, onSelected: (_) => setState(() => _f = f.$1))]),
-        const SizedBox(height: 12),
+        DayFilter(range: _days, onChanged: (r) => setState(() => _days = r)),
+        const SizedBox(height: 8),
         if (list.isEmpty) EmptyState(icon: Icons.inbox_rounded, title: t('مفيش حاجة هنا.', 'Nothing here.'), body: ''),
         for (final p in list)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Row3(title: '#${p.id}', subtitle: '${_kg(t, p.kg)} · ${t(p.whenAr, p.whenEn)}', trailing: Tag(p.done ? t('خلصت', 'Done') : t('شغالة', 'Active'), color: p.done ? context.eco.inkSoft : context.eco.primary), onTap: () => pushPage(context, _PickupDetailPage(p.id))),
+            child: Row3(title: '#${p.id}', subtitle: '${_kg(t, p.kg)} · ${p.date != null ? dayTime(p.date) : t(p.whenAr, p.whenEn)}', trailing: Tag(p.done ? t('خلصت', 'Done') : t('شغالة', 'Active'), color: p.done ? context.eco.inkSoft : context.eco.primary), onTap: () => pushPage(context, _PickupDetailPage(p.id))),
           ),
         const SizedBox(height: 8),
         BigButton(t('بيع', 'Sell'), icon: Icons.add_rounded, onTap: () => pushPage(context, const _ScanPage())),
@@ -641,6 +646,14 @@ class _PickupDetailPage extends ConsumerWidget {
               subtitle: steps[i].$2,
             ),
           ),
+        if (p.stage >= 1 && p.stage < 3 && (!real || (p.info?.lat != null && p.info?.lng != null))) ...[
+          SectionLabel(t('تتبّع السواق', 'Track your driver')),
+          TrackingMap(
+            key: ValueKey('track-${p.id}'),
+            destination: real ? LatLng(p.info!.lat!, p.info!.lng!) : const LatLng(30.0626, 31.2497),
+            shipmentId: real ? p.info!.serverId : null,
+          ),
+        ],
         if (!real && p.stage >= 1 && p.stage < 3) ...[
           SectionLabel(t('السواق', 'Your driver')),
           Row3(
@@ -660,6 +673,13 @@ class _PickupDetailPage extends ConsumerWidget {
               Text(t('اديه للسواق وقت الاستلام بس. مش بيظهر عنده.', 'Give it to the driver at pickup only. It is not shown to them.'), textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF3E5A50))),
             ]),
           ),
+        ],
+        if (p.done) ...[
+          SectionLabel(t('الإيصال', 'Receipt')),
+          if (real && p.info != null)
+            ShipReceiptCard(createdAt: p.info!.createdAt, weighedAt: p.info!.weighedAt, photoUrl: p.info!.imageUrl, content: p.info!.content, material: p.info!.material, weightKg: p.info!.weightKg, points: p.info!.points, cash: p.info!.payout, qrCode: p.info!.qrCode)
+          else
+            ShipReceiptCard(preview: true, createdAt: p.date, weighedAt: p.date, content: 'plastic', material: t('بلاستيك', 'PET plastic'), weightKg: p.kg),
         ],
         SectionLabel(t('الخامات', 'Items')),
         for (var i = 0; i < bMats.length; i++)

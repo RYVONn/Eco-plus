@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 
 import '../../core/api.dart';
 import '../../core/session.dart';
@@ -91,8 +93,34 @@ class DriverState {
 final driverProvider = NotifierProvider<DriverNotifier, DriverState>(DriverNotifier.new);
 
 class DriverNotifier extends Notifier<DriverState> {
+  Timer? _reporter;
+
+  /// While a real route is running, tells the server where the van is so the customer can follow it.
+  void _syncReporter() {
+    if (_real && state.started && _reporter == null) {
+      _report();
+      _reporter = Timer.periodic(const Duration(seconds: 10), (_) => _report());
+    } else if (!state.started) {
+      _reporter?.cancel();
+      _reporter = null;
+    }
+  }
+
+  Future<void> _report() async {
+    try {
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) return;
+      final p = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 8)));
+      await ref.read(dioProvider).post('/driver/location', data: {'lat': p.latitude, 'lng': p.longitude});
+    } catch (_) {
+      // The next tick tries again.
+    }
+  }
+
   @override
   DriverState build() {
+    ref.onDispose(() => _reporter?.cancel());
     final user = ref.read(sessionProvider).value;
     if (user != null && !user.isDemo) {
       Future.microtask(refresh);
@@ -157,6 +185,7 @@ class DriverNotifier extends Notifier<DriverState> {
         shipmentIds: [for (final s in raw) (s['shipmentId'] as num).toInt()],
         qrCodes: [for (final s in raw) '${s['qrCode'] ?? ''}'],
       );
+      _syncReporter();
     } catch (_) {
       state = state.copyWith(loading: false);
     }
@@ -185,6 +214,7 @@ class DriverNotifier extends Notifier<DriverState> {
       }
     }
     state = state.copyWith(started: true);
+    _syncReporter();
   }
 
   void _mark(int i, StopStatus s) {

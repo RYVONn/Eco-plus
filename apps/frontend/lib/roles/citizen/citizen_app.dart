@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:eco_ui/eco_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart' show LatLng;
 
 import '../../core/session.dart';
 import '../../features/notifications/notifications_screen.dart' show notificationsProvider;
@@ -10,8 +11,9 @@ import '../../features/citizen/scan_screen.dart';
 import '../../features/impact/impact_view.dart';
 import '../common/kit.dart';
 import '../common/receipts.dart';
+import '../common/ship_receipt.dart';
+import '../common/tracking_map.dart';
 import 'citizen_logic.dart';
-import 'citizen_map.dart';
 import 'citizen_rewards.dart';
 
 final citizenTabProvider = NotifierProvider<_IntNotifier, int>(_IntNotifier.new);
@@ -70,7 +72,7 @@ class _Tabs extends ConsumerWidget {
     final t = ref.watch(txProvider);
     final i = ref.watch(citizenTabProvider);
     return Scaffold(
-      body: IndexedStack(index: i, children: const [HomePage(), ShipsPage(), PointsPage(), MePage(), MapPage()]),
+      body: IndexedStack(index: i, children: const [HomePage(), ShipsPage(), PointsPage(), MePage()]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: i,
         onDestinationSelected: ref.read(citizenTabProvider.notifier).open,
@@ -79,7 +81,6 @@ class _Tabs extends ConsumerWidget {
           NavigationDestination(icon: const Icon(Icons.local_shipping_rounded), label: t('شحناتي', 'Shipments')),
           NavigationDestination(icon: const Icon(Icons.star_rounded), label: t('نقاطي', 'Points')),
           NavigationDestination(icon: const Icon(Icons.person_rounded), label: t('حسابي', 'Profile')),
-          NavigationDestination(icon: const Icon(Icons.map_rounded), label: t('الخريطة', 'Map')),
         ],
       ),
     );
@@ -595,24 +596,26 @@ class ShipsPage extends ConsumerStatefulWidget {
 
 class _ShipsPageState extends ConsumerState<ShipsPage> {
   String _f = 'all';
+  DateTimeRange? _days;
 
   @override
   Widget build(BuildContext context) {
     final t = ref.watch(txProvider);
-    final ships = ref.watch(citizenProvider).ships.where((s) => _f == 'all' || (_f == 'act' ? !s.done : s.done)).toList();
+    final ships = ref.watch(citizenProvider).ships.where((s) => (_f == 'all' || (_f == 'act' ? !s.done : s.done)) && inRange(s.date, _days)).toList();
     final filters = [('all', t('الكل', 'All')), ('act', t('شغالة', 'Active')), ('done', t('خلصت', 'Done'))];
     return Scaffold(
       appBar: RoleBar(title: t('شحناتي', 'My shipments'), back: false),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Wrap(spacing: 8, children: [for (final f in filters) ChoiceChip(label: Text(f.$2), selected: _f == f.$1, onSelected: (_) => setState(() => _f = f.$1))]),
-        const SizedBox(height: 12),
+        DayFilter(range: _days, onChanged: (r) => setState(() => _days = r)),
+        const SizedBox(height: 8),
         if (ships.isEmpty) EmptyState(icon: Icons.inbox_rounded, title: t('مفيش شحنات هنا.', 'No shipments here.'), body: ''),
         for (final s in ships)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Row3(
               title: s.id,
-              subtitle: '${s.bags} ${t('أكياس', 'bags')} · ${t(s.whenAr, s.whenEn)}',
+              subtitle: '${s.bags} ${t('أكياس', 'bags')} · ${s.date != null ? dayTime(s.date) : t(s.whenAr, s.whenEn)}',
               trailing: Tag(s.ended != null ? (s.ended == 'rejected' ? t('اترفضت', 'Rejected') : t('اتلغت', 'Cancelled')) : s.done ? t('خلصت', 'Done') : t('شغالة', 'Active'), color: s.done ? context.eco.inkSoft : context.eco.primary),
               onTap: () => pushPage(context, ShipDetailPage(s.id)),
             ),
@@ -640,7 +643,13 @@ class ShipDetailPage extends ConsumerWidget {
     if (ship.ended != null) {
       return Scaffold(
         appBar: RoleBar(title: id),
-        body: Center(child: Text(ship.ended == 'rejected' ? t('الاستلام ده اترفض', 'This pickup was rejected') : t('الاستلام ده اتلغى', 'This pickup was cancelled'))),
+        body: ship.info == null
+            ? Center(child: Text(ship.ended == 'rejected' ? t('الاستلام ده اترفض', 'This pickup was rejected') : t('الاستلام ده اتلغى', 'This pickup was cancelled')))
+            : ListView(padding: const EdgeInsets.all(16), children: [
+                Text(ship.ended == 'rejected' ? t('الاستلام ده اترفض', 'This pickup was rejected') : t('الاستلام ده اتلغى', 'This pickup was cancelled'), style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 12),
+                ShipReceiptCard(createdAt: ship.info!.createdAt, weighedAt: ship.info!.weighedAt, photoUrl: ship.info!.imageUrl, content: ship.info!.content, material: ship.info!.material, weightKg: ship.info!.weightKg, rejectReason: ship.ended == 'rejected' ? (ship.info!.rejectReason ?? '-') : null, qrCode: ship.info!.qrCode),
+              ]),
       );
     }
     final real = ref.watch(realAccountProvider);
@@ -665,6 +674,14 @@ class ShipDetailPage extends ConsumerWidget {
               subtitle: steps[i].$2,
             ),
           ),
+        if (ship.step >= 1 && ship.step < 3 && (!real || (ship.info?.lat != null && ship.info?.lng != null))) ...[
+          SectionLabel(t('تتبّع السواق', 'Track your driver')),
+          TrackingMap(
+            key: ValueKey('track-${ship.id}'),
+            destination: real ? LatLng(ship.info!.lat!, ship.info!.lng!) : const LatLng(30.0444, 31.2357),
+            shipmentId: real ? ship.info!.serverId : null,
+          ),
+        ],
         if (!real && ship.step >= 1 && ship.step < 3) ...[
           SectionLabel(t('السواق', 'Your driver')),
           Row3(
@@ -673,6 +690,13 @@ class ShipDetailPage extends ConsumerWidget {
             subtitle: t('مثال · عربية 12', 'Example · Van 12'),
             trailing: IconButton(icon: const Icon(Icons.call_rounded), onPressed: () => toast(context, t('بنتصل بالسواق', 'Calling driver'))),
           ),
+        ],
+        if (ship.step >= 3) ...[
+          SectionLabel(t('الإيصال', 'Receipt')),
+          if (real && ship.info != null)
+            ShipReceiptCard(createdAt: ship.info!.createdAt, weighedAt: ship.info!.weighedAt, photoUrl: ship.info!.imageUrl, content: ship.info!.content, material: ship.info!.material, weightKg: ship.info!.weightKg, points: ship.info!.points, qrCode: ship.info!.qrCode)
+          else
+            ShipReceiptCard(preview: true, createdAt: ship.date, weighedAt: ship.date, content: 'plastic', material: t('بلاستيك', 'PET plastic'), weightKg: 3.2, points: 42),
         ],
         if (showCode) ...[
           SectionLabel(t('كود التسليم', 'Handover code')),

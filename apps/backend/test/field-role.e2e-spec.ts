@@ -38,6 +38,21 @@ describe('Field role: a driver weighs at the customer', () => {
     return { token, customer, shipment, driverId: created.body.userId as number };
   }
 
+  it('the customer sees where the driver is, only while the pickup is on the road', async () => {
+    const { token, customer, shipment } = await driverOnRoute();
+    const other = await registerCustomer(app);
+
+    await http().post('/driver/location').set(as(token)).send({ lat: 41.01, lng: 21.02 }).expect(200);
+    await http().post('/driver/location').set(as(token)).send({ lat: 999, lng: 21 }).expect(422);
+
+    const seen = await http().get(`/shipments/${shipment.id}/tracking`).set(as(customer.token)).expect(200);
+    expect(seen.body.driver).toMatchObject({ lat: 41.01, lng: 21.02 });
+    expect(seen.body.destination).toEqual({ lat: 41, lng: 21 });
+    await http().get(`/shipments/${shipment.id}/tracking`).set(as(other.token)).expect(403);
+    await http().get(`/shipments/${shipment.id}/tracking`).set(as(token)).expect(403);
+    await http().post('/driver/location').set(as(customer.token)).send({ lat: 1, lng: 1 }).expect(403);
+  });
+
   it('collects with the code, weighs on the spot, and the customer gets points and a receipt', async () => {
     const { token, customer, shipment, driverId } = await driverOnRoute();
     const code = (await prisma.shipment.findUniqueOrThrow({ where: { id: shipment.id } })).handoverCode!;

@@ -6,3 +6,6 @@ export const listShipmentsSchema = paginationSchema.extend({
 });
 
 export type ListShipmentsDto = z.infer<typeof listShipmentsSchema>;
+
+export const driverLocationSchema = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }).strict();
+export type DriverLocationDto = z.infer<typeof driverLocationSchema>;
