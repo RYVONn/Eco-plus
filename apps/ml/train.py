@@ -4,6 +4,7 @@ The `test` split is never read here.
 python train.py --epochs 15
 """
 import argparse
+import time
 from pathlib import Path
 
 import torch
@@ -57,6 +58,7 @@ def main():
     out.mkdir(exist_ok=True)
     best = -1.0
     for epoch in range(args.epochs):
+        t0 = time.time()
         model.train()
         total = 0.0
         for x, y, reg in train_dl:
@@ -80,7 +82,7 @@ def main():
                 trues.append(y)
         p, t = torch.cat(preds), torch.cat(trues)
         f1, acc = macro_f1(p, t), (p == t).float().mean().item()
-        print(f"epoch {epoch + 1:2d}  loss {total / len(train_ds):.3f}  val accuracy {acc:.1%}  val macro-F1 {f1:.3f}")
+        print(f"epoch {epoch + 1:2d}  loss {total / len(train_ds):.3f}  val accuracy {acc:.1%}  val macro-F1 {f1:.3f}  {time.time() - t0:.0f}s ({len(train_ds) / (time.time() - t0):.1f} img/s)")
         if f1 > best:
             best = f1
             torch.save({"model": model.state_dict()}, out / "best.pt")
