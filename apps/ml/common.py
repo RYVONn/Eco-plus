@@ -70,7 +70,9 @@ def load_model(path: str, device: str = "cpu") -> BagNet:
 
 
 def device() -> str:
-    return "cuda" if torch.cuda.is_available() else "cpu"
+    if torch.cuda.is_available():
+        return "cuda"
+    return "mps" if torch.backends.mps.is_available() else "cpu"
 
 
 def save_classes(out: Path):
