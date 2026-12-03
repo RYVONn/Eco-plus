@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api.dart';
 import '../../core/session.dart';
+import '../citizen/citizen_logic.dart' show ShipInfo;
 
 /// Materials and prices are design placeholders until real quotes exist.
 class BMat {
@@ -40,8 +41,13 @@ double pointsOf(List<double> items) {
 enum Reward { cash, points }
 
 class BPickup {
-  const BPickup({required this.id, required this.whenAr, required this.whenEn, required this.branch, required this.stage, required this.items, this.weighed, this.reward = Reward.cash});
+  const BPickup({required this.id, required this.whenAr, required this.whenEn, required this.branch, required this.stage, required this.items, this.weighed, this.reward = Reward.cash, this.info, this.sampleDate});
   final int id;
+
+  /// What the server knows about the pickup. Null in preview mode.
+  final ShipInfo? info;
+  final DateTime? sampleDate;
+  DateTime? get date => info?.createdAt ?? sampleDate;
   final String whenAr, whenEn;
   final int branch;
 
@@ -52,7 +58,7 @@ class BPickup {
   final Reward reward;
   bool get done => stage >= 3;
   double get kg => (weighed ?? items).fold(0.0, (a, b) => a + b);
-  BPickup copyWith({int? stage, List<double>? weighed}) => BPickup(id: id, whenAr: whenAr, whenEn: whenEn, branch: branch, stage: stage ?? this.stage, items: items, weighed: weighed ?? this.weighed, reward: reward);
+  BPickup copyWith({int? stage, List<double>? weighed}) => BPickup(id: id, whenAr: whenAr, whenEn: whenEn, branch: branch, stage: stage ?? this.stage, items: items, weighed: weighed ?? this.weighed, reward: reward, info: info, sampleDate: sampleDate);
 }
 
 class BBranch {
@@ -178,17 +184,17 @@ class BusinessNotifier extends Notifier<BizState> {
           final slot = materialSlot('${(w['materialType'] as Map<String, dynamic>?)?['name'] ?? ''}') ?? 0;
           weighed[slot] = double.tryParse('${w['actualWeightKg']}') ?? 0;
         }
-        list.add(BPickup(id: r['id'] as int, whenAr: label, whenEn: label, branch: 0, stage: stage, items: weighed ?? const [0, 0, 0, 0], weighed: weighed));
+        list.add(BPickup(id: r['id'] as int, whenAr: label, whenEn: label, branch: 0, stage: stage, items: weighed ?? const [0, 0, 0, 0], weighed: weighed, info: ShipInfo.fromJson(r)));
       }
       state = state.copyWith(pickups: list);
     } catch (_) {}
   }
 
-  static const _sample = BizState(
+  static final _sample = BizState(
         pickups: [
-          BPickup(id: 1052, whenAr: 'النهارده 4 – 8 م', whenEn: 'Today 4 – 8 PM', branch: 0, stage: 1, items: [6, 0, 4, 0]),
-          BPickup(id: 1049, whenAr: 'بكرة 9 ص – 12 م', whenEn: 'Tomorrow 9 AM – 12 PM', branch: 1, stage: 0, items: [0, 5, 0, 2]),
-          BPickup(id: 1041, whenAr: 'الأحد الماضي', whenEn: 'Last Sunday', branch: 0, stage: 3, items: [6.4, 0, 3.6, 0], weighed: [5.8, 0, 3.2, 0]),
+          BPickup(id: 1052, whenAr: 'النهارده 4 – 8 م', whenEn: 'Today 4 – 8 PM', branch: 0, stage: 1, items: [6, 0, 4, 0], sampleDate: DateTime.now()),
+          BPickup(id: 1049, whenAr: 'بكرة 9 ص – 12 م', whenEn: 'Tomorrow 9 AM – 12 PM', branch: 1, stage: 0, items: [0, 5, 0, 2], sampleDate: DateTime.now()),
+          BPickup(id: 1041, whenAr: 'الأحد الماضي', whenEn: 'Last Sunday', branch: 0, stage: 3, items: [6.4, 0, 3.6, 0], weighed: [5.8, 0, 3.2, 0], sampleDate: DateTime.now().subtract(const Duration(days: 4))),
         ],
         txs: [
           BTx('استلام #1041', 'Pickup #1041', 'امبارح', 'Yesterday', 56),

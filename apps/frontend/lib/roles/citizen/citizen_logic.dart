@@ -24,12 +24,12 @@ int levelIndex(int points) {
 
 /// What the server knows about a pickup: where it is, the photo that was sent, and the weighed result.
 class ShipInfo {
-  const ShipInfo({required this.serverId, required this.qrCode, required this.createdAt, this.lat, this.lng, this.imageUrl, this.content, this.fill, this.material, this.weightKg, this.points, this.weighedAt, this.rejectReason});
+  const ShipInfo({required this.serverId, required this.qrCode, required this.createdAt, this.lat, this.lng, this.imageUrl, this.content, this.fill, this.material, this.weightKg, this.points, this.weighedAt, this.rejectReason, this.payout});
   final int serverId;
   final String qrCode;
   final DateTime createdAt;
   final double? lat, lng, fill, weightKg;
-  final String? imageUrl, content, material, rejectReason;
+  final String? imageUrl, content, material, rejectReason, payout;
   final int? points;
   final DateTime? weighedAt;
 
@@ -53,6 +53,7 @@ class ShipInfo {
       points: w == null ? null : ledger.fold<int>(0, (a, e) => a + (e['points'] as num).toInt()),
       weighedAt: w == null ? null : DateTime.tryParse('${w['weighedAt']}')?.toLocal(),
       rejectReason: w?['rejectReason'] as String?,
+      payout: w?['payout'] == null ? null : '${w!['payout']}',
     );
   }
 }
