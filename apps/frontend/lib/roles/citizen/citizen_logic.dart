@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api.dart';
@@ -151,6 +153,8 @@ class CitizenNotifier extends Notifier<CitizenState> {
     final user = ref.read(sessionProvider).value;
     if (user != null && !user.isDemo) {
       Future.microtask(refresh);
+      final timer = Timer.periodic(const Duration(seconds: 10), (_) => refresh());
+      ref.onDispose(timer.cancel);
       return const CitizenState(points: 0, ships: [], ledger: []);
     }
     return _sample;
