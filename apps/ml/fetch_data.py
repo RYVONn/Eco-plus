@@ -41,10 +41,16 @@ for r in rows:
 
 if not kept:
     sys.exit("No labelled photos yet. Collect scans with consent and label them in the admin app first.")
+public = []
+if (out / "labels.csv").exists():
+    with open(out / "labels.csv", newline="", encoding="utf-8") as f:
+        public = [r for r in csv.DictReader(f) if Path(r["photo_url"]).name.startswith("pub-")]
 with open(out / "labels.csv", "w", newline="", encoding="utf-8") as f:
-    w = csv.DictWriter(f, fieldnames=list(kept[0].keys()))
+    fields = list(kept[0].keys())
+    w = csv.DictWriter(f, fieldnames=fields)
     w.writeheader()
     w.writerows(kept)
+    w.writerows({k: r.get(k, "") for k in fields} for r in public)
 
 counts = {}
 for r in kept:

@@ -117,6 +117,10 @@ const envSchema = z.object({
   // A shipment collected but not weighed for longer than this many hours raises an alert.
   ALERT_UNWEIGHED_HOURS: z.coerce.number().positive().default(24),
   // A route still open after this hour (0-23, APP_TIMEZONE) on its day, or on any later day, raises an alert.
+  AUTO_ASSIGN_DRIVERS: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
   ALERT_ROUTE_END_HOUR: z.coerce.number().int().min(0).max(23).default(20),
   UPLOAD_DIR: z.string().default('./uploads'),
   // Vercel Blob read/write token. When set, bag photos go to a private Blob store instead of UPLOAD_DIR.

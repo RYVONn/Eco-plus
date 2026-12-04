@@ -2,10 +2,12 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../app/strings.dart';
@@ -14,6 +16,7 @@ import '../../core/api.dart';
 import '../../widgets/motion.dart';
 import 'citizen_data.dart';
 import 'prep_guide.dart';
+import 'scan_ai.dart';
 
 const _materials = ['plastic', 'paper', 'cardboard', 'glass', 'aluminium', 'metal', 'mixed'];
 
@@ -30,10 +33,13 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   final _picker = ImagePicker();
   XFile? _photo;
   Uint8List? _bytes;
+  AiRead? _ai;
+  bool _reading = false;
   String _material = 'plastic';
   double _fill = 0.7;
   final _notes = TextEditingController();
   ({double lat, double lng})? _where;
+  final _map = MapController();
   bool _locating = false;
   bool _busy = false;
   String? _error;
@@ -46,6 +52,21 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     setState(() {
       _photo = file;
       _bytes = bytes;
+    });
+    _read(bytes);
+  }
+
+  Future<void> _read(Uint8List bytes) async {
+    setState(() {
+      _ai = null;
+      _reading = true;
+    });
+    final read = await readBag(ref, bytes);
+    if (!mounted || !identical(_bytes, bytes)) return;
+    setState(() {
+      _reading = false;
+      _ai = read;
+      if (read != null && read.sure && _materials.contains(read.guess.label)) _material = read.guess.label;
     });
   }
 
@@ -74,6 +95,11 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
       if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) throw Exception('denied');
       final p = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 12)));
       setState(() => _where = (lat: p.latitude, lng: p.longitude));
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        try {
+          _map.move(LatLng(p.latitude, p.longitude), 16);
+        } catch (_) {}
+      });
     } catch (_) {
       if (mounted) setState(() => _error = s.locationDenied);
     } finally {
@@ -104,9 +130,16 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           if ((e.response?.statusCode ?? 500) < 500 && e.response != null) rethrow;
         }
       }
+      final ai = _ai;
       final scan = await dio.post('/scans', data: {
         'imageUrl': ?imageUrl,
-        'contentType': _material,
+        'contentType': ai?.guess.label ?? _material,
+        if (ai != null) ...{
+          'source': 'ai',
+          'modelVersion': ai.modelVersion,
+          'confidence': double.parse(ai.guess.confidence.toStringAsFixed(3)),
+          if (ai.guess.label != _material) 'correctedContentType': _material,
+        },
         'fillLevel': double.parse(_fill.toStringAsFixed(2)),
         if (_notes.text.trim().isNotEmpty) 'notes': _notes.text.trim(),
         'lat': _where!.lat,
@@ -127,6 +160,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   @override
   void dispose() {
     _notes.dispose();
+    _map.dispose();
     super.dispose();
   }
 
@@ -175,6 +209,23 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                         ]),
                 ),
               ),
+              if (_reading || _ai != null) ...[
+                const SizedBox(height: 10),
+                Row(children: [
+                  Icon(_reading ? Icons.hourglass_top_rounded : Icons.auto_awesome_rounded, size: 18, color: c.primary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _reading
+                          ? s.aiReading
+                          : _ai!.sure && _materials.contains(_ai!.guess.label)
+                              ? s.aiSure(s.mat(_ai!.guess.label), (_ai!.guess.confidence * 100).round())
+                              : s.aiUnsure,
+                      style: t.bodyMedium?.copyWith(color: c.ink, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ]),
+              ],
               const SizedBox(height: 10),
               for (final tip in s.photoTips.split('\n'))
                 Padding(
@@ -234,6 +285,33 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                       : TextButton(onPressed: _locate, child: Text(s.useMyLocation)),
                 ]),
               ),
+              if (_where != null) ...[
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(kRadius),
+                  child: SizedBox(
+                    height: 220,
+                    child: FlutterMap(
+                      mapController: _map,
+                      options: MapOptions(
+                        initialCenter: LatLng(_where!.lat, _where!.lng),
+                        initialZoom: 16,
+                        minZoom: 3,
+                        maxZoom: 18,
+                        onTap: (_, point) => setState(() => _where = (lat: point.latitude, lng: point.longitude)),
+                      ),
+                      children: [
+                        TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.azteac.ecoplus'),
+                        MarkerLayer(markers: [
+                          Marker(point: LatLng(_where!.lat, _where!.lng), width: 44, height: 44, alignment: Alignment.topCenter, child: Icon(Icons.location_on_rounded, color: c.danger, size: 44)),
+                        ]),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(s.ar ? 'دوس على الخريطة لو الدبوس مش في مكانك بالظبط.' : 'Tap the map if the pin is not exactly where you are.', style: t.bodySmall?.copyWith(color: c.inkSoft)),
+              ],
               if (kDebugMode)
                 Align(
                   alignment: AlignmentDirectional.centerStart,

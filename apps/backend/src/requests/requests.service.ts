@@ -7,6 +7,7 @@ import { type Pagination, toPage } from '../common/pagination.js';
 import type { RequestChannel, RewardChoice, SourceType } from '../generated/prisma/enums.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { RoutesService } from '../routes/routes.service.js';
 import { generateQrCode } from '../shipments/qr.js';
 import { canTransition } from '../shipments/shipment-status.js';
 import { type Decision, decidePickup } from './decision.js';
@@ -27,6 +28,7 @@ export class RequestsService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService<Env, true>,
     private readonly notifications: NotificationsService,
+    private readonly routes: RoutesService,
   ) {}
 
   /**
@@ -92,6 +94,8 @@ export class RequestsService {
       );
       return { request, shipment };
     });
+
+    if (this.config.get('AUTO_ASSIGN_DRIVERS', { infer: true })) await this.routes.autoAssign(result.shipment.id);
 
     return {
       decision,

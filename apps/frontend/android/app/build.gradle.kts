@@ -42,6 +42,13 @@ android {
     }
 
     signingConfigs {
+        // A fixed key for test builds, so a new test APK installs over the previous one. Never for the stores.
+        create("test") {
+            storeFile = file("test-signing.jks")
+            storePassword = "ecoplus-test"
+            keyAlias = "test"
+            keyPassword = "ecoplus-test"
+        }
         if (keyProperties.containsKey("storeFile")) {
             create("release") {
                 storeFile = rootProject.file(keyProperties.getProperty("storeFile"))
@@ -54,8 +61,8 @@ android {
 
     buildTypes {
         release {
-            // Without key.properties the build is signed with the debug key: fine for `flutter run --release`, never for distribution.
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            // Without key.properties the build is signed with the fixed test key: fine for test APKs, never for distribution.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("test")
         }
     }
 }
