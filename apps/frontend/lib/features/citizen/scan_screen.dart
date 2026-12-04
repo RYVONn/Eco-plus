@@ -2,10 +2,12 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../app/strings.dart';
@@ -37,6 +39,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   double _fill = 0.7;
   final _notes = TextEditingController();
   ({double lat, double lng})? _where;
+  final _map = MapController();
   bool _locating = false;
   bool _busy = false;
   String? _error;
@@ -92,6 +95,11 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
       if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) throw Exception('denied');
       final p = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 12)));
       setState(() => _where = (lat: p.latitude, lng: p.longitude));
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        try {
+          _map.move(LatLng(p.latitude, p.longitude), 16);
+        } catch (_) {}
+      });
     } catch (_) {
       if (mounted) setState(() => _error = s.locationDenied);
     } finally {
@@ -152,6 +160,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   @override
   void dispose() {
     _notes.dispose();
+    _map.dispose();
     super.dispose();
   }
 
@@ -276,6 +285,33 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                       : TextButton(onPressed: _locate, child: Text(s.useMyLocation)),
                 ]),
               ),
+              if (_where != null) ...[
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(kRadius),
+                  child: SizedBox(
+                    height: 220,
+                    child: FlutterMap(
+                      mapController: _map,
+                      options: MapOptions(
+                        initialCenter: LatLng(_where!.lat, _where!.lng),
+                        initialZoom: 16,
+                        minZoom: 3,
+                        maxZoom: 18,
+                        onTap: (_, point) => setState(() => _where = (lat: point.latitude, lng: point.longitude)),
+                      ),
+                      children: [
+                        TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.azteac.ecoplus'),
+                        MarkerLayer(markers: [
+                          Marker(point: LatLng(_where!.lat, _where!.lng), width: 44, height: 44, alignment: Alignment.topCenter, child: Icon(Icons.location_on_rounded, color: c.danger, size: 44)),
+                        ]),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(s.ar ? 'دوس على الخريطة لو الدبوس مش في مكانك بالظبط.' : 'Tap the map if the pin is not exactly where you are.', style: t.bodySmall?.copyWith(color: c.inkSoft)),
+              ],
               if (kDebugMode)
                 Align(
                   alignment: AlignmentDirectional.centerStart,

@@ -9,5 +9,6 @@ import { RoutesService } from './routes.service.js';
   imports: [NotificationsModule],
   controllers: [RoutesController, DriverRoutesController],
   providers: [RoutesService, DriverRoutesService],
+  exports: [RoutesService],
 })
 export class RoutesModule {}

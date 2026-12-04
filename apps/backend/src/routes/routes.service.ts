@@ -148,6 +148,61 @@ export class RoutesService {
     return this.get(routeId);
   }
 
+  /**
+   * Gives a new shipment to a driver without an admin: a driver who already has a planned route today gets it as the
+   * last stop, otherwise a driver with no open route gets a new one. Does nothing when no driver or vehicle is free;
+   * the shipment then waits for an admin as before. Never throws, so a request is not lost because of dispatch.
+   */
+  async autoAssign(shipmentId: number): Promise<void> {
+    try {
+      const day = dateOnly(todayIn(this.config.get('APP_TIMEZONE', { infer: true })));
+      const shipment = await this.prisma.shipment.findUnique({
+        where: { id: shipmentId },
+        include: { request: { select: { scan: { select: { userId: true } } } } },
+      });
+      if (!shipment || shipment.status !== 'created') return;
+
+      const drivers = await this.prisma.driver.findMany({
+        where: { user: { isActive: true } },
+        orderBy: { userId: 'asc' },
+        include: { routes: { where: { routeDate: day, status: { in: ['planned', 'in_progress'] } }, include: { stops: { select: { stopOrder: true } } } } },
+      });
+      const planned = drivers.find((d) => d.routes.length === 1 && d.routes[0]!.status === 'planned');
+      const free = drivers.find((d) => d.routes.length === 0 && d.status === 'available');
+      const handoverCode = newHandoverCode();
+
+      await this.prisma.$transaction(async (tx) => {
+        let routeId: number;
+        let order: number;
+        if (planned) {
+          routeId = planned.routes[0]!.id;
+          order = Math.max(0, ...planned.routes[0]!.stops.map((s) => s.stopOrder)) + 1;
+        } else if (free) {
+          const vehicle = await tx.vehicle.findFirst({ where: { isActive: true }, orderBy: { id: 'asc' } });
+          if (!vehicle) return;
+          routeId = (await tx.route.create({ data: { driverId: free.userId, vehicleId: vehicle.id, routeDate: day } })).id;
+          order = 1;
+        } else {
+          return;
+        }
+        const claimed = await tx.shipment.updateMany({ where: { id: shipmentId, status: 'created' }, data: { status: 'assigned', handoverCode } });
+        if (claimed.count !== 1) throw new ConflictException('The shipment was taken by someone else.');
+        await tx.routeStop.create({ data: { routeId, shipmentId, stopOrder: order } });
+        await tx.pickupRequest.update({ where: { id: shipment.requestId }, data: { status: 'scheduled' } });
+        await this.notifications.notify(
+          shipment.request.scan.userId,
+          'Pickup scheduled',
+          `A driver will collect your bag ${shipment.qrCode} today. Give the driver this code when they arrive: ${handoverCode}.`,
+          tx,
+          shipmentId,
+        );
+      });
+      await this.push.sendToUser(shipment.request.scan.userId, 'Pickup scheduled', shipmentId);
+    } catch (error) {
+      this.logger.warn(`Auto-assign skipped for shipment ${shipmentId}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
   /** Manual order. The list must contain exactly the shipments already on the route. Planned routes only. */
   async reorder(id: number, dto: ReorderRouteDto): Promise<RouteWithStops> {
     const route = await this.getPlanned(id);

@@ -3,21 +3,23 @@ import 'dart:async';
 import 'package:eco_ui/eco_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/session.dart';
 import '../../features/notifications/notifications_screen.dart' show notificationsProvider;
 import '../../features/citizen/scan_screen.dart';
 import '../../features/impact/impact_view.dart';
 import '../common/kit.dart';
-import '../common/receipts.dart';
 import '../common/ship_receipt.dart';
 import '../common/tracking_map.dart';
 import 'citizen_logic.dart';
 import 'citizen_rewards.dart';
 
 final citizenTabProvider = NotifierProvider<_IntNotifier, int>(_IntNotifier.new);
-final citizenOnboardedProvider = NotifierProvider<_BoolNotifier, bool>(_BoolNotifier.new);
+/// Null while the saved choice is being read, so the intro does not flash for a returning person.
+final citizenOnboardedProvider = NotifierProvider<_OnboardedNotifier, bool?>(_OnboardedNotifier.new);
 
 class _IntNotifier extends Notifier<int> {
   @override
@@ -25,10 +27,28 @@ class _IntNotifier extends Notifier<int> {
   void open(int i) => state = i;
 }
 
-class _BoolNotifier extends Notifier<bool> {
+class _OnboardedNotifier extends Notifier<bool?> {
+  static const _storage = FlutterSecureStorage();
+  static const _key = 'citizen_onboarded';
+
   @override
-  bool build() => false;
-  void done() => state = true;
+  bool? build() {
+    _load();
+    return null;
+  }
+
+  Future<void> _load() async {
+    try {
+      state = await _storage.read(key: _key) == '1';
+    } catch (_) {
+      state = false;
+    }
+  }
+
+  void done() {
+    state = true;
+    _storage.write(key: _key, value: '1').catchError((_) {});
+  }
 }
 
 /// Citizen: onboarding, scan a bag, book a pickup, follow the shipment, see points and impact.
@@ -46,7 +66,7 @@ class _CitizenAppState extends ConsumerState<CitizenApp> {
   void initState() {
     super.initState();
     if (ref.read(realAccountProvider)) {
-      _poll = Timer.periodic(const Duration(seconds: 15), (_) => ref.read(citizenProvider.notifier).refresh());
+      _poll = Timer.periodic(const Duration(seconds: 8), (_) => ref.read(citizenProvider.notifier).refresh());
     }
   }
 
@@ -59,6 +79,7 @@ class _CitizenAppState extends ConsumerState<CitizenApp> {
   @override
   Widget build(BuildContext context) {
     final onboarded = ref.watch(citizenOnboardedProvider);
+    if (onboarded == null) return const Scaffold(body: SizedBox.shrink());
     if (!onboarded) return const OnboardingPage();
     return Navigator(onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => const _Tabs()));
   }
@@ -698,6 +719,20 @@ class ShipDetailPage extends ConsumerWidget {
           else
             ShipReceiptCard(preview: true, createdAt: ship.date, weighedAt: ship.date, content: 'plastic', material: t('بلاستيك', 'PET plastic'), weightKg: 3.2, points: 42),
         ],
+        if (real && ship.info != null) ...[
+          SectionLabel(t('كود الشحنة', 'Shipment code')),
+          EcoCard(
+            child: Column(children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                child: QrImageView(data: ship.info!.qrCode, size: 170, backgroundColor: Colors.white),
+              ),
+              const SizedBox(height: 8),
+              Directionality(textDirection: TextDirection.ltr, child: Text(ship.info!.qrCode, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 1.5))),
+            ]),
+          ),
+        ],
         if (showCode) ...[
           SectionLabel(t('كود التسليم', 'Handover code')),
           EcoCard(
@@ -955,10 +990,6 @@ class MePage extends ConsumerWidget {
         const SizedBox(height: 12),
         if (!real) ...[
           Row3(leading: const Icon(Icons.place_rounded), title: t('عناويني', 'My addresses'), onTap: () => pushPage(context, const AddrsPage())),
-          const SizedBox(height: 8),
-        ],
-        if (real) ...[
-          Row3(leading: const Icon(Icons.receipt_long_rounded), title: t('الإيصالات', 'Receipts'), onTap: () => pushPage(context, const ReceiptsPage())),
           const SizedBox(height: 8),
         ],
         Row3(leading: const Icon(Icons.notifications_rounded), title: t('التنبيهات', 'Notifications'), onTap: () => pushPage(context, const NotifsPage())),
