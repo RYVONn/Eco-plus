@@ -8,6 +8,7 @@ import '../business/business_app.dart';
 import '../buyer/buyer_app.dart';
 import '../citizen/citizen_app.dart';
 import '../common/kit.dart';
+import '../common/ship_receipt.dart' show AuthPhoto;
 import '../driver/driver_app.dart';
 import '../employee/employee_app.dart';
 import 'admin_data.dart';
@@ -204,6 +205,8 @@ class _Selected {
   String? get role => block.keys?[row];
   (String, String)? get acts => block.acts?[row];
   List<RowOp>? get ops => block.ops?[row];
+  String? get photo => block.photos?[row];
+  List<(Cell, Cell)> get facts => block.facts?[row] ?? const [];
 }
 
 class _BlockView extends ConsumerWidget {
@@ -328,6 +331,8 @@ class _Panel extends ConsumerWidget {
         child: ListView(padding: const EdgeInsets.all(18), children: [
           Row(children: [Expanded(child: Text(_tx(t, sel.cells.first), style: Theme.of(context).textTheme.titleLarge)), TextButton(onPressed: () => ref.read(adminProvider.notifier).select(null), child: Text(t('إغلاق', 'Close')))]),
           const SizedBox(height: 8),
+          if (sel.photo != null) ...[AuthPhoto(sel.photo!, height: 180), const SizedBox(height: 8)],
+          for (final f in sel.facts) Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: Row(children: [Expanded(child: Text(_tx(t, f.$1), style: TextStyle(color: c.inkSoft))), const SizedBox(width: 8), Flexible(child: Text(_tx(t, f.$2), textAlign: TextAlign.end, style: Theme.of(context).textTheme.titleSmall))])),
           for (var i = 0; i < sel.block.cols.length; i++) Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: Row(children: [Expanded(child: Text(_tx(t, sel.block.cols[i]), style: TextStyle(color: c.inkSoft))), const SizedBox(width: 8), Flexible(child: Text(_tx(t, sel.cells[i]), textAlign: TextAlign.end, style: Theme.of(context).textTheme.titleSmall))])),
           if (role != null) ...[
             const SizedBox(height: 12),

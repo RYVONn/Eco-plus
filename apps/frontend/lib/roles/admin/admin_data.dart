@@ -36,7 +36,7 @@ class RowOp {
 }
 
 class TableBlock extends Block {
-  const TableBlock(this.title, this.cols, this.flex, this.rows, {this.keys, this.acts, this.ops});
+  const TableBlock(this.title, this.cols, this.flex, this.rows, {this.keys, this.acts, this.ops, this.photos, this.facts});
   final Cell title;
   final List<Cell> cols;
   final List<double> flex;
@@ -50,6 +50,12 @@ class TableBlock extends Block {
 
   /// Buttons per row. Only real accounts get them.
   final List<List<RowOp>>? ops;
+
+  /// A private photo per row (an upload path), shown at the top of the detail panel.
+  final List<String?>? photos;
+
+  /// Extra label and value lines per row for the detail panel.
+  final List<List<(Cell, Cell)>>? facts;
 }
 
 class BarsBlock extends Block {
