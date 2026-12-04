@@ -8,6 +8,10 @@ on:
         description: Production API address
         default: https://ecoplus-api.vercel.app
         required: true
+      ai:
+        description: Bundle the AI model (converts apps/ml/models-large/best.pt, needs it committed; test builds only)
+        type: boolean
+        default: false
       ios:
         description: Also build the iOS app (needs a macOS runner, uses more free minutes)
         type: boolean
@@ -21,6 +25,18 @@ jobs:
         working-directory: apps/frontend
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        if: inputs.ai
+        with:
+          python-version: '3.12'
+      - name: Convert the checkpoint to TFLite
+        if: inputs.ai
+        working-directory: apps/ml
+        run: |
+          pip install litert-torch torchvision pillow
+          mkdir -p ../frontend/assets/models
+          python export_tflite.py --model models-large/best.pt --out ../frontend/assets/models/ecoplus.tflite
+          ls -lh ../frontend/assets/models
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -50,7 +66,7 @@ jobs:
             echo "::warning::No GOOGLE_SERVICES_JSON_BASE64 secret: push notifications are off in this build."
           fi
       - run: flutter pub get
-      - run: flutter build apk --release --dart-define=API_URL=${{ inputs.api_url }}
+      - run: flutter build apk --release --dart-define=API_URL=${{ inputs.api_url }} ${{ inputs.ai && '--dart-define=AI_MODEL_VERSION=dev' || '' }}
       - run: flutter build appbundle --release --dart-define=API_URL=${{ inputs.api_url }}
       - uses: actions/upload-artifact@v4
         with:
