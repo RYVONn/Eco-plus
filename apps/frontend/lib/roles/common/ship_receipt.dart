@@ -15,6 +15,24 @@ final shipPhotoProvider = FutureProvider.family<Uint8List, String>((ref, url) as
   return Uint8List.fromList(res.data!);
 });
 
+/// A private upload shown with the sign-in, since a plain image request would be refused.
+class AuthPhoto extends ConsumerWidget {
+  const AuthPhoto(this.url, {super.key, this.height = 200, this.width = double.infinity, this.radius = 16});
+  final String url;
+  final double height, width, radius;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.eco;
+    Widget box(Widget? child) => Container(height: height, width: width, decoration: BoxDecoration(color: c.surfaceAlt, borderRadius: BorderRadius.circular(radius)), child: child);
+    return ref.watch(shipPhotoProvider(url)).when(
+          loading: () => box(const Center(child: CircularProgressIndicator())),
+          error: (_, _) => box(Icon(Icons.photo_rounded, color: c.inkSoft)),
+          data: (bytes) => ClipRRect(borderRadius: BorderRadius.circular(radius), child: Image.memory(bytes, height: height, width: width, fit: BoxFit.cover)),
+        );
+  }
+}
+
 String dayTime(DateTime? d) {
   if (d == null) return '-';
   final m = d.minute.toString().padLeft(2, '0');
