@@ -98,6 +98,10 @@ class AdminNotifier extends Notifier<AdminState> {
               s('${(r['weighing'] as Map<String, dynamic>?)?['actualWeightKg'] ?? '-'}'),
               _tone('${r['status']}'),
             ],
+        ], photos: [
+          for (final r in rows.cast<Map<String, dynamic>>()) (((r['request'] as Map<String, dynamic>?)?['scan']) as Map<String, dynamic>?)?['imageUrl'] as String?,
+        ], facts: [
+          for (final r in rows.cast<Map<String, dynamic>>()) _bagFacts(r),
         ]),
       ]);
     } catch (_) {}
@@ -417,4 +421,30 @@ class AdminNotifier extends Notifier<AdminState> {
   }
 
   void exitSupport() => state = state.copyWith(support: null);
+}
+
+const _materialNames = {
+  'plastic': ('بلاستيك', 'Plastic'),
+  'paper': ('ورق', 'Paper'),
+  'cardboard': ('كرتون', 'Cardboard'),
+  'glass': ('زجاج', 'Glass'),
+  'metal': ('معدن', 'Metal'),
+  'mixed': ('مخلوط', 'Mixed'),
+  'other': ('أخرى', 'Other'),
+};
+
+/// What the customer's scan says about the bag, for the detail panel.
+List<(Cell, Cell)> _bagFacts(Map<String, dynamic> shipment) {
+  final scan = (shipment['request'] as Map<String, dynamic>?)?['scan'] as Map<String, dynamic>?;
+  if (scan == null) return const [];
+  final type = '${scan['contentType']}';
+  final name = _materialNames[type];
+  final fill = double.tryParse('${scan['fillLevel']}');
+  final note = '${scan['notes'] ?? ''}'.trim();
+  return [
+    (c('النوع (الذكاء الاصطناعي)', 'Type (AI)'), name == null ? s(type) : c(name.$1, name.$2)),
+    if (fill != null) (c('الامتلاء', 'Fill'), s('${(fill * 100).round()}%')),
+    if (note.isNotEmpty) (c('ملاحظة العميل', 'Customer note'), s(note)),
+    (c('الكود', 'Code'), s('${shipment['qrCode']}')),
+  ];
 }
