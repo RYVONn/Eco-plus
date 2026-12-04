@@ -13,7 +13,7 @@ Authorization: Bearer {SMS_WEBHOOK_TOKEN}
 ## Set up (about 10 minutes)
 1. In n8n: Workflows, Import from file, choose `ecoplus-codes-workflow.json`.
 2. Webhook node: create a **Header Auth** credential with name `Authorization` and value `Bearer <a long random token>`. Use the same token as `SMS_WEBHOOK_TOKEN`.
-3. Send email node: pick an SMTP credential and set the From address.
+3. Send email node: pick an SMTP credential and set the From address. The "Build email" node turns the code into the branded EcoPlus HTML email (logo, colours, big code box); edit its HTML there.
 4. Send SMS node: set the n8n variables `SMS_PROVIDER_URL` and `SMS_PROVIDER_TOKEN` for your Egyptian SMS provider, and change the JSON body to the field names the provider wants (`to`, `message` are placeholders).
 5. Activate the workflow and copy the **production** webhook URL (it ends in `/webhook/ecoplus-otp`).
 6. In Vercel, project `ecoplus-api`, set `SMS_WEBHOOK_URL` and `SMS_WEBHOOK_TOKEN`, then redeploy.
