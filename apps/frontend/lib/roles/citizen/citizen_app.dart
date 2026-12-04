@@ -722,10 +722,7 @@ class ShipDetailPage extends ConsumerWidget {
         ],
         if (real && ship.info?.imageUrl != null && ship.info!.weighedAt == null) ...[
           SectionLabel(t('صورة الكيس', 'Bag photo')),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: Image.network(ship.info!.imageUrl!, height: 200, width: double.infinity, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink()),
-          ),
+          AuthPhoto(ship.info!.imageUrl!),
         ],
         if (real && ship.info != null) ...[
           SectionLabel(t('كود الشحنة', 'Shipment code')),

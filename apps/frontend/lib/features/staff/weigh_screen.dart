@@ -6,6 +6,7 @@ import '../../app/theme.dart';
 import '../../core/api.dart';
 import '../../core/session.dart';
 import '../../roles/common/qr_camera.dart';
+import '../../roles/common/ship_receipt.dart' show AuthPhoto;
 import '../../widgets/brand.dart';
 import '../../widgets/common.dart';
 
@@ -205,7 +206,7 @@ class _WeighScreenState extends ConsumerState<WeighScreen> {
                 ),
                 if (_photo != null) ...[
                   const SizedBox(height: 12),
-                  ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.network(_photo!, height: 180, width: double.infinity, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink())),
+                  AuthPhoto(_photo!, height: 180),
                 ],
                 if (_note != null) ...[
                   const SizedBox(height: 12),
@@ -268,7 +269,7 @@ class _Pending extends ConsumerWidget {
             onTap: () => onPick('${x['qrCode']}'),
             child: Row(children: [
               if (x['photoUrl'] != null)
-                ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.network('${x['photoUrl']}', width: 48, height: 48, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox(width: 48, height: 48))),
+                AuthPhoto('${x['photoUrl']}', height: 48, width: 48, radius: 10),
               if (x['photoUrl'] != null) const SizedBox(width: 12),
               Expanded(child: Text('#${x['shipmentId']}  ${x['qrCode']}')),
               const Icon(Icons.chevron_right_rounded),
