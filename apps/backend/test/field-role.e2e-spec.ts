@@ -62,6 +62,8 @@ describe('Field role: a driver weighs at the customer', () => {
     expect(JSON.stringify(byQr.body)).not.toContain(code);
     const byId = await http().get(`/shipments/${shipment.id}`).set(as(token)).expect(200);
     expect(byId.body.handoverCode).toBeNull();
+    // The weigh screen lists the materials before the driver can pick one.
+    await http().get('/materials').set(as(token)).expect(200);
 
     await http().post(`/shipments/${shipment.id}/weigh`).set(as(token)).send({ actualWeightKg: 5, accepted: true, materialTypeId: petId }).expect(409);
     await http().post(`/driver/stops/${shipment.id}/collect`).set(as(token)).send({ handoverCode: code }).expect(200);
