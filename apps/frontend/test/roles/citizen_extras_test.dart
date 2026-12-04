@@ -2,9 +2,11 @@ import 'package:ecoplus_app/app/theme.dart';
 import 'package:ecoplus_app/roles/citizen/citizen_app.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Future<ProviderContainer> _open(WidgetTester tester, {required bool onboarded}) async {
+  FlutterSecureStorage.setMockInitialValues({});
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(800, 1800);
   addTearDown(tester.view.reset);
