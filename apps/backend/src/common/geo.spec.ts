@@ -1,4 +1,4 @@
-import { boundingBox, distanceMeters } from './geo.js';
+import { boundingBox, distanceMeters, nearestWithin } from './geo.js';
 
 describe('distanceMeters', () => {
   it('is zero for the same point', () => {
@@ -28,5 +28,25 @@ describe('boundingBox', () => {
     expect(near.lat).toBeLessThan(box.maxLat);
     expect(near.lng).toBeGreaterThan(box.minLng);
     expect(near.lng).toBeLessThan(box.maxLng);
+  });
+});
+
+describe('nearestWithin', () => {
+  const cairo = { lat: 30.0444, lng: 31.2357 };
+  const ismailia = { lat: 30.5965, lng: 32.2715 };
+  const giza = { lat: 30.0131, lng: 31.2089 };
+  const at = (p: { lat: number; lng: number } | null) => p;
+
+  it('picks the closest driver inside the range', () => {
+    expect(nearestWithin([ismailia, giza], cairo, 30_000, at)).toBe(giza);
+  });
+
+  it('returns nothing when the only driver is Ismailia and the pickup is in Cairo', () => {
+    expect(nearestWithin([ismailia], cairo, 30_000, at)).toBeUndefined();
+  });
+
+  it('skips a driver with no known position', () => {
+    expect(nearestWithin([null, giza], cairo, 30_000, at)).toBe(giza);
+    expect(nearestWithin([null], cairo, 30_000, at)).toBeUndefined();
   });
 });

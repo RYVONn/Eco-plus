@@ -99,16 +99,18 @@ final driverProvider = NotifierProvider<DriverNotifier, DriverState>(DriverNotif
 
 class DriverNotifier extends Notifier<DriverState> {
   Timer? _reporter;
+  Duration? _every;
 
-  /// While a real route is running, tells the server where the van is so the customer can follow it.
+  /// While a real driver has the app open, tells the server where they are: every 10 s on a route (the customer follows
+  /// the van) and every minute otherwise, so a new pickup goes to a driver who is really nearby.
   void _syncReporter() {
-    if (_real && state.started && _reporter == null) {
-      _report();
-      _reporter = Timer.periodic(const Duration(seconds: 10), (_) => _report());
-    } else if (!state.started) {
-      _reporter?.cancel();
-      _reporter = null;
-    }
+    if (!_real) return;
+    final every = Duration(seconds: state.started ? 10 : 60);
+    if (_reporter != null && _every == every) return;
+    _reporter?.cancel();
+    _every = every;
+    _report();
+    _reporter = Timer.periodic(every, (_) => _report());
   }
 
   Future<void> _report() async {
