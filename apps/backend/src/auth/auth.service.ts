@@ -3,6 +3,7 @@ import { BadRequestException, ConflictException, HttpException, HttpStatus, Inje
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import bcrypt from 'bcryptjs';
+import { phoneVariants } from '../common/phone.js';
 import type { Env } from '../config/env.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { ForgotPasswordDto, LoginDto, OtpVerifyDto, RegisterDto, ResetPasswordDto } from './auth.schemas.js';
@@ -87,7 +88,7 @@ export class AuthService {
   async login(dto: LoginDto) {
     const identifier = dto.identifier.includes('@') ? dto.identifier.toLowerCase() : dto.identifier;
     const user = await this.prisma.user.findFirst({
-      where: { OR: [{ email: identifier }, { phone: identifier }] },
+      where: { OR: [{ email: identifier }, { phone: { in: phoneVariants(identifier) } }] },
     });
 
     const ok = await bcrypt.compare(dto.password, user?.passwordHash ?? DUMMY_HASH);
@@ -166,7 +167,7 @@ export class AuthService {
   async forgotPassword(dto: ForgotPasswordDto) {
     const identifier = this.normalizeIdentifier(dto.identifier);
     const answer = { expiresInSeconds: 300, resendAfterSeconds: 30 };
-    const user = await this.prisma.user.findFirst({ where: { OR: [{ email: identifier }, { phone: identifier }] }, select: { isActive: true } });
+    const user = await this.prisma.user.findFirst({ where: { OR: [{ email: identifier }, { phone: { in: phoneVariants(identifier) } }] }, select: { isActive: true } });
     if (!user?.isActive) return answer;
     const byEmail = identifier.includes('@');
     try {
@@ -186,7 +187,7 @@ export class AuthService {
   async resetPassword(dto: ResetPasswordDto) {
     const identifier = this.normalizeIdentifier(dto.identifier);
     await this.otp.verify(`reset:${identifier}`, dto.code);
-    const user = await this.prisma.user.findFirst({ where: { OR: [{ email: identifier }, { phone: identifier }] }, select: { id: true, isActive: true } });
+    const user = await this.prisma.user.findFirst({ where: { OR: [{ email: identifier }, { phone: { in: phoneVariants(identifier) } }] }, select: { id: true, isActive: true } });
     if (!user?.isActive) throw new BadRequestException('The code is wrong or expired.');
     const passwordHash = await bcrypt.hash(dto.newPassword, BCRYPT_COST);
     await this.prisma.$transaction([
