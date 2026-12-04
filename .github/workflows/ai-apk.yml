@@ -1,0 +1,49 @@
+name: Android test build with the AI model
+
+# Manual: Actions > Android test build with the AI model > Run workflow.
+# Needs apps/ml/models-large/best.pt committed on the branch you run it from.
+# Converts the checkpoint to TFLite, bundles it in the app and builds a debug-signed APK for testing only.
+on:
+  workflow_dispatch:
+    inputs:
+      checkpoint:
+        description: Checkpoint to bundle
+        default: models-large/best.pt
+        required: true
+      api_url:
+        description: API address
+        default: https://ecoplus-api.vercel.app
+        required: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Convert the checkpoint to TFLite
+        working-directory: apps/ml
+        run: |
+          pip install litert-torch torchvision pillow
+          mkdir -p ../frontend/assets/models
+          python export_tflite.py --model "${{ inputs.checkpoint }}" --out ../frontend/assets/models/ecoplus.tflite
+          ls -lh ../frontend/assets/models
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+          cache: true
+      - working-directory: apps/frontend
+        run: |
+          flutter pub get
+          flutter build apk --release --dart-define=API_URL=${{ inputs.api_url }} --dart-define=AI_MODEL_VERSION=dev
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ecoplus-ai-apk
+          path: apps/frontend/build/app/outputs/flutter-apk/app-release.apk
