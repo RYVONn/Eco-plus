@@ -74,6 +74,20 @@ jobs:
           path: |
             apps/frontend/build/app/outputs/flutter-apk/app-release.apk
             apps/frontend/build/app/outputs/bundle/release/app-release.aab
+      - name: Send the APK to testers (Firebase App Distribution)
+        env:
+          FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$FIREBASE_APP_ID" ] || [ -z "$FIREBASE_SA" ]; then
+            echo "::warning::No FIREBASE_APP_ID or FIREBASE_SERVICE_ACCOUNT_JSON secret: the APK was not sent to testers."
+            exit 0
+          fi
+          echo "$FIREBASE_SA" > "$RUNNER_TEMP/firebase-sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
+          npx --yes firebase-tools@latest appdistribution:distribute build/app/outputs/flutter-apk/app-release.apk \
+            --app "$FIREBASE_APP_ID" --groups "testers" --release-notes "Build ${{ github.run_number }} from ${{ github.ref_name }}"
+          rm -f "$RUNNER_TEMP/firebase-sa.json"
 
   ios:
     if: inputs.ios
