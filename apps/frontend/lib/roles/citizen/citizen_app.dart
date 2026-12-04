@@ -39,9 +39,10 @@ class _OnboardedNotifier extends Notifier<bool?> {
 
   Future<void> _load() async {
     try {
-      state = await _storage.read(key: _key) == '1';
+      final saved = await _storage.read(key: _key) == '1';
+      state ??= saved;
     } catch (_) {
-      state = false;
+      state ??= false;
     }
   }
 
