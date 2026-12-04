@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto';
 import { ConflictException, Injectable, Logger, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { dateOnly, todayIn } from '../common/dates.js';
+import { distanceMeters } from '../common/geo.js';
 import type { Env } from '../config/env.js';
 import { type Page, toPage } from '../common/pagination.js';
 import type { Prisma } from '../generated/prisma/client.js';
@@ -149,8 +150,8 @@ export class RoutesService {
   }
 
   /**
-   * Gives a new shipment to a driver without an admin: a driver who already has a planned route today gets it as the
-   * last stop, otherwise a driver with no open route gets a new one. Does nothing when no driver or vehicle is free;
+   * Gives a new shipment to the nearest driver without an admin, by the driver's last seen position (drivers never seen
+   * come last). A driver with a planned route today gets it as the last stop; a driver with no open route gets a new one. Does nothing when no driver or vehicle is free;
    * the shipment then waits for an admin as before. Never throws, so a request is not lost because of dispatch.
    */
   async autoAssign(shipmentId: number): Promise<void> {
@@ -167,8 +168,13 @@ export class RoutesService {
         orderBy: { userId: 'asc' },
         include: { routes: { where: { routeDate: day, status: { in: ['planned', 'in_progress'] } }, include: { stops: { select: { stopOrder: true } } } } },
       });
-      const planned = drivers.find((d) => d.routes.length === 1 && d.routes[0]!.status === 'planned');
-      const free = drivers.find((d) => d.routes.length === 0 && d.status === 'available');
+      const away = (d: (typeof drivers)[number]) =>
+        d.lastLat !== null && d.lastLng !== null ? distanceMeters({ lat: shipment.gpsLat, lng: shipment.gpsLng }, { lat: d.lastLat, lng: d.lastLng }) : Number.POSITIVE_INFINITY;
+      const nearest = drivers
+        .filter((d) => (d.routes.length === 1 && d.routes[0]!.status === 'planned') || (d.routes.length === 0 && d.status === 'available'))
+        .sort((a, b) => away(a) - away(b))[0];
+      const planned = nearest && nearest.routes.length === 1 ? nearest : undefined;
+      const free = nearest && nearest.routes.length === 0 ? nearest : undefined;
       const handoverCode = newHandoverCode();
 
       await this.prisma.$transaction(async (tx) => {
