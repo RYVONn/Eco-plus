@@ -1,7 +1,10 @@
 import 'package:eco_ui/eco_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:latlong2/latlong.dart' show LatLng;
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/session.dart';
 import '../../features/staff/weigh_screen.dart';
@@ -52,6 +55,13 @@ class _Tabs extends ConsumerWidget {
 }
 
 String _name(Tx t, Stop s) => t(s.nameAr, s.nameEn);
+
+Future<void> _open(BuildContext context, Uri uri, String failed) async {
+  try {
+    if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+  } catch (_) {}
+  if (context.mounted) toast(context, failed);
+}
 
 // ---------------------------------------------------------------- route and shift start
 
@@ -136,6 +146,11 @@ class _RouteView extends ConsumerWidget {
           ),
         const SizedBox(height: 8),
         BigButton(t('إنهاء الوردية', 'End shift'), color: _orange, onTap: st.allHandled ? () => pushPage(context, const SummaryPage()) : null),
+        if (!st.allHandled)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(t('خلّص كل المحطات أو أجّلها عشان تقدر تنهي الوردية.', 'Finish or defer every stop to end the shift.'), textAlign: TextAlign.center, style: TextStyle(color: c.inkSoft)),
+          ),
       ]),
     );
   }
@@ -192,13 +207,41 @@ class StopPage extends ConsumerWidget {
           const SizedBox(width: 10),
           Kpi(value: '${p.kg.round()}', label: t('كجم تقدير', 'est. kg')),
         ]),
+        if (p.lat != null && p.lng != null) ...[
+          SectionLabel(t('مكان الاستلام', 'Pickup location')),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: SizedBox(
+              height: 220,
+              child: FlutterMap(
+                options: MapOptions(initialCenter: LatLng(p.lat!, p.lng!), initialZoom: 16, minZoom: 3, maxZoom: 18),
+                children: [
+                  TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.azteac.ecoplus'),
+                  MarkerLayer(markers: [Marker(point: LatLng(p.lat!, p.lng!), width: 44, height: 44, alignment: Alignment.topCenter, child: Icon(Icons.location_on_rounded, color: c.danger, size: 44))]),
+                ],
+              ),
+            ),
+          ),
+        ],
         SectionLabel(t('ملاحظات', 'Notes')),
         EcoCard(child: Text(t(p.noteAr, p.noteEn))),
         const SizedBox(height: 16),
         Row(children: [
-          Expanded(child: BigButton(t('افتح الملاحة', 'Open navigation'), outlined: true, icon: Icons.navigation_rounded, onTap: () => toast(context, t('بنفتح الملاحة', 'Opening navigation')))),
+          Expanded(
+            child: BigButton(t('افتح الملاحة', 'Open navigation'), outlined: true, icon: Icons.navigation_rounded, onTap: () {
+              if (p.lat == null || p.lng == null) return toast(context, t('بنفتح الملاحة', 'Opening navigation'));
+              _open(context, Uri.parse('https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}'), t('مقدرتش أفتح الخرائط', 'Could not open maps'));
+            }),
+          ),
           const SizedBox(width: 10),
-          Expanded(child: BigButton(t('اتصل بالعميل', 'Call customer'), outlined: true, icon: Icons.call_rounded, onTap: () => toast(context, t('بنتصل بالعميل', 'Calling customer')))),
+          Expanded(
+            child: BigButton(t('اتصل بالعميل', 'Call customer'), outlined: true, icon: Icons.call_rounded, onTap: () {
+              final phone = p.phone;
+              if (p.lat == null) return toast(context, t('بنتصل بالعميل', 'Calling customer'));
+              if (phone == null || phone.isEmpty) return toast(context, t('مفيش رقم للعميل', 'No phone number for the customer'));
+              _open(context, Uri(scheme: 'tel', path: phone), t('مقدرتش أفتح الاتصال', 'Could not open the dialer'));
+            }),
+          ),
         ]),
         const SizedBox(height: 12),
         BigButton(t('وصلت · اطلب الكود', 'Arrived · enter code'), color: _orange, onTap: () => pushPage(context, CodePage(i))),
@@ -238,7 +281,7 @@ class _CodePageState extends ConsumerState<CodePage> {
     return Scaffold(
       appBar: RoleBar(title: t('كود التسليم', 'Handover code')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Text(t('العميل بيديك الكود 4 أرقام. اكتبه هنا. الكود مش بيظهر عندك.', 'The customer gives you a 4 digit code. You never see it in the app.'), style: TextStyle(color: c.inkSoft)),
+        Text(preview ? t('العميل بيديك الكود 4 أرقام. اكتبه هنا. الكود مش بيظهر عندك.', 'The customer gives you a 4 digit code. You never see it in the app.') : t('العميل بيديك الكود 6 أرقام. اكتبه هنا. الكود مش بيظهر عندك.', 'The customer gives you a 6 digit code. You never see it in the app.'), style: TextStyle(color: c.inkSoft)),
         const SizedBox(height: 20),
         TextField(
           controller: _code,
@@ -440,6 +483,8 @@ class HandoverPage extends ConsumerWidget {
     final t = ref.watch(txProvider);
     final st = ref.watch(driverProvider);
     final c = context.eco;
+    final real = ref.watch(realAccountProvider);
+    final handed = st.warehouseOk || real;
     return Scaffold(
       appBar: RoleBar(title: t('التسليم للمخزن', 'Warehouse handover')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
@@ -453,11 +498,14 @@ class HandoverPage extends ConsumerWidget {
           ]),
         ),
         const SizedBox(height: 14),
-        Center(child: Tag(st.warehouseOk ? t('الموظف استلم وصوّر', 'Employee received and photographed') : t('مستني تأكيد الموظف', 'Waiting for employee'), color: st.warehouseOk ? c.primary : c.amber)),
-        const SizedBox(height: 14),
-        if (!st.warehouseOk) BigButton(t('الموظف أكّد (تجربة)', 'Employee confirmed (demo)'), outlined: true, onTap: ref.read(driverProvider.notifier).confirmWarehouse),
+        if (!real) ...[
+          Center(child: Tag(st.warehouseOk ? t('الموظف استلم وصوّر', 'Employee received and photographed') : t('مستني تأكيد الموظف', 'Waiting for employee'), color: st.warehouseOk ? c.primary : c.amber)),
+          const SizedBox(height: 14),
+        ],
+        if (!st.warehouseOk && !real) BigButton(t('الموظف أكّد (تجربة)', 'Employee confirmed (demo)'), outlined: true, onTap: ref.read(driverProvider.notifier).confirmWarehouse),
         const SizedBox(height: 10),
-        BigButton(t('اقفل الوردية', 'Close shift'), color: _orange, onTap: st.warehouseOk ? () {
+        BigButton(t('اقفل الوردية', 'Close shift'), color: _orange, onTap: handed ? () {
+          if (real) ref.read(driverProvider.notifier).confirmWarehouse();
           ref.read(driverProvider.notifier).finishShift();
           toast(context, t('اتقفلت الوردية', 'Shift closed'));
           ref.read(driverTabProvider.notifier).open(ref.read(realAccountProvider) ? 2 : 1);
