@@ -208,6 +208,21 @@ describe('Logistics: fleet, routes, driver handover, merge rule, devices', () =>
       expect((await prisma.driver.findUniqueOrThrow({ where: { userId: driver.id } })).status).toBe('available');
     });
 
+    it('lists the bags a driver collected and has not weighed yet', async () => {
+      const driver = await newDriver();
+      const other = await newDriver();
+      const { shipment } = await shipmentAt(42, 22);
+      const route = await createRoute({ driverId: driver.id, vehicleId, routeDate: today, shipmentIds: [shipment.id] }).expect(201);
+      await http().post(`/driver/routes/${route.body.id}/start`).set(as(driver.token)).expect(200);
+      expect((await http().get('/driver/to-weigh').set(as(driver.token)).expect(200)).body).toEqual([]);
+      const { handoverCode } = await prisma.shipment.findUniqueOrThrow({ where: { id: shipment.id } });
+      await http().post(`/driver/stops/${shipment.id}/collect`).set(as(driver.token)).send({ handoverCode }).expect(200);
+      const mine = await http().get('/driver/to-weigh').set(as(driver.token)).expect(200);
+      expect(mine.body).toHaveLength(1);
+      expect(mine.body[0]).toMatchObject({ shipmentId: shipment.id });
+      expect((await http().get('/driver/to-weigh').set(as(other.token)).expect(200)).body).toEqual([]);
+    });
+
     it('refuses bad routes and changes nothing', async () => {
       const driver = await newDriver();
       const a = await shipmentAt(42, 22);
