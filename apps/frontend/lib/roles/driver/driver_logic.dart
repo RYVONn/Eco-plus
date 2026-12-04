@@ -9,12 +9,14 @@ import '../../core/api.dart';
 import '../../core/session.dart';
 
 class Stop {
-  const Stop(this.nameAr, this.nameEn, this.addrAr, this.addrEn, this.bags, this.eta, this.kg, this.noteAr, this.noteEn);
+  const Stop(this.nameAr, this.nameEn, this.addrAr, this.addrEn, this.bags, this.eta, this.kg, this.noteAr, this.noteEn, {this.lat, this.lng, this.phone});
   final String nameAr, nameEn, addrAr, addrEn;
   final int bags;
   final String eta;
   final double kg;
   final String noteAr, noteEn;
+  final double? lat, lng;
+  final String? phone;
 }
 
 const sampleStops = [
@@ -124,6 +126,8 @@ class DriverNotifier extends Notifier<DriverState> {
     final user = ref.read(sessionProvider).value;
     if (user != null && !user.isDemo) {
       Future.microtask(refresh);
+      final poll = Timer.periodic(const Duration(seconds: 15), (_) => refresh());
+      ref.onDispose(poll.cancel);
       return DriverState(stops: const [], loading: true);
     }
     return DriverState();
@@ -173,16 +177,34 @@ class DriverNotifier extends Notifier<DriverState> {
             0,
             _note(s['note']),
             _note(s['note']),
+            lat: (s['lat'] as num).toDouble(),
+            lng: (s['lng'] as num).toDouble(),
+            phone: (s['customer'] as Map?)?['phone'] as String?,
           ),
       ];
+      final ids = [for (final s in raw) (s['shipmentId'] as num).toInt()];
+      // A refresh must not forget what only this phone knows: deferred stops, bag counts and the warehouse step.
+      StopStatus kept(int k) {
+        if (raw[k]['collectedAt'] != null) return StopStatus.done;
+        final before = state.shipmentIds.indexOf(ids[k]);
+        return before >= 0 && before < state.status.length && state.status[before] == StopStatus.skipped ? StopStatus.skipped : StopStatus.todo;
+      }
+
+      int bagsOf(int k) {
+        final before = state.shipmentIds.indexOf(ids[k]);
+        return before >= 0 && before < state.bags.length ? state.bags[before] : list[k].bags;
+      }
+
       state = DriverState(
         stops: list,
         started: route['status'] == 'in_progress',
         checks: state.checks,
-        status: [for (final s in raw) s['collectedAt'] != null ? StopStatus.done : StopStatus.todo],
+        status: [for (var k = 0; k < raw.length; k++) kept(k)],
+        bags: [for (var k = 0; k < raw.length; k++) bagsOf(k)],
+        warehouseOk: state.warehouseOk,
         prefs: state.prefs,
         routeId: (route['id'] as num).toInt(),
-        shipmentIds: [for (final s in raw) (s['shipmentId'] as num).toInt()],
+        shipmentIds: ids,
         qrCodes: [for (final s in raw) '${s['qrCode'] ?? ''}'],
       );
       _syncReporter();
