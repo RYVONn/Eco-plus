@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api.dart';
 import '../../core/bag_classifier.dart';
+import 'citizen_data.dart' show Json;
 
 /// For trying a model before the server announces one: flutter run --dart-define=AI_MODEL_VERSION=dev
 const _localModelVersion = String.fromEnvironment('AI_MODEL_VERSION');
