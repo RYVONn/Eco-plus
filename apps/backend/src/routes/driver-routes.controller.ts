@@ -27,6 +27,13 @@ export class DriverRoutesController {
     return this.driverRoutes.start(user.id, id);
   }
 
+  @HttpCode(200)
+  @Post('routes/:id/finish')
+  @ApiOperation({ summary: 'End my shift: uncollected stops go back to waiting for a new pickup time' })
+  finish(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number) {
+    return this.driverRoutes.finish(user.id, id);
+  }
+
   // 6 digits can be guessed, so wrong codes are limited to 10 tries a minute per IP on top of the route checks.
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @HttpCode(200)

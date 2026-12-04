@@ -140,6 +140,44 @@ export class DriverRoutesService {
     return { shipmentId, status: 'collected' as const, routeFinished };
   }
 
+  /**
+   * Ends the shift. Stops that were not collected (nobody home, no bags) leave the route and wait for a new pickup
+   * time, with their old code cancelled. The driver is free for the next route.
+   */
+  async finish(driverId: number, routeId: number) {
+    const route = await this.prisma.route.findUnique({ where: { id: routeId }, include: { stops: { select: { shipmentId: true, collectedAt: true } } } });
+    if (!route) throw new NotFoundException('Route not found.');
+    if (route.driverId !== driverId) throw new ForbiddenException('This route belongs to another driver.');
+    if (route.status !== 'in_progress') throw new ConflictException({ code: 'route_not_running', message: 'Only a running route can be finished.' });
+    const open = route.stops.filter((s) => s.collectedAt === null).map((s) => s.shipmentId);
+
+    const customers = await this.prisma.$transaction(async (tx) => {
+      const waiting = open.length
+        ? await tx.shipment.findMany({ where: { id: { in: open } }, include: { request: { select: { scan: { select: { userId: true } } } } } })
+        : [];
+      if (open.length) {
+        await tx.routeStop.deleteMany({ where: { routeId, shipmentId: { in: open } } });
+        await tx.shipment.updateMany({ where: { id: { in: open } }, data: { status: 'created', handoverCode: null } });
+        await tx.pickupRequest.updateMany({ where: { id: { in: waiting.map((w) => w.requestId) } }, data: { status: 'open' } });
+        for (const w of waiting) {
+          await this.notifications.notify(
+            w.request.scan.userId,
+            'Pickup rescheduled',
+            `The driver could not collect your bag ${w.qrCode} today. It is waiting for a new pickup time. The earlier code no longer works.`,
+            tx,
+            w.id,
+          );
+        }
+      }
+      await tx.route.update({ where: { id: routeId }, data: { status: 'done' } });
+      await tx.driver.update({ where: { userId: driverId }, data: { status: 'available' } });
+      return waiting;
+    });
+
+    for (const w of customers) await this.push.sendToUser(w.request.scan.userId, 'Pickup rescheduled', w.id);
+    return { routeId, status: 'done' as const, released: open.length };
+  }
+
   /** Attach the photo of the bag to a stop the driver has already collected. */
   async addProof(driverId: number, shipmentId: number, imageUrl: string) {
     const stop = await this.prisma.routeStop.findUnique({ where: { shipmentId }, include: { route: { select: { driverId: true } } } });

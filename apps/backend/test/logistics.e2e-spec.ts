@@ -192,6 +192,22 @@ describe('Logistics: fleet, routes, driver handover, merge rule, devices', () =>
       await http().get('/driver/routes').set(as(other.token)).expect(200).expect((r) => expect(r.body.routes).toEqual([]));
     });
 
+    it('finishing a shift sends uncollected stops back to waiting and frees the driver', async () => {
+      const driver = await newDriver();
+      const other = await newDriver();
+      const { shipment } = await shipmentAt(42, 22);
+      const route = await createRoute({ driverId: driver.id, vehicleId, routeDate: today, shipmentIds: [shipment.id] }).expect(201);
+      await http().post(`/driver/routes/${route.body.id}/finish`).set(as(driver.token)).expect(409); // not started yet
+      await http().post(`/driver/routes/${route.body.id}/start`).set(as(driver.token)).expect(200);
+      await http().post(`/driver/routes/${route.body.id}/finish`).set(as(other.token)).expect(403);
+      const done = await http().post(`/driver/routes/${route.body.id}/finish`).set(as(driver.token)).expect(200);
+      expect(done.body).toMatchObject({ status: 'done', released: 1 });
+      const after = await prisma.shipment.findUniqueOrThrow({ where: { id: shipment.id } });
+      expect(after).toMatchObject({ status: 'created', handoverCode: null });
+      expect(await prisma.routeStop.count({ where: { shipmentId: shipment.id } })).toBe(0);
+      expect((await prisma.driver.findUniqueOrThrow({ where: { userId: driver.id } })).status).toBe('available');
+    });
+
     it('refuses bad routes and changes nothing', async () => {
       const driver = await newDriver();
       const a = await shipmentAt(42, 22);
