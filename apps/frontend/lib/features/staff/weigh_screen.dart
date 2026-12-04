@@ -5,12 +5,22 @@ import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../core/api.dart';
 import '../../core/session.dart';
+import '../../roles/common/qr_camera.dart';
 import '../../widgets/brand.dart';
 import '../../widgets/common.dart';
 
 typedef Json = Map<String, dynamic>;
 
 final materialsProvider = FutureProvider.autoDispose<List<Json>>((ref) async => ((await ref.watch(dioProvider).get('/materials')).data as List).cast<Json>());
+
+/// Bags a driver collected and has not weighed yet. Empty for other roles.
+final toWeighProvider = FutureProvider.autoDispose<List<Json>>((ref) async {
+  try {
+    return ((await ref.watch(dioProvider).get('/driver/to-weigh')).data as List).cast<Json>();
+  } catch (_) {
+    return const [];
+  }
+});
 
 /// Employee: find a shipment by its QR code, then accept it with material, weight and grade, or reject it with a reason.
 class WeighScreen extends ConsumerStatefulWidget {
@@ -21,6 +31,11 @@ class WeighScreen extends ConsumerStatefulWidget {
 
   @override
   ConsumerState<WeighScreen> createState() => _WeighScreenState();
+}
+
+class _Invalid implements Exception {
+  _Invalid(this.message);
+  final String message;
 }
 
 class _WeighScreenState extends ConsumerState<WeighScreen> {
@@ -59,6 +74,8 @@ class _WeighScreenState extends ConsumerState<WeighScreen> {
     });
     try {
       await job();
+    } on _Invalid catch (e) {
+      if (mounted) setState(() => _error = e.message);
     } catch (e) {
       final err = ApiError.from(e);
       if (mounted) setState(() => _error = err.isNetwork ? ref.read(stringsProvider).noConnection : err.text(ar: ref.read(stringsProvider).ar));
@@ -70,7 +87,30 @@ class _WeighScreenState extends ConsumerState<WeighScreen> {
   Future<void> _find() => _run(() async {
         final res = await ref.read(dioProvider).get('/shipments/by-qr/${Uri.encodeComponent(_qr.text.trim())}');
         setState(() => _shipment = res.data as Json);
+        await _guessMaterial();
       });
+
+  Future<void> _scan() async {
+    final code = await Navigator.of(context).push<String>(MaterialPageRoute(
+      builder: (ctx) => Scaffold(
+        appBar: AppBar(title: Text(ref.read(stringsProvider).ar ? 'امسح كود الشحنة' : 'Scan the shipment code')),
+        body: Padding(padding: const EdgeInsets.all(16), child: QrCamera(height: 360, onCode: (c) => Navigator.of(ctx).pop(c))),
+      ),
+    ));
+    if (code == null || !mounted) return;
+    _qr.text = code.trim();
+    await _find();
+  }
+
+  /// The AI's material for this bag is the starting point; the person weighing only corrects it.
+  Future<void> _guessMaterial() async {
+    if (_materialId != null) return;
+    final label = '${(((_shipment?['request'] as Json?)?['scan'] as Json?)?['contentType']) ?? ''}'.toLowerCase();
+    final list = await ref.read(materialsProvider.future);
+    if (list.isEmpty || !mounted) return;
+    final hit = label.isEmpty ? null : list.cast<Json?>().firstWhere((m) => '${m!['name']}'.toLowerCase().contains(label), orElse: () => null);
+    setState(() => _materialId = (hit ?? list.first)['id'] as int);
+  }
 
   Future<void> _collect() => _run(() async {
         await ref.read(dioProvider).post('/shipments/${_shipment!['id']}/collect');
@@ -80,20 +120,31 @@ class _WeighScreenState extends ConsumerState<WeighScreen> {
   Future<void> _refreshShipment() async {
     final res = await ref.read(dioProvider).get('/shipments/${_shipment!['id']}');
     setState(() => _shipment = res.data as Json);
+    await _guessMaterial();
   }
 
   Future<void> _save() => _run(() async {
-        final kg = double.tryParse(_weight.text.trim().replaceAll(',', '.'));
+        final ar = ref.read(stringsProvider).ar;
+        final kg = double.tryParse(_weight.text.trim().replaceAll(',', '.').replaceAll('٫', '.'));
+        if (_accept) {
+          if (kg == null || kg <= 0) throw _Invalid(ar ? 'اكتب الوزن بالكيلو، مثلًا 2.5' : 'Enter the weight in kg, for example 2.5');
+          if (_materialId == null) throw _Invalid(ar ? 'اختار نوع الخامة' : 'Choose the material');
+        } else if (_reason.text.trim().length < 3) {
+          throw _Invalid(ar ? 'اكتب سبب الرفض' : 'Give a reason for rejecting');
+        }
         await ref.read(dioProvider).post('/shipments/${_shipment!['id']}/weigh', data: {
-          'actualWeightKg': ?kg,
+          'actualWeightKg': kg ?? 0.001,
           'accepted': _accept,
           if (_accept) 'materialTypeId': _materialId,
           if (_accept && _grade.text.trim().isNotEmpty) 'grade': _grade.text.trim(),
           if (!_accept) 'rejectReason': _reason.text.trim(),
         });
         await _refreshShipment();
+        ref.invalidate(toWeighProvider);
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ref.read(stringsProvider).weighedOk)));
       });
+
+  String? get _photo => (((_shipment?['request'] as Json?)?['scan'] as Json?)?['imageUrl']) as String?;
 
   String? get _note {
     final text = '${(((_shipment?['request'] as Json?)?['scan'] as Json?)?['notes']) ?? ''}'.trim();
@@ -134,9 +185,15 @@ class _WeighScreenState extends ConsumerState<WeighScreen> {
                 Expanded(
                   child: TextField(controller: _qr, enabled: _shipment == null, textCapitalization: TextCapitalization.characters, decoration: InputDecoration(labelText: s.qrCode), onSubmitted: (_) => _find()),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 6),
+                IconButton.filledTonal(tooltip: s.ar ? 'امسح الكود' : 'Scan code', onPressed: _busy || _shipment != null ? null : _scan, icon: const Icon(Icons.qr_code_scanner_rounded)),
+                const SizedBox(width: 6),
                 FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(96, 56)), onPressed: _busy || _shipment != null ? null : _find, child: Text(s.findShipment)),
               ]),
+              if (_shipment == null) _Pending(onPick: (qr) {
+                _qr.text = qr;
+                _find();
+              }),
               if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: TextStyle(color: Colors.red.shade700))),
               if (_shipment != null) ...[
                 const SizedBox(height: 20),
@@ -146,6 +203,10 @@ class _WeighScreenState extends ConsumerState<WeighScreen> {
                     StatusChip(status ?? ''),
                   ]),
                 ),
+                if (_photo != null) ...[
+                  const SizedBox(height: 12),
+                  ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.network(_photo!, height: 180, width: double.infinity, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink())),
+                ],
                 if (_note != null) ...[
                   const SizedBox(height: 12),
                   EcoCard(
@@ -184,6 +245,37 @@ class _WeighScreenState extends ConsumerState<WeighScreen> {
         ),
       ),
     );
+  }
+}
+
+class _Pending extends ConsumerWidget {
+  const _Pending({required this.onPick});
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(stringsProvider);
+    final list = ref.watch(toWeighProvider).value ?? const <Json>[];
+    if (list.isEmpty) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const SizedBox(height: 20),
+      Text(s.ar ? 'مستنية الوزن' : 'Waiting to be weighed', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 8),
+      for (final x in list)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: EcoCard(
+            onTap: () => onPick('${x['qrCode']}'),
+            child: Row(children: [
+              if (x['photoUrl'] != null)
+                ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.network('${x['photoUrl']}', width: 48, height: 48, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox(width: 48, height: 48))),
+              if (x['photoUrl'] != null) const SizedBox(width: 12),
+              Expanded(child: Text('#${x['shipmentId']}  ${x['qrCode']}')),
+              const Icon(Icons.chevron_right_rounded),
+            ]),
+          ),
+        ),
+    ]);
   }
 }
 

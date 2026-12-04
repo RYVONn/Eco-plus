@@ -204,6 +204,26 @@ export class DriverRoutesService {
     return toDriverView(route, this.aiView());
   }
 
+  /** Bags this driver collected that nobody has weighed yet, newest first, so weighing can happen later. */
+  async toWeigh(driverId: number) {
+    const stops = await this.prisma.routeStop.findMany({
+      where: { collectedAt: { not: null }, route: { driverId }, shipment: { status: 'collected' } },
+      orderBy: { collectedAt: 'desc' },
+      take: 50,
+      select: {
+        collectedAt: true,
+        shipment: { select: { id: true, qrCode: true, request: { select: { scan: { select: { imageUrl: true, contentType: true } } } } } },
+      },
+    });
+    return stops.map((x) => ({
+      shipmentId: x.shipment.id,
+      qrCode: x.shipment.qrCode,
+      collectedAt: x.collectedAt,
+      photoUrl: x.shipment.request.scan.imageUrl,
+      material: x.shipment.request.scan.contentType,
+    }));
+  }
+
   private aiView() {
     return { threshold: this.config.get('AI_CONFIDENCE_THRESHOLD', { infer: true }), capacityKg: this.config.get('AI_BAG_CAPACITY_KG', { infer: true }) };
   }

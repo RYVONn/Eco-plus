@@ -20,6 +20,12 @@ export class DriverRoutesController {
     return this.driverRoutes.mine(user.id, query.date);
   }
 
+  @Get('to-weigh')
+  @ApiOperation({ summary: 'Bags I collected that are not weighed yet, so I can weigh them later' })
+  toWeigh(@CurrentUser() user: AuthUser) {
+    return this.driverRoutes.toWeigh(user.id);
+  }
+
   @HttpCode(200)
   @Post('routes/:id/start')
   @ApiOperation({ summary: 'Start my route (only on its own day, one at a time)' })
