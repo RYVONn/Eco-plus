@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/strings.dart';
+import '../../core/session.dart';
 import '../business/business_app.dart';
 import '../buyer/buyer_app.dart';
 import '../citizen/citizen_app.dart';
@@ -115,6 +116,7 @@ class _ShellState extends ConsumerState<_Shell> {
                       const SizedBox(width: 8),
                       TextButton(onPressed: ref.read(arabicProvider.notifier).toggle, child: Text(ref.watch(stringsProvider).language)),
                       if (wide) ...[Text(t('الأدمن', 'Admin'), style: TextStyle(color: context.eco.inkSoft)), const SizedBox(width: 8), const CircleAvatar(radius: 16, backgroundColor: EcoColors.admin, child: Text('E', style: TextStyle(color: Colors.white)))],
+                      IconButton(tooltip: t('تسجيل خروج', 'Sign out'), icon: const Icon(Icons.logout_rounded), onPressed: ref.read(sessionProvider.notifier).logout),
                     ]),
                   ),
                 ),
