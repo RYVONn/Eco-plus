@@ -67,6 +67,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
       _reading = false;
       _ai = read;
       if (read != null && read.sure && _materials.contains(read.guess.label)) _material = read.guess.label;
+      final seen = read?.guess.fill;
+      if (seen != null) _fill = seen.clamp(0.0, 1.0).toDouble();
     });
   }
 
@@ -140,6 +142,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           'confidence': double.parse(ai.guess.confidence.toStringAsFixed(3)),
           if (ai.guess.label != _material) 'correctedContentType': _material,
         },
+        if (ai?.guess.fill != null) 'aiFillLevel': double.parse(ai!.guess.fill!.toStringAsFixed(3)),
+        if (ai?.guess.contamination != null) 'contamination': double.parse(ai!.guess.contamination!.toStringAsFixed(3)),
         'fillLevel': double.parse(_fill.toStringAsFixed(2)),
         if (_notes.text.trim().isNotEmpty) 'notes': _notes.text.trim(),
         'lat': _where!.lat,
@@ -258,6 +262,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                 Text('${(_fill * 100).round()}%', style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: c.primary)),
               ]),
               Slider(value: _fill, min: 0, max: 1, divisions: 20, onChanged: (v) => setState(() => _fill = v)),
+              if (_ai?.guess.fill != null) Text(s.ar ? 'ده تقدير الذكاء الاصطناعي من الصورة. تقدر تعدّله.' : 'Estimated by the AI from the photo. You can adjust it.', style: t.bodySmall?.copyWith(color: c.inkSoft)),
               const SizedBox(height: 12),
               TextField(
                 controller: _notes,

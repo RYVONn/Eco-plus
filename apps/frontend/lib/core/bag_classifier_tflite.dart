@@ -34,7 +34,9 @@ Future<BagGuess?> classifyBag(Uint8List photo) async {
     final outputs = interpreter.getOutputTensors();
     final probabilitiesAt = outputs.indexWhere((t) => t.shape.last == bagClasses.length);
     if (probabilitiesAt < 0) return null;
+    final levelsAt = outputs.indexWhere((t) => t.shape.last == 2);
     final sum = List<double>.filled(bagClasses.length, 0);
+    final levels = List<double>.filled(2, 0);
     for (final view in views) {
       final results = <int, Object>{
         for (var i = 0; i < outputs.length; i++) i: [List<double>.filled(outputs[i].shape.last, 0)],
@@ -44,8 +46,14 @@ Future<BagGuess?> classifyBag(Uint8List photo) async {
       for (var i = 0; i < sum.length; i++) {
         sum[i] += probabilities[i] / views.length;
       }
+      if (levelsAt >= 0) {
+        final read = ((results[levelsAt]! as List).first as List).cast<double>();
+        for (var i = 0; i < levels.length; i++) {
+          levels[i] += read[i] / views.length;
+        }
+      }
     }
-    return bestGuess(sum);
+    return bestGuess(sum, fill: levelsAt >= 0 ? levels[0].clamp(0.0, 1.0).toDouble() : null, contamination: levelsAt >= 0 ? levels[1].clamp(0.0, 1.0).toDouble() : null);
   } catch (_) {
     return null;
   }
