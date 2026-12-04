@@ -9,14 +9,17 @@ import '../../core/api.dart';
 import '../../core/session.dart';
 
 class Stop {
-  const Stop(this.nameAr, this.nameEn, this.addrAr, this.addrEn, this.bags, this.eta, this.kg, this.noteAr, this.noteEn, {this.lat, this.lng, this.phone});
+  const Stop(this.nameAr, this.nameEn, this.addrAr, this.addrEn, this.bags, this.eta, this.kg, this.noteAr, this.noteEn, {this.lat, this.lng, this.phone, this.photoUrl, this.material, this.fill});
   final String nameAr, nameEn, addrAr, addrEn;
   final int bags;
   final String eta;
   final double kg;
   final String noteAr, noteEn;
   final double? lat, lng;
-  final String? phone;
+  final String? phone, photoUrl, material;
+
+  /// How full the bag is, 0..1, from the AI or the customer.
+  final double? fill;
 }
 
 const sampleStops = [
@@ -174,12 +177,15 @@ class DriverNotifier extends Notifier<DriverState> {
             '${(s['lat'] as num).toStringAsFixed(4)}, ${(s['lng'] as num).toStringAsFixed(4)}',
             1,
             '—',
-            0,
+            (s['estimatedKg'] as num?)?.toDouble() ?? 0,
             _note(s['note']),
             _note(s['note']),
             lat: (s['lat'] as num).toDouble(),
             lng: (s['lng'] as num).toDouble(),
             phone: (s['customer'] as Map?)?['phone'] as String?,
+            photoUrl: s['photoUrl'] as String?,
+            material: s['material'] as String?,
+            fill: (s['fillLevel'] as num?)?.toDouble(),
           ),
       ];
       final ids = [for (final s in raw) (s['shipmentId'] as num).toInt()];
@@ -228,6 +234,7 @@ class DriverNotifier extends Notifier<DriverState> {
   Future<void> start() async {
     if (!state.ready) return;
     final id = state.routeId;
+    if (_real && id == null) return;
     if (_real && id != null) {
       try {
         await ref.read(dioProvider).post('/driver/routes/$id/start');
@@ -253,6 +260,21 @@ class DriverNotifier extends Notifier<DriverState> {
   void skip(int i) => _mark(i, StopStatus.skipped);
   void confirmWarehouse() => state = state.copyWith(warehouseOk: true);
   void togglePref(int i) => state = state.copyWith(prefs: [for (var k = 0; k < 3; k++) k == i ? !state.prefs[k] : state.prefs[k]]);
+
+  /// Ends the shift. For a real route the server frees the stops nobody collected; returns an error message or null.
+  Future<String?> closeShift() async {
+    final id = state.routeId;
+    if (_real && id != null) {
+      try {
+        await ref.read(dioProvider).post('/driver/routes/$id/finish');
+      } catch (e) {
+        return ApiError.from(e).message;
+      }
+    }
+    finishShift();
+    if (_real) await refresh();
+    return null;
+  }
 
   /// Closing the shift is only possible after the warehouse employee confirmed the handover.
   bool finishShift() {

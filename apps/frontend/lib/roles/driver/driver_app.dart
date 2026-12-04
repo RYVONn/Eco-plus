@@ -56,6 +56,16 @@ class _Tabs extends ConsumerWidget {
 
 String _name(Tx t, Stop s) => t(s.nameAr, s.nameEn);
 
+String _materialName(Tx t, String key) => switch (key) {
+      'plastic' => t('بلاستيك', 'Plastic'),
+      'paper' => t('ورق', 'Paper'),
+      'cardboard' => t('كرتون', 'Cardboard'),
+      'glass' => t('زجاج', 'Glass'),
+      'metal' => t('معدن', 'Metal'),
+      'mixed' => t('مخلوط', 'Mixed'),
+      _ => key,
+    };
+
 Future<void> _open(BuildContext context, Uri uri, String failed) async {
   try {
     if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
@@ -90,6 +100,21 @@ class _ShiftStartView extends ConsumerWidget {
       t('أكياس وقفازات متوفرة', 'Bags and gloves available'),
       t('الموبايل والشاحن', 'Phone and charger'),
     ];
+    if (real && st.routeId == null) {
+      return Scaffold(
+        appBar: RoleBar(title: t('بداية الوردية', 'Start shift'), back: false),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              st.loading ? t('بنحمّل مسارك...', 'Loading your route...') : t('مفيش مسار متعيّن لك دلوقتي. أول ما يتعيّن لك طلب هيظهر هنا لوحده.', 'No route is assigned to you right now. It shows up here as soon as a pickup is assigned.'),
+              textAlign: TextAlign.center,
+              style: TextStyle(color: c.inkSoft),
+            ),
+          ),
+        ),
+      );
+    }
     return Scaffold(
       appBar: RoleBar(title: t('بداية الوردية', 'Start shift'), back: false),
       body: ListView(padding: const EdgeInsets.all(16), children: [
@@ -199,6 +224,19 @@ class StopPage extends ConsumerWidget {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Text(_name(t, p), style: Theme.of(context).textTheme.headlineSmall),
         Text(t(p.addrAr, p.addrEn), style: TextStyle(color: c.inkSoft)),
+        const SizedBox(height: 14),
+        if (p.photoUrl != null) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Image.network(p.photoUrl!, height: 200, width: double.infinity, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+          ),
+          const SizedBox(height: 10),
+        ],
+        if (p.material != null || p.fill != null)
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            if (p.material != null) Tag(_materialName(t, p.material!), color: _orange),
+            if (p.fill != null) Tag('${t('ممتلئ', 'Full')} ${(p.fill! * 100).round()}%', color: c.inkSoft),
+          ]),
         const SizedBox(height: 14),
         Row(children: [
           Kpi(value: '${p.bags}', label: t('أكياس', 'bags')),
@@ -504,9 +542,15 @@ class HandoverPage extends ConsumerWidget {
         ],
         if (!st.warehouseOk && !real) BigButton(t('الموظف أكّد (تجربة)', 'Employee confirmed (demo)'), outlined: true, onTap: ref.read(driverProvider.notifier).confirmWarehouse),
         const SizedBox(height: 10),
-        BigButton(t('اقفل الوردية', 'Close shift'), color: _orange, onTap: handed ? () {
-          if (real) ref.read(driverProvider.notifier).confirmWarehouse();
-          ref.read(driverProvider.notifier).finishShift();
+        BigButton(t('اقفل الوردية', 'Close shift'), color: _orange, onTap: handed ? () async {
+          final driver = ref.read(driverProvider.notifier);
+          if (real) driver.confirmWarehouse();
+          final err = await driver.closeShift();
+          if (!context.mounted) return;
+          if (err != null) {
+            toast(context, err);
+            return;
+          }
           toast(context, t('اتقفلت الوردية', 'Shift closed'));
           ref.read(driverTabProvider.notifier).open(ref.read(realAccountProvider) ? 2 : 1);
           popToRoot(context);

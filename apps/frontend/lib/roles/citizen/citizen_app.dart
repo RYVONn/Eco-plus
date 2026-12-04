@@ -720,6 +720,13 @@ class ShipDetailPage extends ConsumerWidget {
           else
             ShipReceiptCard(preview: true, createdAt: ship.date, weighedAt: ship.date, content: 'plastic', material: t('بلاستيك', 'PET plastic'), weightKg: 3.2, points: 42),
         ],
+        if (real && ship.info?.imageUrl != null && ship.info!.weighedAt == null) ...[
+          SectionLabel(t('صورة الكيس', 'Bag photo')),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Image.network(ship.info!.imageUrl!, height: 200, width: double.infinity, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+          ),
+        ],
         if (real && ship.info != null) ...[
           SectionLabel(t('كود الشحنة', 'Shipment code')),
           EcoCard(
