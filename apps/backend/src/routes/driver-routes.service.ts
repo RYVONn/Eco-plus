@@ -5,31 +5,42 @@ import type { Env } from '../config/env.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PushService } from '../push/push.service.js';
+import { effectiveFillLevel } from '../scans/scan-fill.js';
 import type { RouteWithStops } from './routes.service.js';
 
 /**
  * What a driver may see of a route: where to go and who to meet, never the handover code.
  * The code is what proves the customer handed the bag over, so only the customer (and admin) hold it.
  */
-function toDriverView(route: RouteWithStops) {
+function toDriverView(route: RouteWithStops, ai: { threshold: number; capacityKg: number }) {
   return {
     id: route.id,
     routeDate: route.routeDate,
     status: route.status,
     vehicle: { id: route.vehicle.id, plate: route.vehicle.plate, type: route.vehicle.type },
-    stops: route.stops.map((s) => ({
-      stopOrder: s.stopOrder,
-      shipmentId: s.shipment.id,
-      status: s.shipment.status,
-      collectedAt: s.collectedAt,
-      proofUrl: s.proofUrl,
-      lat: s.shipment.gpsLat,
-      lng: s.shipment.gpsLng,
-      qrCode: s.shipment.qrCode,
-      note: s.shipment.request.scan.notes,
-      fillLevel: s.shipment.request.scan.fillLevel,
-      customer: s.shipment.request.scan.user,
-    })),
+    stops: route.stops.map((s) => {
+      const scan = s.shipment.request.scan;
+      const fill = effectiveFillLevel(
+        { source: scan.source, aiFillLevel: scan.aiFillLevel ?? undefined, confidence: scan.confidence ?? undefined, manualFillLevel: scan.fillLevel ?? undefined },
+        ai.threshold,
+      );
+      return {
+        stopOrder: s.stopOrder,
+        shipmentId: s.shipment.id,
+        status: s.shipment.status,
+        collectedAt: s.collectedAt,
+        proofUrl: s.proofUrl,
+        lat: s.shipment.gpsLat,
+        lng: s.shipment.gpsLng,
+        qrCode: s.shipment.qrCode,
+        note: scan.notes,
+        fillLevel: fill,
+        material: scan.contentType,
+        photoUrl: scan.imageUrl,
+        estimatedKg: fill === null ? null : Math.round(fill * ai.capacityKg * 10) / 10,
+        customer: scan.user,
+      };
+    }),
   };
 }
 
@@ -56,7 +67,7 @@ export class DriverRoutesService {
             gpsLat: true,
             gpsLng: true,
             handoverCode: true,
-            request: { select: { scan: { select: { notes: true, fillLevel: true, user: { select: { name: true, phone: true } } } } } },
+            request: { select: { scan: { select: { notes: true, fillLevel: true, imageUrl: true, contentType: true, aiFillLevel: true, confidence: true, source: true, user: { select: { name: true, phone: true } } } } } },
           },
         },
       },
@@ -71,7 +82,7 @@ export class DriverRoutesService {
       include: this.include,
       orderBy: { id: 'asc' },
     });
-    return { date: day, routes: routes.map(toDriverView) };
+    return { date: day, routes: routes.map((r) => toDriverView(r, this.aiView())) };
   }
 
   /** Planned -> in progress. A driver can run one route at a time. */
@@ -140,6 +151,44 @@ export class DriverRoutesService {
     return { shipmentId, status: 'collected' as const, routeFinished };
   }
 
+  /**
+   * Ends the shift. Stops that were not collected (nobody home, no bags) leave the route and wait for a new pickup
+   * time, with their old code cancelled. The driver is free for the next route.
+   */
+  async finish(driverId: number, routeId: number) {
+    const route = await this.prisma.route.findUnique({ where: { id: routeId }, include: { stops: { select: { shipmentId: true, collectedAt: true } } } });
+    if (!route) throw new NotFoundException('Route not found.');
+    if (route.driverId !== driverId) throw new ForbiddenException('This route belongs to another driver.');
+    if (route.status !== 'in_progress') throw new ConflictException({ code: 'route_not_running', message: 'Only a running route can be finished.' });
+    const open = route.stops.filter((s) => s.collectedAt === null).map((s) => s.shipmentId);
+
+    const customers = await this.prisma.$transaction(async (tx) => {
+      const waiting = open.length
+        ? await tx.shipment.findMany({ where: { id: { in: open } }, include: { request: { select: { scan: { select: { userId: true } } } } } })
+        : [];
+      if (open.length) {
+        await tx.routeStop.deleteMany({ where: { routeId, shipmentId: { in: open } } });
+        await tx.shipment.updateMany({ where: { id: { in: open } }, data: { status: 'created', handoverCode: null } });
+        await tx.pickupRequest.updateMany({ where: { id: { in: waiting.map((w) => w.requestId) } }, data: { status: 'open' } });
+        for (const w of waiting) {
+          await this.notifications.notify(
+            w.request.scan.userId,
+            'Pickup rescheduled',
+            `The driver could not collect your bag ${w.qrCode} today. It is waiting for a new pickup time. The earlier code no longer works.`,
+            tx,
+            w.id,
+          );
+        }
+      }
+      await tx.route.update({ where: { id: routeId }, data: { status: 'done' } });
+      await tx.driver.update({ where: { userId: driverId }, data: { status: 'available' } });
+      return waiting;
+    });
+
+    for (const w of customers) await this.push.sendToUser(w.request.scan.userId, 'Pickup rescheduled', w.id);
+    return { routeId, status: 'done' as const, released: open.length };
+  }
+
   /** Attach the photo of the bag to a stop the driver has already collected. */
   async addProof(driverId: number, shipmentId: number, imageUrl: string) {
     const stop = await this.prisma.routeStop.findUnique({ where: { shipmentId }, include: { route: { select: { driverId: true } } } });
@@ -152,6 +201,10 @@ export class DriverRoutesService {
 
   private async one(routeId: number) {
     const route = await this.prisma.route.findUniqueOrThrow({ where: { id: routeId }, include: this.include });
-    return toDriverView(route);
+    return toDriverView(route, this.aiView());
+  }
+
+  private aiView() {
+    return { threshold: this.config.get('AI_CONFIDENCE_THRESHOLD', { infer: true }), capacityKg: this.config.get('AI_BAG_CAPACITY_KG', { infer: true }) };
   }
 }
