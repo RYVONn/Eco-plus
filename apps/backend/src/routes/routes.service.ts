@@ -151,7 +151,7 @@ export class RoutesService {
 
   /**
    * Gives a new shipment to the nearest driver without an admin, by the driver's last seen position (drivers never seen
-   * come last). A driver with a planned route today gets it as the last stop; a driver with no open route gets a new one. Does nothing when no driver or vehicle is free;
+   * come last). A driver with one open route today (planned or already running) gets it as the last stop; a driver with no open route gets a new one. Does nothing when no driver or vehicle is free;
    * the shipment then waits for an admin as before. Never throws, so a request is not lost because of dispatch.
    */
   async autoAssign(shipmentId: number): Promise<void> {
@@ -171,7 +171,7 @@ export class RoutesService {
       const away = (d: (typeof drivers)[number]) =>
         d.lastLat !== null && d.lastLng !== null ? distanceMeters({ lat: shipment.gpsLat, lng: shipment.gpsLng }, { lat: d.lastLat, lng: d.lastLng }) : Number.POSITIVE_INFINITY;
       const nearest = drivers
-        .filter((d) => (d.routes.length === 1 && d.routes[0]!.status === 'planned') || (d.routes.length === 0 && d.status === 'available'))
+        .filter((d) => d.routes.length === 1 || (d.routes.length === 0 && d.status === 'available'))
         .sort((a, b) => away(a) - away(b))[0];
       const planned = nearest && nearest.routes.length === 1 ? nearest : undefined;
       const free = nearest && nearest.routes.length === 0 ? nearest : undefined;
