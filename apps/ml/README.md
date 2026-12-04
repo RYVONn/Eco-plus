@@ -20,11 +20,12 @@ Only the labelled photos are used. Contract with the app: `docs/ai/model-contrac
 6. **Try your own photos.** Take new photos that are not in the app and run `python predict.py photo1.jpg photo2.jpg`.
 7. **Improve.** Look at the confusion table. Add more photos of the classes that get confused, label them, fetch, train again. Repeat until the numbers are good enough (placeholder target: 85% accuracy and at least 70% recall for every class; agree the real target with the supervisor).
 8. **Final number.** `python evaluate.py --final` reads the locked test split. Run it once, for the report (MOA-258), never to tune the model.
-9. **Ship.** `python export_model.py --version v1`, convert to TFLite, bundle in the app, then set `AI_MODEL_VERSION=v1` on `ecoplus-api` (MOA-259, MOA-260).
+9. **Ship.** `python export_tflite.py --model models-large/best.pt --out ecoplus.tflite` (Linux or Colab), bundle it in the app, then set `AI_MODEL_VERSION=v1` on `ecoplus-api` (MOA-259, MOA-260). The app side and a way to try it are in `docs/ai-on-device.md`.
 
 ## Notes
 
 - Photos from the same bag or the same day should not be spread over train and test. The split is fixed per scan by the backend; when collecting, scan many different bags rather than many photos of one.
 - `python smoke_test.py` checks that the scripts run on fake photos. It says nothing about accuracy.
 - The scripts were run only on fake data so far. The first real run on Colab may need small fixes.
-- TFLite conversion: on Colab `pip install ai-edge-torch`, then convert the `BagNet` in `common.py` with `ai_edge_torch.convert(model, (torch.zeros(1,3,224,224),))`. Not done or tested yet.
+- `export_tflite.py` needs `pip install litert-torch` (Linux or Colab; it does not run on the Mac). It checks the converted model against the original and prints the largest difference. It was tested on a model with random weights, not yet on a trained one.
+- The fill-level and contamination heads have no labels in the public data, so their numbers mean nothing yet. The app only uses the material.

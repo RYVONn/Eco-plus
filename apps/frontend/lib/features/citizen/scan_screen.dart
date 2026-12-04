@@ -14,6 +14,7 @@ import '../../core/api.dart';
 import '../../widgets/motion.dart';
 import 'citizen_data.dart';
 import 'prep_guide.dart';
+import 'scan_ai.dart';
 
 const _materials = ['plastic', 'paper', 'cardboard', 'glass', 'aluminium', 'metal', 'mixed'];
 
@@ -30,6 +31,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   final _picker = ImagePicker();
   XFile? _photo;
   Uint8List? _bytes;
+  AiRead? _ai;
+  bool _reading = false;
   String _material = 'plastic';
   double _fill = 0.7;
   final _notes = TextEditingController();
@@ -46,6 +49,21 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     setState(() {
       _photo = file;
       _bytes = bytes;
+    });
+    _read(bytes);
+  }
+
+  Future<void> _read(Uint8List bytes) async {
+    setState(() {
+      _ai = null;
+      _reading = true;
+    });
+    final read = await readBag(ref, bytes);
+    if (!mounted || !identical(_bytes, bytes)) return;
+    setState(() {
+      _reading = false;
+      _ai = read;
+      if (read != null && read.sure && _materials.contains(read.guess.label)) _material = read.guess.label;
     });
   }
 
@@ -104,9 +122,16 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           if ((e.response?.statusCode ?? 500) < 500 && e.response != null) rethrow;
         }
       }
+      final ai = _ai;
       final scan = await dio.post('/scans', data: {
         'imageUrl': ?imageUrl,
-        'contentType': _material,
+        'contentType': ai?.guess.label ?? _material,
+        if (ai != null) ...{
+          'source': 'ai',
+          'modelVersion': ai.modelVersion,
+          'confidence': double.parse(ai.guess.confidence.toStringAsFixed(3)),
+          if (ai.guess.label != _material) 'correctedContentType': _material,
+        },
         'fillLevel': double.parse(_fill.toStringAsFixed(2)),
         if (_notes.text.trim().isNotEmpty) 'notes': _notes.text.trim(),
         'lat': _where!.lat,
@@ -175,6 +200,23 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                         ]),
                 ),
               ),
+              if (_reading || _ai != null) ...[
+                const SizedBox(height: 10),
+                Row(children: [
+                  Icon(_reading ? Icons.hourglass_top_rounded : Icons.auto_awesome_rounded, size: 18, color: c.primary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _reading
+                          ? s.aiReading
+                          : _ai!.sure && _materials.contains(_ai!.guess.label)
+                              ? s.aiSure(s.mat(_ai!.guess.label), (_ai!.guess.confidence * 100).round())
+                              : s.aiUnsure,
+                      style: t.bodyMedium?.copyWith(color: c.ink, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ]),
+              ],
               const SizedBox(height: 10),
               for (final tip in s.photoTips.split('\n'))
                 Padding(

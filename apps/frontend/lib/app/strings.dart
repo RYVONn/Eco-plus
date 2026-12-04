@@ -96,6 +96,9 @@ class S {
       'افتح الشنطة وصوّرها من فوق، الشنطة كلها في الصورة\nضوء كويس من غير فلاش ولا اهتزاز\nشنطة واحدة في الصورة\nمن غير وشوش أو أوراق شخصية أو رقم البيت',
       'Open the bag and shoot it from above, whole bag in the frame\nGood light, no flash glare, no blur\nOne bag per photo\nNo faces, ID papers or house numbers');
   String get photoHint => _('التقط صورة أو اختر من المعرض', 'Take a photo or choose from the gallery');
+  String get aiReading => _('جاري قراءة الصورة...', 'Reading the photo...');
+  String aiSure(String material, int percent) => _('يبدو أنها $material ($percent%). غيّرها من الأسفل لو غلط.', 'Looks like $material ($percent%). Change it below if that is wrong.');
+  String get aiUnsure => _('مش متأكد من الصورة. اختر الخامة من الأسفل.', 'Not sure about this photo. Please pick the material below.');
   String get camera => _('الكاميرا', 'Camera');
   String get gallery => _('المعرض', 'Gallery');
   String get changePhoto => _('تغيير الصورة', 'Change photo');
