@@ -17,7 +17,7 @@ import { CatalogService } from './catalog.service.js';
 export class CatalogController {
   constructor(private readonly catalog: CatalogService) {}
 
-  @Roles('admin', 'employee', 'factory')
+  @Roles('admin', 'employee', 'driver', 'factory')
   @Get('materials')
   @ApiOperation({ summary: 'All material types with price and point factor' })
   list() {
