@@ -121,6 +121,9 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((v) => v === 'true'),
+  // Auto-assign only picks a driver this close to the pickup (km) whose position is at most this many hours old.
+  AUTO_ASSIGN_MAX_KM: z.coerce.number().positive().default(30),
+  AUTO_ASSIGN_POSITION_MAX_HOURS: z.coerce.number().positive().default(12),
   ALERT_ROUTE_END_HOUR: z.coerce.number().int().min(0).max(23).default(20),
   UPLOAD_DIR: z.string().default('./uploads'),
   // Vercel Blob read/write token. When set, bag photos go to a private Blob store instead of UPLOAD_DIR.

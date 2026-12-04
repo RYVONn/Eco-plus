@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto';
 import { ConflictException, Injectable, Logger, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { dateOnly, todayIn } from '../common/dates.js';
-import { distanceMeters } from '../common/geo.js';
+import { nearestWithin } from '../common/geo.js';
 import type { Env } from '../config/env.js';
 import { type Page, toPage } from '../common/pagination.js';
 import type { Prisma } from '../generated/prisma/client.js';
@@ -150,8 +150,7 @@ export class RoutesService {
   }
 
   /**
-   * Gives a new shipment to the nearest driver without an admin, by the driver's last seen position (drivers never seen
-   * come last). A driver with one open route today (planned or already running) gets it as the last stop; a driver with no open route gets a new one. Does nothing when no driver or vehicle is free;
+   * Gives a new shipment to the nearest driver without an admin, by the driver's last seen position. Drivers never seen, seen too long ago, or farther than AUTO_ASSIGN_MAX_KM are skipped. A driver with one open route today (planned or already running) gets it as the last stop; a driver with no open route gets a new one. Does nothing when no driver or vehicle is free;
    * the shipment then waits for an admin as before. Never throws, so a request is not lost because of dispatch.
    */
   async autoAssign(shipmentId: number): Promise<void> {
@@ -168,11 +167,14 @@ export class RoutesService {
         orderBy: { userId: 'asc' },
         include: { routes: { where: { routeDate: day, status: { in: ['planned', 'in_progress'] } }, include: { stops: { select: { stopOrder: true } } } } },
       });
-      const away = (d: (typeof drivers)[number]) =>
-        d.lastLat !== null && d.lastLng !== null ? distanceMeters({ lat: shipment.gpsLat, lng: shipment.gpsLng }, { lat: d.lastLat, lng: d.lastLng }) : Number.POSITIVE_INFINITY;
-      const nearest = drivers
-        .filter((d) => d.routes.length === 1 || (d.routes.length === 0 && d.status === 'available'))
-        .sort((a, b) => away(a) - away(b))[0];
+      const maxM = this.config.get('AUTO_ASSIGN_MAX_KM', { infer: true }) * 1000;
+      const freshAfter = Date.now() - this.config.get('AUTO_ASSIGN_POSITION_MAX_HOURS', { infer: true }) * 3_600_000;
+      const nearest = nearestWithin(
+        drivers.filter((d) => d.routes.length === 1 || (d.routes.length === 0 && d.status === 'available')),
+        { lat: shipment.gpsLat, lng: shipment.gpsLng },
+        maxM,
+        (d) => (d.lastLat !== null && d.lastLng !== null && d.lastSeenAt !== null && d.lastSeenAt.getTime() >= freshAfter ? { lat: d.lastLat, lng: d.lastLng } : null),
+      );
       const planned = nearest && nearest.routes.length === 1 ? nearest : undefined;
       const free = nearest && nearest.routes.length === 0 ? nearest : undefined;
       const handoverCode = newHandoverCode();

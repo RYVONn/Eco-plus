@@ -19,3 +19,8 @@ An order locks the in-stock batches of the material (and grade) it asks for with
 ## Monthly reports are plain views (MOA-247)
 
 Monthly kilograms by material and accepted/rejected counts are plain SQL views over `weighing_records`, not materialised views. At the volumes of the MVP an index on `weighedAt` is enough and nothing has to be refreshed. Revisit with a materialised view and a nightly refresh if a month range gets slow. The "under 200 ms on 100 000 rows" target has not been measured yet.
+
+## Auto-assign only picks a nearby driver with a fresh position (MOA-229)
+
+Auto-assign used the last position a driver ever sent, with no age or distance limit, and kept drivers never seen as candidates. A pickup in Cairo could go to a driver last seen in Ismailia. Now a driver is eligible only within `AUTO_ASSIGN_MAX_KM` (30 by default) and with a position at most `AUTO_ASSIGN_POSITION_MAX_HOURS` (12) old; otherwise the shipment waits for an admin. The driver app reports its position every 60 s while open, so a free driver stays eligible. Both limits are placeholders until real routes show the right radius.
+

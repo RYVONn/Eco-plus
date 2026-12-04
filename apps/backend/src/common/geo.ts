@@ -25,3 +25,22 @@ export function boundingBox(center: Point, radiusM: number) {
   const dLng = dLat / Math.max(0.01, Math.cos(toRad(center.lat)));
   return { minLat: center.lat - dLat, maxLat: center.lat + dLat, minLng: center.lng - dLng, maxLng: center.lng + dLng };
 }
+
+/**
+ * The item closest to `origin` whose position is known and within `maxM` metres, or undefined. Items without a
+ * position are never chosen: a driver nobody has seen cannot be "nearest".
+ */
+export function nearestWithin<T>(items: T[], origin: Point, maxM: number, position: (item: T) => Point | null): T | undefined {
+  let best: T | undefined;
+  let bestM = Number.POSITIVE_INFINITY;
+  for (const item of items) {
+    const at = position(item);
+    if (!at) continue;
+    const m = distanceMeters(origin, at);
+    if (m <= maxM && m < bestM) {
+      best = item;
+      bestM = m;
+    }
+  }
+  return best;
+}
