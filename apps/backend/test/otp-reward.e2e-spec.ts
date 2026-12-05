@@ -35,6 +35,16 @@ describe('Phone sign-in (OTP)', () => {
     expect(second.body.user.id).toBe(first.body.user.id);
   });
 
+  it('signs an account registered with 01X… in, instead of making a second account for +201X…', async () => {
+    const tail = Math.floor(Math.random() * 1e8).toString().padStart(8, '0');
+    const registered = await http().post('/auth/register').send({ name: 'Local Format', phone: `011${tail}`, password: 'Test1234!', role: 'citizen' }).expect(201);
+    const phone = `+2011${tail}`;
+    await http().post('/auth/otp/request').send({ phone }).expect(200);
+    const res = await http().post('/auth/otp/verify').send({ phone, code: DEV_CODE }).expect(200);
+    expect(res.body.isNew).toBe(false);
+    expect(res.body.user.id).toBe(registered.body.user.id);
+  });
+
   it('rejects a wrong code, a used code, and a phone with no code', async () => {
     const phone = newPhone();
     await http().post('/auth/otp/verify').send({ phone, code: DEV_CODE }).expect(400);

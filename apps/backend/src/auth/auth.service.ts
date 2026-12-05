@@ -167,12 +167,18 @@ export class AuthService {
   async forgotPassword(dto: ForgotPasswordDto) {
     const identifier = this.normalizeIdentifier(dto.identifier);
     const answer = { expiresInSeconds: 300, resendAfterSeconds: 30 };
-    const user = await this.prisma.user.findFirst({ where: { OR: [{ email: identifier }, { phone: { in: phoneVariants(identifier) } }] }, select: { isActive: true } });
+    const user = await this.prisma.user.findFirst({
+      where: { OR: [{ email: identifier }, { phone: { in: phoneVariants(identifier) } }] },
+      select: { id: true, isActive: true, email: true, phone: true },
+    });
     if (!user?.isActive) return answer;
     const byEmail = identifier.includes('@');
+    const to = byEmail ? user.email : user.phone;
+    if (!to) return answer;
     try {
-      return await this.otp.request(`reset:${identifier}`, {
-        to: identifier,
+      // The code belongs to the account, not to how its owner typed the phone, and goes to the stored address.
+      return await this.otp.request(`reset:${user.id}`, {
+        to,
         channel: byEmail ? 'email' : 'sms',
         subject: 'EcoPlus password reset code',
         text: (code) => `EcoPlus password reset code: ${code}. It works for 5 minutes. If you did not ask for it, ignore this message.`,
@@ -186,9 +192,9 @@ export class AuthService {
   /** Sets a new password with the code from the message and signs the account out everywhere. */
   async resetPassword(dto: ResetPasswordDto) {
     const identifier = this.normalizeIdentifier(dto.identifier);
-    await this.otp.verify(`reset:${identifier}`, dto.code);
     const user = await this.prisma.user.findFirst({ where: { OR: [{ email: identifier }, { phone: { in: phoneVariants(identifier) } }] }, select: { id: true, isActive: true } });
     if (!user?.isActive) throw new BadRequestException('The code is wrong or expired.');
+    await this.otp.verify(`reset:${user.id}`, dto.code);
     const passwordHash = await bcrypt.hash(dto.newPassword, BCRYPT_COST);
     await this.prisma.$transaction([
       this.prisma.user.update({ where: { id: user.id }, data: { passwordHash } }),
@@ -206,7 +212,7 @@ export class AuthService {
   async signInByPhone(dto: OtpVerifyDto) {
     await this.otp.verify(dto.phone, dto.code);
 
-    const existing = await this.prisma.user.findFirst({ where: { phone: dto.phone } });
+    const existing = await this.prisma.user.findFirst({ where: { phone: { in: phoneVariants(dto.phone) } } });
     if (existing) {
       if (!existing.isActive) throw new UnauthorizedException('This account is disabled.');
       if (existing.role === 'admin') throw new UnauthorizedException('Admins sign in with email and password.');
