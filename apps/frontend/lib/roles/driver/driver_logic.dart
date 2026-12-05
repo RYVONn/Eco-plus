@@ -169,6 +169,7 @@ class DriverNotifier extends Notifier<DriverState> {
       final route = routes.where((r) => r['status'] != 'done').firstOrNull;
       if (route == null) {
         state = DriverState(stops: const [], prefs: state.prefs);
+        _syncReporter();
         return;
       }
       final raw = (route['stops'] as List).cast<Map<String, dynamic>>().where((s) => s['status'] != 'cancelled' && s['status'] != 'rejected').toList();
