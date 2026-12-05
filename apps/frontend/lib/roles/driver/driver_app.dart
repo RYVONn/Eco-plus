@@ -104,16 +104,16 @@ class _ShiftStartView extends ConsumerWidget {
     if (real && st.routeId == null) {
       return Scaffold(
         appBar: RoleBar(title: t('بداية الوردية', 'Start shift'), back: false),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(
-              st.loading ? t('بنحمّل مسارك...', 'Loading your route...') : t('مفيش مسار متعيّن لك دلوقتي. أول ما يتعيّن لك طلب هيظهر هنا لوحده.', 'No route is assigned to you right now. It shows up here as soon as a pickup is assigned.'),
-              textAlign: TextAlign.center,
-              style: TextStyle(color: c.inkSoft),
+        body: ListView(padding: const EdgeInsets.all(16), children: [
+          if (st.loading)
+            Padding(padding: const EdgeInsets.all(24), child: Text(t('بنحمّل مسارك...', 'Loading your route...'), textAlign: TextAlign.center, style: TextStyle(color: c.inkSoft)))
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(t('مفيش مسار متعيّن لك دلوقتي. اقبل طلب قريب منك من القايمة، أو استنى طلب جديد.', 'No route yet. Accept a pickup near you from the list, or wait for a new one.'), textAlign: TextAlign.center, style: TextStyle(color: c.inkSoft)),
             ),
-          ),
-        ),
+          const _OffersSection(),
+        ]),
       );
     }
     return Scaffold(
@@ -125,6 +125,7 @@ class _ShiftStartView extends ConsumerWidget {
           subtitle: real ? t('جهّز عربيتك قبل ما تبدأ', 'Get your vehicle ready first') : t('المنطقة الشمالية · مثال', 'North zone · example'),
           trailing: real ? null : Tag(t('متعيّنة', 'Assigned'), color: _orange),
         ).fadeUp(),
+        if (real) const _OffersSection(),
         SectionLabel(t('فحص العربية', 'Vehicle check')),
         for (var i = 0; i < checks.length; i++)
           Padding(
@@ -139,6 +140,50 @@ class _ShiftStartView extends ConsumerWidget {
         BigButton(t('ابدأ الوردية', 'Start shift'), color: _orange, onTap: st.ready ? ref.read(driverProvider.notifier).start : null),
       ]),
     );
+  }
+}
+
+/// Pickups waiting near this driver. The first driver to press accept gets the pickup.
+class _OffersSection extends ConsumerWidget {
+  const _OffersSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = ref.watch(txProvider);
+    final c = context.eco;
+    final offers = ref.watch(offersProvider);
+    final state = offers.value;
+    if (state == null) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SectionLabel(t('طلبات قريبة منك', 'Pickups near you')),
+      if (state.locationNeeded)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(t('شغّل الموقع وسيب التطبيق مفتوح عشان تشوف الطلبات القريبة منك.', 'Turn on your location and keep the app open to see pickups near you.'), style: TextStyle(color: c.inkSoft)),
+        )
+      else if (state.items.isEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(t('مفيش طلبات قريبة دلوقتي. أول ما يتطلب حاجة جنبك هتظهر هنا.', 'No pickups near you right now. A new one shows here as soon as it is requested.'), style: TextStyle(color: c.inkSoft)),
+        ),
+      for (final o in state.items)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row3(
+            leading: const Icon(Icons.recycling_rounded, color: _orange),
+            title: '${o.material == null ? t('كيس', 'Bag') : _materialName(t, o.material!)}${o.estimatedKg == null ? '' : ' · ~${fmt(o.estimatedKg!)} ${t('كجم', 'kg')}'}',
+            subtitle: '${fmt(o.distanceKm)} ${t('كم منك', 'km from you')}',
+            trailing: FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: _orange),
+              onPressed: () async {
+                final error = await acceptOffer(ref, o.shipmentId, ar: t.ar);
+                if (context.mounted) toast(context, error ?? t('الطلب بقى بتاعك', 'The pickup is yours'));
+              },
+              child: Text(t('اقبل', 'Accept')),
+            ),
+          ),
+        ),
+    ]);
   }
 }
 
@@ -170,6 +215,7 @@ class _RouteView extends ConsumerWidget {
             padding: const EdgeInsets.only(bottom: 10),
             child: _StopRow(i).fadeUp(index: i),
           ),
+        if (_isReal(ref)) const _OffersSection(),
         const SizedBox(height: 8),
         BigButton(t('إنهاء الوردية', 'End shift'), color: _orange, onTap: st.allHandled ? () => pushPage(context, const SummaryPage()) : null),
         if (!st.allHandled)

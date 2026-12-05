@@ -287,3 +287,59 @@ class DriverNotifier extends Notifier<DriverState> {
     return true;
   }
 }
+
+/// A pickup waiting for a driver near this one. Nothing about the customer is shown before the driver accepts.
+class Offer {
+  const Offer({required this.shipmentId, required this.distanceKm, this.material, this.estimatedKg});
+  final int shipmentId;
+  final double distanceKm;
+  final String? material;
+  final double? estimatedKg;
+}
+
+class OffersState {
+  const OffersState(this.items, {this.locationNeeded = false});
+  final List<Offer> items;
+  final bool locationNeeded;
+}
+
+/// Pickups waiting near the driver, reloaded every 10 seconds while a screen shows them.
+final offersProvider = FutureProvider.autoDispose<OffersState>((ref) async {
+  final user = ref.watch(sessionProvider).value;
+  if (user == null || user.isDemo) return const OffersState([]);
+  final timer = Timer(const Duration(seconds: 10), ref.invalidateSelf);
+  ref.onDispose(timer.cancel);
+  final data = (await ref.read(dioProvider).get('/driver/offers')).data as Map<String, dynamic>;
+  return OffersState(
+    [
+      for (final o in (data['items'] as List).cast<Map<String, dynamic>>())
+        Offer(
+          shipmentId: (o['shipmentId'] as num).toInt(),
+          distanceKm: (o['distanceKm'] as num).toDouble(),
+          material: o['material'] as String?,
+          estimatedKg: (o['estimatedKg'] as num?)?.toDouble(),
+        ),
+    ],
+    locationNeeded: data['locationNeeded'] == true,
+  );
+});
+
+/// Takes a waiting pickup. Returns an error message for the screen, or null when it is now this driver's.
+Future<String?> acceptOffer(WidgetRef ref, int shipmentId, {required bool ar}) async {
+  try {
+    await ref.read(dioProvider).post('/driver/offers/$shipmentId/accept');
+    ref.invalidate(offersProvider);
+    await ref.read(driverProvider.notifier).refresh();
+    return null;
+  } catch (e) {
+    ref.invalidate(offersProvider);
+    final err = ApiError.from(e);
+    return switch (err.code) {
+      'taken' => ar ? 'سواق تاني قبل الطلب ده' : 'Another driver already took this pickup',
+      'too_far' => ar ? 'الطلب بعيد عنك' : 'This pickup is too far from you',
+      'location_needed' => ar ? 'شغّل الموقع عشان نعرف إنت قريب منه' : 'Turn on your location so we know you are close',
+      'no_vehicle' => ar ? 'مفيش عربية متاحة. كلّم الأدمن' : 'No vehicle is free. Ask an admin',
+      _ => err.text(ar: ar),
+    };
+  }
+}

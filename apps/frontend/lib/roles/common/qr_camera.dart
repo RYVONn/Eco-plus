@@ -29,6 +29,7 @@ class _QrCameraState extends State<QrCamera> {
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: SizedBox(
+        width: double.infinity,
         height: widget.height,
         child: Stack(alignment: Alignment.center, children: [
           Positioned.fill(

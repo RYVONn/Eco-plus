@@ -750,17 +750,16 @@ class ShipDetailPage extends ConsumerWidget {
           ),
         ],
         const SizedBox(height: 16),
-        BigButton(real && ship.step < 3 ? t('تحديث الحالة', 'Refresh status') : adv[ship.step], onTap: () async {
-          if (real && ship.step < 3) {
-            await ref.read(citizenProvider.notifier).refresh();
-          } else if (ship.step < 3) {
-            ref.read(citizenProvider.notifier).advance(id);
-            if (ship.step == 2) toast(context, '+42 ${t('نقطة', 'points')}');
-          } else {
-            ref.read(citizenTabProvider.notifier).open(2);
-            popToRoot(context);
-          }
-        }),
+        if (!(real && ship.step < 3))
+          BigButton(adv[ship.step], onTap: () async {
+            if (ship.step < 3) {
+              ref.read(citizenProvider.notifier).advance(id);
+              if (ship.step == 2) toast(context, '+42 ${t('نقطة', 'points')}');
+            } else {
+              ref.read(citizenTabProvider.notifier).open(2);
+              popToRoot(context);
+            }
+          }),
         if (!ship.done) ...[
           const SizedBox(height: 10),
           BigButton(t('بلّغ عن مشكلة', 'Report an issue'), outlined: true, onTap: () => pushPage(context, IssuePage(shipment: id))),
