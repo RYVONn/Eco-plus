@@ -43,7 +43,7 @@ class PhotoStrip extends ConsumerWidget {
 
   Widget _photo(Tx t, int i, {double? width}) {
     final type = i < types.length ? types[i] : null;
-    final photo = AuthPhoto(urls[i], height: height, width: width);
+    final photo = width == null ? AuthPhoto(urls[i], height: height) : AuthPhoto(urls[i], height: height, width: width);
     if (type == null) return photo;
     return Stack(children: [
       photo,
