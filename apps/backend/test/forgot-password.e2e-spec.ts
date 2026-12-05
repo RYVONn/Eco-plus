@@ -97,7 +97,7 @@ describe('Forgot password delivery through the webhook (n8n)', () => {
 
   it('posts channel, recipient and the code, and the code from the message resets the password', async () => {
     const contact = uniqueContact();
-    await register(app, contact);
+    const user = await register(app, contact);
     await request(app.getHttpServer()).post('/auth/password/forgot').send({ identifier: contact.email }).expect(200);
 
     expect(received).toHaveLength(1);
@@ -106,6 +106,8 @@ describe('Forgot password delivery through the webhook (n8n)', () => {
     const code = /([0-9]{6})/.exec(received[0]!.body.text)![1]!;
     await request(app.getHttpServer()).post('/auth/password/reset').send({ identifier: contact.email, code, newPassword: NEW_PASSWORD }).expect(200);
 
+    // One code per account, so a second request within the resend window is refused; clear it to simulate the wait.
+    await app.get(PrismaService).otpCode.deleteMany({ where: { phone: `reset:${user.id}` } });
     await request(app.getHttpServer()).post('/auth/password/forgot').send({ identifier: contact.phone }).expect(200);
     expect(received[1]!.body).toMatchObject({ channel: 'sms', to: contact.phone });
   });
