@@ -34,21 +34,42 @@ class AuthPhoto extends ConsumerWidget {
 }
 
 /// The main photo of a bag and the extra ones, so the person collecting or weighing sees the whole bag.
-class PhotoStrip extends StatelessWidget {
-  const PhotoStrip(this.urls, {super.key, this.height = 180});
+/// `types` is what each photo shows (same order as `urls`); a photo without one has no label.
+class PhotoStrip extends ConsumerWidget {
+  const PhotoStrip(this.urls, {super.key, this.height = 180, this.types = const []});
   final List<String> urls;
+  final List<String?> types;
   final double height;
 
+  Widget _photo(Tx t, int i, {double? width}) {
+    final type = i < types.length ? types[i] : null;
+    final photo = AuthPhoto(urls[i], height: height, width: width);
+    if (type == null) return photo;
+    return Stack(children: [
+      photo,
+      PositionedDirectional(
+        start: 8,
+        bottom: 8,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(10)),
+          child: Text(contentLabel(t, type), style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+        ),
+      ),
+    ]);
+  }
+
   @override
-  Widget build(BuildContext context) {
-    if (urls.length == 1) return AuthPhoto(urls.first, height: height);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = ref.watch(txProvider);
+    if (urls.length == 1) return _photo(t, 0);
     return SizedBox(
       height: height,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: urls.length,
         separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (_, i) => AuthPhoto(urls[i], height: height, width: height * 1.2),
+        itemBuilder: (_, i) => _photo(t, i, width: height * 1.2),
       ),
     );
   }
@@ -58,6 +79,14 @@ List<String> photoList(Object? main, Object? extra) => [
       if (main is String) main,
       if (extra is List) ...extra.whereType<String>(),
     ];
+
+/// The material of each photo in the order of [photoList]: the main one, then the extras. An extra photo
+/// without a stored material (made before photos had one) takes the main material.
+List<String?> photoTypes(Object? mainType, Object? extraTypes, int extraCount) {
+  final main = mainType is String ? mainType : null;
+  final extras = extraTypes is List ? extraTypes.whereType<String>().toList() : const <String>[];
+  return [main, for (var i = 0; i < extraCount; i++) i < extras.length ? extras[i] : main];
+}
 
 String dayTime(DateTime? d) {
   if (d == null) return '-';
@@ -71,6 +100,8 @@ String contentLabel(Tx t, String? c) => switch (c) {
       'cardboard' => t('كرتون', 'Cardboard'),
       'glass' => t('زجاج', 'Glass'),
       'metal' => t('معادن', 'Metal'),
+      'aluminium' => t('ألومنيوم', 'Aluminium'),
+      'mixed' => t('مخلوط', 'Mixed'),
       null => '-',
       _ => c,
     };

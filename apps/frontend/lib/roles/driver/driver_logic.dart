@@ -9,7 +9,7 @@ import '../../core/api.dart';
 import '../../core/session.dart';
 
 class Stop {
-  const Stop(this.nameAr, this.nameEn, this.addrAr, this.addrEn, this.bags, this.eta, this.kg, this.noteAr, this.noteEn, {this.lat, this.lng, this.phone, this.photoUrl, this.extraPhotos = const [], this.material, this.fill});
+  const Stop(this.nameAr, this.nameEn, this.addrAr, this.addrEn, this.bags, this.eta, this.kg, this.noteAr, this.noteEn, {this.lat, this.lng, this.phone, this.photoUrl, this.extraPhotos = const [], this.extraPhotoTypes = const [], this.material, this.fill});
   final String nameAr, nameEn, addrAr, addrEn;
   final int bags;
   final String eta;
@@ -18,6 +18,7 @@ class Stop {
   final double? lat, lng;
   final String? phone, photoUrl, material;
   final List<String> extraPhotos;
+  final List<String> extraPhotoTypes;
 
   /// How full the bag is, 0..1, from the AI or the customer.
   final double? fill;
@@ -188,6 +189,7 @@ class DriverNotifier extends Notifier<DriverState> {
             phone: (s['customer'] as Map?)?['phone'] as String?,
             photoUrl: s['photoUrl'] as String?,
             extraPhotos: ((s['extraPhotoUrls'] as List?) ?? const []).whereType<String>().toList(),
+            extraPhotoTypes: ((s['extraPhotoTypes'] as List?) ?? const []).whereType<String>().toList(),
             material: s['material'] as String?,
             fill: (s['fillLevel'] as num?)?.toDouble(),
           ),

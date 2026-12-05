@@ -25,6 +25,7 @@ export class ScansService {
         userId,
         imageUrl: dto.imageUrl,
         extraImageUrls: dto.extraImageUrls,
+        extraContentTypes: dto.extraContentTypes.length ? dto.extraContentTypes : dto.extraImageUrls.map(() => dto.contentType),
         contentType: dto.contentType,
         fillLevel: effectiveFillLevel({ source: dto.source, aiFillLevel: dto.aiFillLevel, confidence: dto.confidence, manualFillLevel: dto.fillLevel }, threshold),
         aiFillLevel: dto.aiFillLevel,
