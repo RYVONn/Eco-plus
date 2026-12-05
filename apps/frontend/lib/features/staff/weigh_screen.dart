@@ -6,7 +6,7 @@ import '../../app/theme.dart';
 import '../../core/api.dart';
 import '../../core/session.dart';
 import '../../roles/common/qr_camera.dart';
-import '../../roles/common/ship_receipt.dart' show AuthPhoto, PhotoStrip, photoList;
+import '../../roles/common/ship_receipt.dart' show AuthPhoto, PhotoStrip, photoList, photoTypes;
 import '../../widgets/brand.dart';
 import '../../widgets/common.dart';
 
@@ -150,6 +150,11 @@ class _WeighScreenState extends ConsumerState<WeighScreen> {
     return photoList(scan?['imageUrl'], scan?['extraImageUrls']);
   }
 
+  List<String?> get _photoTypes {
+    final scan = (_shipment?['request'] as Json?)?['scan'] as Json?;
+    return photoTypes(scan?['correctedContentType'] ?? scan?['contentType'], scan?['extraContentTypes'], _photos.length - 1);
+  }
+
   String? get _note {
     final text = '${(((_shipment?['request'] as Json?)?['scan'] as Json?)?['notes']) ?? ''}'.trim();
     return text.isEmpty ? null : text;
@@ -210,7 +215,7 @@ class _WeighScreenState extends ConsumerState<WeighScreen> {
                 ),
                 if (_photos.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  PhotoStrip(_photos),
+                  PhotoStrip(_photos, types: _photoTypes),
                 ],
                 if (_note != null) ...[
                   const SizedBox(height: 12),

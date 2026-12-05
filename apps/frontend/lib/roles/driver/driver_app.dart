@@ -9,7 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/session.dart';
 import '../../features/staff/weigh_screen.dart';
 import '../common/kit.dart';
-import '../common/ship_receipt.dart' show PhotoStrip;
+import '../common/ship_receipt.dart' show PhotoStrip, photoTypes;
 import '../citizen/citizen_logic.dart' show realAccountProvider;
 import 'driver_logic.dart';
 
@@ -273,7 +273,7 @@ class StopPage extends ConsumerWidget {
         Text(t(p.addrAr, p.addrEn), style: TextStyle(color: c.inkSoft)),
         const SizedBox(height: 14),
         if (p.photoUrl != null) ...[
-          PhotoStrip([p.photoUrl!, ...p.extraPhotos], height: 200),
+          PhotoStrip([p.photoUrl!, ...p.extraPhotos], types: photoTypes(p.material, p.extraPhotoTypes, p.extraPhotos.length), height: 200),
           const SizedBox(height: 10),
         ],
         if (p.material != null || p.fill != null)

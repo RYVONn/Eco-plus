@@ -33,7 +33,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   final _picker = ImagePicker();
   XFile? _photo;
   Uint8List? _bytes;
-  final List<({XFile file, Uint8List bytes})> _more = [];
+  final List<({XFile file, Uint8List bytes, String type})> _more = [];
   AiRead? _ai;
   bool _reading = false;
   String _material = 'plastic';
@@ -61,7 +61,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     final file = await _picker.pickImage(source: source, maxWidth: 1600, imageQuality: 82);
     if (file == null) return;
     final bytes = await file.readAsBytes();
-    if (mounted) setState(() => _more.add((file: file, bytes: bytes)));
+    if (mounted) setState(() => _more.add((file: file, bytes: bytes, type: _material)));
   }
 
   /// Returns the stored URL, or null when photo storage is down (the pickup still goes ahead). A bad file (4xx) still shows its error.
@@ -142,19 +142,23 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     try {
       String? imageUrl;
       final extras = <String>[];
+      final extraTypes = <String>[];
       if (_bytes != null) {
         imageUrl = await _upload(dio, _photo!, _bytes!);
         if (imageUrl != null) {
           for (final m in _more) {
             final url = await _upload(dio, m.file, m.bytes);
-            if (url != null) extras.add(url);
+            if (url != null) {
+              extras.add(url);
+              extraTypes.add(m.type);
+            }
           }
         }
       }
       final ai = _ai;
       final scan = await dio.post('/scans', data: {
         'imageUrl': ?imageUrl,
-        if (extras.isNotEmpty) 'extraImageUrls': extras,
+        if (extras.isNotEmpty) ...{'extraImageUrls': extras, 'extraContentTypes': extraTypes},
         'contentType': ai?.guess.label ?? _material,
         if (ai != null) ...{
           'source': 'ai',
@@ -243,6 +247,25 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                         padding: const EdgeInsetsDirectional.only(end: 8),
                         child: Stack(children: [
                           ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.memory(_more[i].bytes, width: 72, height: 72, fit: BoxFit.cover)),
+                          PositionedDirectional(
+                            start: 0,
+                            end: 0,
+                            bottom: 0,
+                            child: PopupMenuButton<String>(
+                              tooltip: s.material,
+                              onSelected: (m) => setState(() => _more[i] = (file: _more[i].file, bytes: _more[i].bytes, type: m)),
+                              itemBuilder: (_) => [for (final m in _materials) PopupMenuItem(value: m, child: Text(s.mat(m)))],
+                              child: Container(
+                                alignment: Alignment.center,
+                                padding: const EdgeInsets.symmetric(vertical: 3),
+                                decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.6), borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12))),
+                                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                  Flexible(child: Text(s.mat(_more[i].type), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700))),
+                                  const Icon(Icons.arrow_drop_down, size: 14, color: Colors.white),
+                                ]),
+                              ),
+                            ),
+                          ),
                           PositionedDirectional(
                             top: 2,
                             end: 2,

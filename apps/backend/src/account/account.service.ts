@@ -76,7 +76,7 @@ export class AccountService {
         where: { userId },
         data: { businessName: 'Deleted business', agreementRef: null, lat: null, lng: null },
       });
-      await tx.bagScan.updateMany({ where: { userId }, data: { imageUrl: null, extraImageUrls: [], lat: null, lng: null } });
+      await tx.bagScan.updateMany({ where: { userId }, data: { imageUrl: null, extraImageUrls: [], extraContentTypes: [], lat: null, lng: null } });
       await tx.auditLog.create({ data: { actorId: userId, action: 'account_deleted', targetUserId: userId } });
 
       return scans.flatMap((s) => [...(s.imageUrl ? [s.imageUrl] : []), ...s.extraImageUrls]);

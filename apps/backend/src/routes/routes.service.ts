@@ -31,7 +31,7 @@ const routeInclude = {
           gpsLat: true,
           gpsLng: true,
           handoverCode: true,
-          request: { select: { scan: { select: { notes: true, fillLevel: true, imageUrl: true, extraImageUrls: true, contentType: true, aiFillLevel: true, confidence: true, source: true, user: { select: { name: true, phone: true } } } } } },
+          request: { select: { scan: { select: { notes: true, fillLevel: true, imageUrl: true, extraImageUrls: true, extraContentTypes: true, contentType: true, aiFillLevel: true, confidence: true, source: true, user: { select: { name: true, phone: true } } } } } },
         },
       },
     },

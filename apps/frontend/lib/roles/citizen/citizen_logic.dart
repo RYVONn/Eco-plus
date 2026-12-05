@@ -26,13 +26,14 @@ int levelIndex(int points) {
 
 /// What the server knows about a pickup: where it is, the photo that was sent, and the weighed result.
 class ShipInfo {
-  const ShipInfo({required this.serverId, required this.qrCode, required this.createdAt, this.lat, this.lng, this.imageUrl, this.extraImages = const [], this.content, this.fill, this.material, this.weightKg, this.points, this.weighedAt, this.rejectReason, this.payout});
+  const ShipInfo({required this.serverId, required this.qrCode, required this.createdAt, this.lat, this.lng, this.imageUrl, this.extraImages = const [], this.extraTypes = const [], this.content, this.fill, this.material, this.weightKg, this.points, this.weighedAt, this.rejectReason, this.payout});
   final int serverId;
   final String qrCode;
   final DateTime createdAt;
   final double? lat, lng, fill, weightKg;
   final String? imageUrl, content, material, rejectReason, payout;
   final List<String> extraImages;
+  final List<String> extraTypes;
   final int? points;
   final DateTime? weighedAt;
 
@@ -50,6 +51,7 @@ class ShipInfo {
       lng: _d(j['gpsLng']),
       imageUrl: scan['imageUrl'] as String?,
       extraImages: ((scan['extraImageUrls'] as List?) ?? const []).whereType<String>().toList(),
+      extraTypes: ((scan['extraContentTypes'] as List?) ?? const []).whereType<String>().toList(),
       content: (scan['correctedContentType'] ?? scan['contentType']) as String?,
       fill: _d(scan['fillLevel']),
       material: (w?['materialType'] as Map?)?['name'] as String?,
