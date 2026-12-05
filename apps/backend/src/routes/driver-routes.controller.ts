@@ -5,6 +5,7 @@ import { Roles } from '../auth/roles.decorator.js';
 import { Throttle } from '../common/rate-limit.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import { DriverRoutesService } from './driver-routes.service.js';
+import { RoutesService } from './routes.service.js';
 import { type CollectStopDto, type DriverRoutesDto, type StopProofDto, collectStopSchema, driverRoutesSchema, stopProofSchema } from './routes.schemas.js';
 
 @ApiTags('driver')
@@ -12,12 +13,28 @@ import { type CollectStopDto, type DriverRoutesDto, type StopProofDto, collectSt
 @Roles('driver')
 @Controller('driver')
 export class DriverRoutesController {
-  constructor(private readonly driverRoutes: DriverRoutesService) {}
+  constructor(
+    private readonly driverRoutes: DriverRoutesService,
+    private readonly routes: RoutesService,
+  ) {}
 
   @Get('routes')
   @ApiOperation({ summary: "My routes for a day (today by default) with ordered stops" })
   mine(@CurrentUser() user: AuthUser, @Query(new ZodValidationPipe(driverRoutesSchema)) query: DriverRoutesDto) {
     return this.driverRoutes.mine(user.id, query.date);
+  }
+
+  @Get('offers')
+  @ApiOperation({ summary: 'Pickups waiting for a driver near my last position, nearest first. Nothing about the customer until I accept' })
+  offers(@CurrentUser() user: AuthUser) {
+    return this.routes.offersFor(user.id);
+  }
+
+  @HttpCode(200)
+  @Post('offers/:shipmentId/accept')
+  @ApiOperation({ summary: 'Take a waiting pickup. The first driver to accept gets it; the customer is told who is coming' })
+  accept(@CurrentUser() user: AuthUser, @Param('shipmentId', ParseIntPipe) shipmentId: number) {
+    return this.routes.acceptOffer(user.id, shipmentId);
   }
 
   @Get('to-weigh')

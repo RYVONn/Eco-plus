@@ -2,13 +2,14 @@ import { randomInt } from 'node:crypto';
 import { ConflictException, Injectable, Logger, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { dateOnly, todayIn } from '../common/dates.js';
-import { nearestWithin } from '../common/geo.js';
+import { distanceMeters, nearestWithin } from '../common/geo.js';
 import type { Env } from '../config/env.js';
 import { type Page, toPage } from '../common/pagination.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PushService } from '../push/push.service.js';
+import { effectiveFillLevel } from '../scans/scan-fill.js';
 import { orderWithGoogle } from './google-routes.js';
 import type { CreateRouteDto, ListRoutesDto, ReorderRouteDto } from './routes.schemas.js';
 import { type StopPoint, nearestNeighbourOrder } from './stop-order.js';
@@ -208,6 +209,140 @@ export class RoutesService {
       await this.push.sendToUser(shipment.request.scan.userId, 'Pickup scheduled', shipmentId);
     } catch (error) {
       this.logger.warn(`Auto-assign skipped for shipment ${shipmentId}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  /** The driver's position when it is known and recent enough to trust, else null. */
+  private freshPosition(d: { lastLat: number | null; lastLng: number | null; lastSeenAt: Date | null }): { lat: number; lng: number } | null {
+    const freshAfter = Date.now() - this.config.get('AUTO_ASSIGN_POSITION_MAX_HOURS', { infer: true }) * 3_600_000;
+    return d.lastLat !== null && d.lastLng !== null && d.lastSeenAt !== null && d.lastSeenAt.getTime() >= freshAfter ? { lat: d.lastLat, lng: d.lastLng } : null;
+  }
+
+  /**
+   * Pickups still waiting for a driver, within AUTO_ASSIGN_MAX_KM of this driver's recent position, nearest first.
+   * Nothing that identifies the customer is shown before the driver accepts.
+   */
+  async offersFor(driverUserId: number) {
+    const driver = await this.prisma.driver.findUnique({
+      where: { userId: driverUserId },
+      select: { lastLat: true, lastLng: true, lastSeenAt: true, user: { select: { isActive: true } } },
+    });
+    if (!driver?.user.isActive) throw new NotFoundException('Driver not found.');
+    const here = this.freshPosition(driver);
+    if (!here) return { items: [], locationNeeded: true };
+
+    const maxM = this.config.get('AUTO_ASSIGN_MAX_KM', { infer: true }) * 1000;
+    const ai = { threshold: this.config.get('AI_CONFIDENCE_THRESHOLD', { infer: true }), capacityKg: this.config.get('AI_BAG_CAPACITY_KG', { infer: true }) };
+    const waiting = await this.prisma.shipment.findMany({
+      where: { status: 'created' },
+      orderBy: { id: 'asc' },
+      take: 200,
+      select: {
+        id: true,
+        gpsLat: true,
+        gpsLng: true,
+        createdAt: true,
+        request: { select: { scan: { select: { contentType: true, fillLevel: true, aiFillLevel: true, confidence: true, source: true } } } },
+      },
+    });
+    const items = waiting
+      .map((s) => ({ s, meters: distanceMeters(here, { lat: s.gpsLat, lng: s.gpsLng }) }))
+      .filter((x) => x.meters <= maxM)
+      .sort((a, b) => a.meters - b.meters)
+      .slice(0, 20)
+      .map(({ s, meters }) => {
+        const scan = s.request.scan;
+        const fill = effectiveFillLevel(
+          { source: scan.source, aiFillLevel: scan.aiFillLevel ?? undefined, confidence: scan.confidence ?? undefined, manualFillLevel: scan.fillLevel ?? undefined },
+          ai.threshold,
+        );
+        return {
+          shipmentId: s.id,
+          distanceKm: Math.round(meters / 100) / 10,
+          material: scan.contentType,
+          estimatedKg: fill === null ? null : Math.round(fill * ai.capacityKg * 10) / 10,
+          requestedAt: s.createdAt,
+        };
+      });
+    return { items, locationNeeded: false };
+  }
+
+  /**
+   * A driver takes a waiting pickup. The first to accept gets it (the status check in the update decides), and the
+   * customer is told who is coming with the handover code. The pickup is added to the driver's open route today, or a new route.
+   */
+  async acceptOffer(driverUserId: number, shipmentId: number): Promise<{ shipmentId: number; routeId: number }> {
+    const day = dateOnly(todayIn(this.config.get('APP_TIMEZONE', { infer: true })));
+    const driver = await this.prisma.driver.findUnique({
+      where: { userId: driverUserId },
+      include: {
+        user: { select: { isActive: true, name: true } },
+        routes: { where: { routeDate: day, status: { in: ['planned', 'in_progress'] } }, orderBy: { id: 'asc' }, include: { stops: { select: { stopOrder: true } } } },
+      },
+    });
+    if (!driver?.user.isActive) throw new NotFoundException('Driver not found.');
+    const here = this.freshPosition(driver);
+    if (!here) throw new ConflictException({ code: 'location_needed', message: 'Turn on your location so we know you are close.' });
+
+    const shipment = await this.prisma.shipment.findUnique({ where: { id: shipmentId }, include: { request: { select: { scan: { select: { userId: true } } } } } });
+    if (!shipment || shipment.status !== 'created') {
+      throw new ConflictException({ code: 'taken', message: 'Another driver already took this pickup.' });
+    }
+    const maxM = this.config.get('AUTO_ASSIGN_MAX_KM', { infer: true }) * 1000;
+    if (distanceMeters(here, { lat: shipment.gpsLat, lng: shipment.gpsLng }) > maxM) {
+      throw new ConflictException({ code: 'too_far', message: 'This pickup is too far from you.' });
+    }
+
+    const handoverCode = newHandoverCode();
+    const routeId = await this.prisma.$transaction(async (tx) => {
+      const open = driver.routes[0];
+      let id: number;
+      let order: number;
+      if (open) {
+        id = open.id;
+        order = Math.max(0, ...open.stops.map((s) => s.stopOrder)) + 1;
+      } else {
+        const vehicle = await tx.vehicle.findFirst({ where: { isActive: true }, orderBy: { id: 'asc' } });
+        if (!vehicle) throw new UnprocessableEntityException({ code: 'no_vehicle', message: 'No vehicle is free. Ask an admin.' });
+        id = (await tx.route.create({ data: { driverId: driverUserId, vehicleId: vehicle.id, routeDate: day } })).id;
+        order = 1;
+      }
+      const claimed = await tx.shipment.updateMany({ where: { id: shipmentId, status: 'created' }, data: { status: 'assigned', handoverCode } });
+      if (claimed.count !== 1) throw new ConflictException({ code: 'taken', message: 'Another driver already took this pickup.' });
+      await tx.routeStop.create({ data: { routeId: id, shipmentId, stopOrder: order } });
+      await tx.pickupRequest.update({ where: { id: shipment.requestId }, data: { status: 'scheduled' } });
+      await this.notifications.notify(
+        shipment.request.scan.userId,
+        'A driver accepted your pickup',
+        `${driver.user.name.split(' ')[0]} will collect your bag ${shipment.qrCode} today. Give the driver this code when they arrive: ${handoverCode}.`,
+        tx,
+        shipmentId,
+      );
+      return id;
+    });
+    await this.push.sendToUser(shipment.request.scan.userId, 'Pickup scheduled', shipmentId);
+    return { shipmentId, routeId };
+  }
+
+  /** Tells the drivers close to a new pickup that it is waiting. Never throws. */
+  async notifyNearbyDrivers(shipmentId: number): Promise<void> {
+    try {
+      const shipment = await this.prisma.shipment.findUnique({ where: { id: shipmentId }, select: { status: true, gpsLat: true, gpsLng: true } });
+      if (!shipment || shipment.status !== 'created') return;
+      const maxM = this.config.get('AUTO_ASSIGN_MAX_KM', { infer: true }) * 1000;
+      const drivers = await this.prisma.driver.findMany({
+        where: { user: { isActive: true }, lastSeenAt: { not: null } },
+        select: { userId: true, lastLat: true, lastLng: true, lastSeenAt: true },
+      });
+      for (const d of drivers) {
+        const here = this.freshPosition(d);
+        if (!here) continue;
+        const meters = distanceMeters(here, { lat: shipment.gpsLat, lng: shipment.gpsLng });
+        if (meters > maxM) continue;
+        await this.notifications.notify(d.userId, 'New pickup near you', `A pickup ${Math.round(meters / 100) / 10} km from you is waiting. Open the app to accept it.`);
+      }
+    } catch (error) {
+      this.logger.warn(`Could not tell nearby drivers about shipment ${shipmentId}: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
 

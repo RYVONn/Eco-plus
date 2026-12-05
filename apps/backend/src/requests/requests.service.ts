@@ -96,6 +96,7 @@ export class RequestsService {
     });
 
     if (this.config.get('AUTO_ASSIGN_DRIVERS', { infer: true })) await this.routes.autoAssign(result.shipment.id);
+    await this.routes.notifyNearbyDrivers(result.shipment.id);
 
     return {
       decision,
