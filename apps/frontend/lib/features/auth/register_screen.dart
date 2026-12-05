@@ -53,10 +53,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   // Same rules as the API, so the user hears about a mistake before sending.
   String? _vName(String? v, S s) => (v ?? '').trim().length < 2 ? s.errName : null;
   String? _vPhone(String? v, S s) => RegExp(r'^\+?[0-9]{8,15}$').hasMatch((v ?? '').trim()) ? null : s.errPhone;
-  String? _vEmail(String? v, S s) {
-    final t = (v ?? '').trim();
-    return t.isEmpty || RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(t) ? null : s.errEmail;
-  }
+  String? _vEmail(String? v, S s) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch((v ?? '').trim()) ? null : s.errEmail;
 
   String? _vPassword(String? v, S s) {
     final t = v ?? '';
@@ -76,7 +73,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       final pending = await ref.read(sessionProvider.notifier).register({
         'name': _name.text.trim(),
         'phone': _phone.text.trim(),
-        if (_email.text.trim().isNotEmpty) 'email': _email.text.trim().toLowerCase(),
+        'email': _email.text.trim().toLowerCase(),
         'password': _pw.text,
         'role': _role,
         if (_role == 'business') 'businessName': _bizName.text.trim(),
@@ -190,7 +187,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     textInputAction: TextInputAction.next,
                     textDirection: TextDirection.ltr,
                     validator: (v) => _vEmail(v, s),
-                    decoration: InputDecoration(labelText: s.email, prefixIcon: const Icon(Icons.alternate_email_rounded)),
+                    decoration: InputDecoration(
+                      labelText: s.email,
+                      helperText: s.ar ? 'لازم إيميل شغال: هنبعت عليه رسالة تأكيد، وبيه بتدخل وتسترجع كلمة السر.' : 'Use a working email: we send a confirmation to it, and you sign in and reset your password with it.',
+                      helperMaxLines: 2,
+                      prefixIcon: const Icon(Icons.alternate_email_rounded),
+                    ),
                   ),
                   if (_role == 'business') ...[
                     const SizedBox(height: 12),

@@ -125,20 +125,20 @@ Two admins paying at once cannot both win: the claim is one conditional update. 
 **Account deletion.** `DELETE /me` (citizen or business) erases name, phone, email, address, locations, bag photos, notifications and
 device tokens, disables the login and writes `account_deleted` to the audit log. Weighings, points and shipments stay, without a name or
 contact, because the factory's books depend on them. It answers `409 pickup_in_progress` while a pickup is open or waiting to be weighed
-and `409 payout_due` while cash is still owed. The phone number can then be used for a new account. Staff accounts are removed by an admin.
+and `409 payout_due` while cash is still owed. The email and phone can then be used for a new account. Staff accounts are removed by an admin.
 
-**Limits on phone sign-in.** Per phone: 30 seconds between codes, 5 codes an hour, 5 wrong tries per code. Per IP address: the `/auth` limit
-(`AUTH_THROTTLE_LIMIT` a minute) and `OTP_IP_HOURLY_LIMIT` codes an hour. All phones together: `OTP_DAILY_LIMIT` codes a day, then `503 otp_daily_limit`
-and an error in the log, so a botnet cannot run up the SMS bill. A code the gateway refused is marked `failedAt`, does not count against the phone,
-and shows in `GET /admin/alerts` as `sms_failures` (last hour).
+**Limits on emailed codes.** Codes are only for password reset and go to the account's email. Per account: 30 seconds between codes, 5 codes an hour,
+5 wrong tries per code. Per IP address: the `/auth` limit (`AUTH_THROTTLE_LIMIT` a minute). All accounts together: `OTP_DAILY_LIMIT` codes a day, then
+`503 otp_daily_limit` and an error in the log. A code the mail webhook refused answers `502 mail_failed`, is marked `failedAt`, does not count against the
+account, and shows in `GET /admin/alerts` as `code_failures` (last hour). Sign-in by phone code was removed: sign in with email and password.
 
 **Behind a reverse proxy (Coolify).** Set `TRUST_PROXY=1`. Without it every user looks like the proxy's address and shares one rate limit. Use the
 real number of proxies: a higher number lets a client fake its address with `X-Forwarded-For`. Mobile carriers share one address between many
-users, so raise `OTP_IP_HOURLY_LIMIT` if real people get blocked.
+users, so raise `AUTH_THROTTLE_LIMIT` if real people get blocked.
 
 **Rotating the JWT secret.** 1) Put the old value in `JWT_ACCESS_SECRET_PREVIOUS` and the new one in `JWT_ACCESS_SECRET`. 2) Deploy: new tokens use the new
 secret, tokens signed with the old one still work. 3) After `JWT_ACCESS_TTL` has passed, empty `JWT_ACCESS_SECRET_PREVIOUS` and deploy again.
-Refresh tokens are random values and are not affected. Phone codes sent in the last 5 minutes stop working at step 2 (the user asks for a new one).
+Refresh tokens are random values and are not affected. Reset codes sent in the last 5 minutes stop working at step 2 (the user asks for a new one).
 
 ## B2B supply: supplier pickups, prices, payments and profit
 

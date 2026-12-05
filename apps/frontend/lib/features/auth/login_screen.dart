@@ -119,7 +119,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ).fadeUp(index: 8),
                 const SizedBox(height: 4),
                 Center(child: TextButton(onPressed: () => context.go('/forgot'), child: Text(s.ar ? 'نسيت كلمة السر؟' : 'Forgot password?'))),
-                Center(child: TextButton(onPressed: () => context.go('/phone'), child: Text(s.ar ? 'ادخل برقم الموبايل' : 'Sign in with phone'))),
                 Center(child: TextButton(onPressed: () => context.go('/register'), child: Text(s.noAccount))),
               ]),
             ),

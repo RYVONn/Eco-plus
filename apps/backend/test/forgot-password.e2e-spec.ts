@@ -51,15 +51,27 @@ describe('Forgot password', () => {
     await http().post('/auth/password/reset').send({ identifier: missing, code: DEV_CODE, newPassword: NEW_PASSWORD }).expect(400);
   });
 
-  it('refuses a wrong code, a weak password, and keeps reset codes apart from sign-in codes', async () => {
+  it('refuses a wrong code and a weak password, then accepts the right code', async () => {
     const contact = uniqueContact();
     await register(app, contact);
-    await http().post('/auth/password/forgot').send({ identifier: contact.phone }).expect(200);
-    await http().post('/auth/password/reset').send({ identifier: contact.phone, code: '000000', newPassword: NEW_PASSWORD }).expect(400);
-    await http().post('/auth/password/reset').send({ identifier: contact.phone, code: DEV_CODE, newPassword: 'short' }).expect(422);
-    // The reset code cannot sign the phone in.
-    await http().post('/auth/otp/verify').send({ phone: contact.phone, code: DEV_CODE }).expect(400);
-    await http().post('/auth/password/reset').send({ identifier: contact.phone, code: DEV_CODE, newPassword: NEW_PASSWORD }).expect(200);
+    await http().post('/auth/password/forgot').send({ identifier: contact.email }).expect(200);
+    await http().post('/auth/password/reset').send({ identifier: contact.email, code: '000000', newPassword: NEW_PASSWORD }).expect(400);
+    await http().post('/auth/password/reset').send({ identifier: contact.email, code: DEV_CODE, newPassword: 'short' }).expect(422);
+    await http().post('/auth/password/reset').send({ identifier: contact.email, code: DEV_CODE, newPassword: NEW_PASSWORD }).expect(200);
+  });
+
+  it('works by email only: a phone number is refused and there is no phone sign-in', async () => {
+    const contact = uniqueContact();
+    await register(app, contact);
+    await http().post('/auth/password/forgot').send({ identifier: contact.phone }).expect(422);
+    await http().post('/auth/password/reset').send({ identifier: contact.phone, code: DEV_CODE, newPassword: NEW_PASSWORD }).expect(422);
+    await http().post('/auth/otp/request').send({ phone: contact.phone }).expect(404);
+    await http().post('/auth/otp/verify').send({ phone: contact.phone, code: DEV_CODE }).expect(404);
+  });
+
+  it('needs an email to sign up', async () => {
+    const { phone } = uniqueContact();
+    await http().post('/auth/register').send({ name: 'No Email', phone, password: TEST_PASSWORD, role: 'citizen' }).expect(422);
   });
 
   it('does not reset a disabled account', async () => {
@@ -98,28 +110,26 @@ describe('Forgot password delivery through the webhook (n8n)', () => {
   it('posts channel, recipient and the code, and the code from the message resets the password', async () => {
     const contact = uniqueContact();
     const user = await register(app, contact);
+    const resets = () => received.filter((r) => r.body.to.toLowerCase() === contact.email && r.body.subject === 'EcoPlus password reset code');
     await request(app.getHttpServer()).post('/auth/password/forgot').send({ identifier: contact.email }).expect(200);
 
-    expect(received).toHaveLength(1);
-    expect(received[0]!.authorization).toBe('Bearer n8n-secret');
-    expect(received[0]!.body).toMatchObject({ channel: 'email', to: contact.email, subject: 'EcoPlus password reset code' });
-    const code = /([0-9]{6})/.exec(received[0]!.body.text)![1]!;
+    expect(resets()).toHaveLength(1);
+    expect(resets()[0]!.authorization).toBe('Bearer n8n-secret');
+    expect(resets()[0]!.body).toMatchObject({ channel: 'email', to: contact.email, subject: 'EcoPlus password reset code' });
+    const code = /([0-9]{6})/.exec(resets()[0]!.body.text)![1]!;
     await request(app.getHttpServer()).post('/auth/password/reset').send({ identifier: contact.email, code, newPassword: NEW_PASSWORD }).expect(200);
 
     // One code per account, so a second request within the resend window is refused; clear it to simulate the wait.
     await app.get(PrismaService).otpCode.deleteMany({ where: { phone: `reset:${user.id}` } });
-    await request(app.getHttpServer()).post('/auth/password/forgot').send({ identifier: contact.phone }).expect(200);
-    expect(received[1]!.body).toMatchObject({ channel: 'sms', to: contact.phone });
+    await request(app.getHttpServer()).post('/auth/password/forgot').send({ identifier: contact.email.toUpperCase() }).expect(200);
+    expect(resets()).toHaveLength(2);
   });
 
-  it('sends to the stored phone and accepts the same account written another way', async () => {
-    const national = `010${Math.floor(Math.random() * 1e8).toString().padStart(8, '0')}`;
-    const contact = { email: `local-${Date.now()}@example.test`, phone: national };
+  it('emails the address when an account is made with it', async () => {
+    const contact = uniqueContact();
     await register(app, contact);
-    const before = received.length;
-    await request(app.getHttpServer()).post('/auth/password/forgot').send({ identifier: `+2${national}` }).expect(200);
-    expect(received[before]!.body).toMatchObject({ channel: 'sms', to: national });
-    const code = /([0-9]{6})/.exec(received[before]!.body.text)![1]!;
-    await request(app.getHttpServer()).post('/auth/password/reset').send({ identifier: national, code, newPassword: NEW_PASSWORD }).expect(200);
+    const welcome = received.filter((r) => r.body.to === contact.email && r.body.subject === 'Welcome to EcoPlus');
+    expect(welcome).toHaveLength(1);
+    expect(welcome[0]!.body.channel).toBe('email');
   });
 });

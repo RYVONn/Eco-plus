@@ -1,6 +1,13 @@
-import { loginSchema, registerSchema } from './auth.schemas.js';
+import { forgotPasswordSchema, loginSchema, registerSchema } from './auth.schemas.js';
 
 const base = { name: 'Sara Test', email: 'sara@example.test', password: 'Test1234!', role: 'citizen' };
+
+describe('forgotPasswordSchema', () => {
+  it('takes an email and lowercases it, and refuses a phone number', () => {
+    expect(forgotPasswordSchema.parse({ identifier: ' Sara@Example.TEST ' }).identifier).toBe('sara@example.test');
+    expect(forgotPasswordSchema.safeParse({ identifier: '+201012345678' }).success).toBe(false);
+  });
+});
 
 describe('registerSchema', () => {
   it('accepts a citizen with an email', () => {
@@ -12,9 +19,11 @@ describe('registerSchema', () => {
     expect(r.email).toBe('sara@example.test');
   });
 
-  it('needs a phone or an email', () => {
-    const { email: _email, ...noContact } = base;
-    expect(registerSchema.safeParse(noContact).success).toBe(false);
+  it('needs an email, a phone alone is not enough', () => {
+    const { email: _email, ...noEmail } = base;
+    expect(registerSchema.safeParse(noEmail).success).toBe(false);
+    expect(registerSchema.safeParse({ ...noEmail, phone: '+201012345678' }).success).toBe(false);
+    expect(registerSchema.safeParse({ ...base, phone: '+201012345678' }).success).toBe(true);
   });
 
   it.each(['short1', 'onlyletters', '12345678'])('rejects the weak password %s', (password) => {

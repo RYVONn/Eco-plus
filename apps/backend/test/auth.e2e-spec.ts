@@ -80,14 +80,14 @@ describe('Authentication', () => {
     await http().post('/auth/register').send({ name: 'No Company', ...uniqueContact(), password: TEST_PASSWORD, role: 'factory' }).expect(422);
   });
 
-  it('rejects weak passwords and missing contact with field-level details', async () => {
+  it('rejects weak passwords and a missing email with field-level details', async () => {
     const res = await http()
       .post('/auth/register')
       .send({ name: 'Weak', password: 'short', role: 'citizen' })
       .expect(422);
     const fields = res.body.details.map((d: { field: string }) => d.field);
     expect(fields).toContain('password');
-    expect(fields).toContain('phone');
+    expect(fields).toContain('email');
   });
 
   it('refuses a second account with the same email', async () => {

@@ -35,7 +35,7 @@ export class AccountService {
     const passwordHash = await bcrypt.hash(randomBytes(24).toString('base64url'), BCRYPT_COST);
 
     const photos = await this.prisma.$transaction(async (tx) => {
-      const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { phone: true } });
+      await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { id: true } });
 
       const inProgress = await tx.pickupRequest.count({
         where: {
@@ -70,7 +70,7 @@ export class AccountService {
       await tx.refreshToken.deleteMany({ where: { userId } });
       await tx.deviceToken.deleteMany({ where: { userId } });
       await tx.notification.deleteMany({ where: { userId } });
-      if (user.phone) await tx.otpCode.deleteMany({ where: { phone: user.phone } });
+      await tx.otpCode.deleteMany({ where: { phone: `reset:${userId}` } });
       await tx.citizenProfile.updateMany({ where: { userId }, data: { address: null, lat: null, lng: null } });
       await tx.businessProfile.updateMany({
         where: { userId },

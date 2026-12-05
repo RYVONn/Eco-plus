@@ -5,7 +5,7 @@ import type { Env } from '../config/env.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { OtpService } from './otp.service.js';
-import { SmsService } from './sms.service.js';
+import { MailService } from './mail.service.js';
 
 @Global()
 @Module({
@@ -19,7 +19,7 @@ import { SmsService } from './sms.service.js';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, OtpService, SmsService],
+  providers: [AuthService, OtpService, MailService],
   exports: [JwtModule],
 })
 export class AuthModule {}

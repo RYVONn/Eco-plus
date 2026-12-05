@@ -6,8 +6,6 @@ import { AuthService } from './auth.service.js';
 import { Roles } from './roles.decorator.js';
 import {
   type LoginDto,
-  type OtpRequestDto,
-  type OtpVerifyDto,
   type RefreshDto,
   type RegisterDto,
   forgotPasswordSchema,
@@ -17,8 +15,6 @@ import {
   type ResetPasswordDto,
   totpCodeSchema,
   type TotpCodeDto,
-  otpRequestSchema,
-  otpVerifySchema,
   refreshSchema,
   registerSchema,
 } from './auth.schemas.js';
@@ -74,7 +70,7 @@ export class AuthController {
   @Public()
   @HttpCode(200)
   @Post('auth/password/forgot')
-  @ApiOperation({ summary: 'Send a 6-digit password reset code to the account email or phone. Same answer whether or not the account exists' })
+  @ApiOperation({ summary: 'Email a 6-digit password reset code to the account. Same answer whether or not the account exists' })
   forgotPassword(@Body(new ZodValidationPipe(forgotPasswordSchema)) dto: ForgotPasswordDto) {
     return this.auth.forgotPassword(dto);
   }
@@ -85,22 +81,6 @@ export class AuthController {
   @ApiOperation({ summary: 'Set a new password with the code. Signs the account out on every device' })
   resetPassword(@Body(new ZodValidationPipe(resetPasswordSchema)) dto: ResetPasswordDto) {
     return this.auth.resetPassword(dto);
-  }
-
-  @Public()
-  @HttpCode(200)
-  @Post('auth/otp/request')
-  @ApiOperation({ summary: 'Send a 6-digit sign-in code by SMS' })
-  requestOtp(@Body(new ZodValidationPipe(otpRequestSchema)) dto: OtpRequestDto) {
-    return this.auth.requestOtp(dto.phone);
-  }
-
-  @Public()
-  @HttpCode(200)
-  @Post('auth/otp/verify')
-  @ApiOperation({ summary: 'Sign in with the SMS code; a new phone number creates a citizen account' })
-  verifyOtp(@Body(new ZodValidationPipe(otpVerifySchema)) dto: OtpVerifyDto) {
-    return this.auth.signInByPhone(dto);
   }
 
   @Public()

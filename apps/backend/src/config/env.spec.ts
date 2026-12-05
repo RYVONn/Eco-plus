@@ -23,7 +23,6 @@ describe('validateEnv', () => {
   it('has safe defaults for the proxy and the phone code limits', () => {
     const env = validateEnv(valid);
     expect(env.TRUST_PROXY).toBe(0);
-    expect(env.OTP_IP_HOURLY_LIMIT).toBe(30);
     expect(env.OTP_DAILY_LIMIT).toBe(1000);
     expect(env.JWT_ACCESS_SECRET_PREVIOUS).toBeUndefined();
   });

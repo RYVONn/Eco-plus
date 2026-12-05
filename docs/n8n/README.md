@@ -5,10 +5,10 @@ The backend never talks to an SMS or email provider directly. It POSTs one JSON 
 ```
 POST {SMS_WEBHOOK_URL}
 Authorization: Bearer {SMS_WEBHOOK_TOKEN}
-{ "channel": "sms" | "email", "to": "+2010...", "text": "EcoPlus password reset code: 123456 ...", "subject": "..." }
+{ "channel": "email", "to": "name@example.com", "text": "EcoPlus password reset code: 123456 ...", "subject": "..." }
 ```
 
-`subject` is sent for email only. Any 2xx answer means "sent". Anything else makes the backend answer 502 `sms_failed`, the code is marked failed and the user can ask again.
+`subject` is sent for email only. Any 2xx answer means "sent". Anything else makes the backend answer 502 `mail_failed`, the code is marked failed and the user can ask again.
 
 ## Set up (about 10 minutes)
 1. In n8n: Workflows, Import from file, choose `ecoplus-codes-workflow.json`.
@@ -21,5 +21,5 @@ Authorization: Bearer {SMS_WEBHOOK_TOKEN}
 ## Notes
 - The workflow is set to save no execution data, so codes are not kept in n8n.
 - Codes live 5 minutes, work once, allow 5 wrong tries, and are limited per account and per day by the backend.
-- Phone sign-in codes and password reset codes use the same webhook but are stored apart, so one cannot be used for the other.
+- Only password reset codes are sent, by email. The webhook still accepts `channel: "sms"` if a provider is added later, but the backend no longer sends it.
 - Do not set `OTP_DEV_CODE` in production (the backend refuses it).

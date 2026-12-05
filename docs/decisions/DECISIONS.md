@@ -24,3 +24,8 @@ Monthly kilograms by material and accepted/rejected counts are plain SQL views o
 
 Auto-assign used the last position a driver ever sent, with no age or distance limit, and kept drivers never seen as candidates. A pickup in Cairo could go to a driver last seen in Ismailia. Now a driver is eligible only within `AUTO_ASSIGN_MAX_KM` (30 by default) and with a position at most `AUTO_ASSIGN_POSITION_MAX_HOURS` (12) old; otherwise the shipment waits for an admin. The driver app reports its position every 60 s while open, so a free driver stays eligible. Both limits are placeholders until real routes show the right radius.
 
+## Codes by email only, no SMS and no phone sign-in (2026-12-05)
+
+Phone sign-in codes and SMS reset codes were removed. A code is only used for password reset and goes to the account's email through the n8n webhook, which works and costs nothing. Sign-up now needs an email and sends a welcome message to it (a failed send never blocks sign-up); the phone is kept as an optional contact. The email is not verified yet: a typo is only noticed when the welcome message or a reset code never arrives. Accounts made with a phone and a password still sign in with them, but cannot reset the password until an email is added.
+
+Why: in Egypt an SMS needs a paid provider, a registered sender ID (about 3 weeks, with company documents) and costs per message, and nothing of that exists yet. A phone used as a gateway breaks the operators' rules. SMS can be added after launch behind the same webhook (`channel: "sms"`).
