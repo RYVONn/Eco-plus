@@ -76,7 +76,7 @@ class S {
   String get noAccount => _('ليس لديك حساب؟ أنشئ واحداً', 'No account? Create one');
   String get fullName => _('الاسم الكامل', 'Full name');
   String get phone => _('رقم الهاتف', 'Phone number');
-  String get email => _('البريد الإلكتروني (اختياري)', 'Email (optional)');
+  String get email => _('البريد الإلكتروني', 'Email');
   String get accountType => _('نوع الحساب', 'Account type');
   String get citizen => _('فرد', 'Individual');
   String get business => _('نشاط تجاري', 'Business');

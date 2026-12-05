@@ -47,20 +47,7 @@ describe('Deleting my own account', () => {
     await http().post('/auth/login').send({ identifier: before.phone, password: TEST_PASSWORD }).expect(401);
     await http().get(scan.imageUrl).set(as(admin)).expect(404);
 
-    await http().post('/auth/register').send({ name: 'Sara Again', phone: before.phone, password: TEST_PASSWORD, role: 'citizen' }).expect(201);
-  });
-
-  it('lets a phone that signed in by code come back as a new account', async () => {
-    const phone = `+2011${Math.floor(Math.random() * 1e8).toString().padStart(8, '0')}`;
-    await http().post('/auth/otp/request').send({ phone }).expect(200);
-    const first = await http().post('/auth/otp/verify').send({ phone, code: '123456', name: 'Omar Test' }).expect(200);
-
-    await http().delete('/me').set(as(first.body.accessToken)).expect(204);
-
-    await http().post('/auth/otp/request').send({ phone }).expect(200);
-    const again = await http().post('/auth/otp/verify').send({ phone, code: '123456' }).expect(200);
-    expect(again.body.isNew).toBe(true);
-    expect(again.body.user.id).not.toBe(first.body.user.id);
+    await http().post('/auth/register').send({ name: 'Sara Again', email: before.email, phone: before.phone, password: TEST_PASSWORD, role: 'citizen' }).expect(201);
   });
 
   it('refuses while a pickup is in progress and allows it after cancelling', async () => {

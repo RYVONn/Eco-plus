@@ -35,8 +35,8 @@ Names and meaning only. **Never put a value in this file, in Git, in a chat or i
 | `FCM_SERVICE_ACCOUNT_JSON` | yes | Alternative to the three variables above: the key file as JSON or base64. |
 | `BLOB_READ_WRITE_TOKEN` | yes | Private Vercel Blob store for photos. Empty means photos go to local disk (`UPLOAD_DIR`), which needs a persistent volume in Coolify. |
 | `UPLOAD_DIR`, `MAX_UPLOAD_MB` | no | Local photo folder and the size limit in MB. |
-| `SMS_WEBHOOK_URL`, `SMS_WEBHOOK_TOKEN` | token yes | SMS gateway used to send phone sign-in codes. |
-| `OTP_IP_HOURLY_LIMIT`, `OTP_DAILY_LIMIT` | no | Caps on sign-in codes per address per hour and in total per day. They limit SMS cost. |
+| `SMS_WEBHOOK_URL`, `SMS_WEBHOOK_TOKEN` | token yes | n8n webhook that emails the password reset codes (the names are kept from when it also sent SMS). |
+| `OTP_DAILY_LIMIT` | no | Cap on codes for all accounts together per day. |
 | `CRON_SECRET` | yes | Optional, at least 16 characters. Lets a scheduler (Vercel Cron) call `GET /alerts/cron` with `Authorization: Bearer <value>`. Unset means that URL answers 404. |
 | `GOOGLE_ROUTES_API_KEY` | yes | Optional, orders route stops with Google. Empty means nearest-neighbour. |
 
@@ -46,7 +46,7 @@ Names and meaning only. **Never put a value in this file, in Git, in a chat or i
 
 ## Never set outside development
 
-`OTP_DEV_CODE`: makes every phone code the same value. The API refuses to start with it when `NODE_ENV=production`.
+`OTP_DEV_CODE`: makes every code the same value. The API refuses to start with it when `NODE_ENV=production`.
 
 ## Where to set them
 

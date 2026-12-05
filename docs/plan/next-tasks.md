@@ -5,6 +5,7 @@ Status: draft for Moaz to answer, 2026-12-01. Linear refused new issues (free is
 Order I suggest: 1 OTP, 2 Session, 3 Photo storage, 4 Tracking, 5 Invoices, 6 Forgot password, 7 Roles and sign-up, 8 Field role, 9 Scan notes, 10 Guides, 11 Business UI, 12 Monthly supply.
 
 ## 1. OTP: make the SMS arrive
+- Update 2026-12-05: decided to drop SMS and sign-in by phone code. Codes are only for password reset and go by email (works now through the n8n webhook). Sign-up needs an email. See `docs/decisions/DECISIONS.md`. SMS can come back after launch with a registered sender ID.
 - Update 2026-12-02: the backend now sends codes (sign-in and password reset) to one n8n webhook, `docs/n8n/ecoplus-codes-workflow.json` plus `docs/n8n/README.md` is the workflow to import. Codes reach people only after the workflow is active and `SMS_WEBHOOK_URL` and `SMS_WEBHOOK_TOKEN` are set on `ecoplus-api`.
 - Understood: you asked for an OTP and nothing came.
 - Found: the OTP code exists (request, verify, hash, expiry) but delivery needs `SMS_WEBHOOK_URL` and `SMS_WEBHOOK_TOKEN`. Production has neither, so the code is made and never sent. Not finished.

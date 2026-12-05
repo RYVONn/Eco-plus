@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+const email = z.string().trim().toLowerCase().email().max(254);
 const phone = z.string().regex(/^\+?[0-9]{8,15}$/, 'Use digits only, 8 to 15 long, optional leading +');
 
 // bcrypt only uses the first 72 bytes, so longer passwords are refused instead of silently cut.
@@ -13,7 +14,7 @@ export const registerSchema = z
   .object({
     name: z.string().trim().min(2).max(100),
     phone: phone.optional(),
-    email: z.string().trim().toLowerCase().email().max(254).optional(),
+    email,
     password,
     role: z.enum(['citizen', 'business', 'driver', 'employee', 'factory', 'admin']),
     businessName: z.string().trim().min(2).max(120).optional(),
@@ -23,9 +24,6 @@ export const registerSchema = z
     companyName: z.string().trim().min(2).max(120).optional(),
   })
   .superRefine((v, ctx) => {
-    if (!v.phone && !v.email) {
-      ctx.addIssue({ code: 'custom', path: ['phone'], message: 'Provide a phone number or an email' });
-    }
     if (v.role === 'driver' && !v.licenseNo) ctx.addIssue({ code: 'custom', path: ['licenseNo'], message: 'Required for drivers' });
     if (v.role === 'factory' && !v.companyName) ctx.addIssue({ code: 'custom', path: ['companyName'], message: 'Required for buyers' });
     if ((v.role === 'business' || v.role === 'factory') && !v.commercialRegNo) ctx.addIssue({ code: 'custom', path: ['commercialRegNo'], message: 'Commercial register number is required' });
@@ -48,26 +46,16 @@ export const refreshSchema = z.object({
   refreshToken: z.string().min(20).max(200),
 });
 
-export const otpRequestSchema = z.object({ phone });
-
-export const otpVerifySchema = z.object({
-  phone,
-  code: z.string().regex(/^[0-9]{6}$/, 'The code is 6 digits'),
-  name: z.string().trim().min(2).max(100).optional(),
-});
-
-export const forgotPasswordSchema = z.object({ identifier: z.string().trim().min(3).max(254) });
+export const forgotPasswordSchema = z.object({ identifier: email });
 
 export const resetPasswordSchema = z.object({
-  identifier: z.string().trim().min(3).max(254),
+  identifier: email,
   code: z.string().regex(/^[0-9]{6}$/, 'The code is 6 digits'),
   newPassword: password,
 });
 
 export type ForgotPasswordDto = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordDto = z.infer<typeof resetPasswordSchema>;
-export type OtpRequestDto = z.infer<typeof otpRequestSchema>;
-export type OtpVerifyDto = z.infer<typeof otpVerifySchema>;
 export type RegisterDto = z.infer<typeof registerSchema>;
 export type LoginDto = z.infer<typeof loginSchema>;
 export type RefreshDto = z.infer<typeof refreshSchema>;

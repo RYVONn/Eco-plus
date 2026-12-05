@@ -1,12 +1,13 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import bcrypt from 'bcryptjs';
 import { phoneVariants } from '../common/phone.js';
 import type { Env } from '../config/env.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { ForgotPasswordDto, LoginDto, OtpVerifyDto, RegisterDto, ResetPasswordDto } from './auth.schemas.js';
+import type { ForgotPasswordDto, LoginDto, RegisterDto, ResetPasswordDto } from './auth.schemas.js';
+import { MailService } from './mail.service.js';
 import { OtpService } from './otp.service.js';
 import { decryptSecret, encryptSecret, newTotpSecret, otpauthUrl, verifyTotp } from './totp.js';
 
@@ -24,11 +25,14 @@ const hashToken = (token: string) => createHash('sha256').update(token).digest('
 
 @Injectable()
 export class AuthService {
+  private readonly log = new Logger(AuthService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService<Env, true>,
     private readonly otp: OtpService,
+    private readonly mail: MailService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -81,8 +85,23 @@ export class AuthService {
       return created;
     });
 
+    await this.sendWelcome(user.email!, user.name, pending);
+
     if (pending) return { user: this.publicUser(user), pendingApproval: true };
     return { user: this.publicUser(user), ...(await this.issueTokens(user.id, user.role)) };
+  }
+
+  /** Tells the owner of the address that an account was made with it. A failed send never blocks sign-up. */
+  private async sendWelcome(to: string, name: string, pending: boolean): Promise<void> {
+    const approval = pending ? ' An admin will approve your account before you can sign in.' : '';
+    const text =
+      `Hi ${name}, an EcoPlus account was created with this email.${approval} Use this email to sign in and to reset your password. ` +
+      'If you did not create it, ignore this message.';
+    try {
+      await this.mail.send(to, text, 'Welcome to EcoPlus');
+    } catch (e) {
+      this.log.warn(`Welcome email to ${to} failed: ${(e as Error).message}`);
+    }
   }
 
   async login(dto: LoginDto) {
@@ -161,25 +180,16 @@ export class AuthService {
   }
 
   /**
-   * Sends a reset code to the email or phone of an account. The answer is the same whether or not the
-   * account exists, so this cannot be used to find out who is registered.
+   * Emails a reset code to the account. The answer is the same whether or not the account exists,
+   * so this cannot be used to find out who is registered.
    */
   async forgotPassword(dto: ForgotPasswordDto) {
-    const identifier = this.normalizeIdentifier(dto.identifier);
     const answer = { expiresInSeconds: 300, resendAfterSeconds: 30 };
-    const user = await this.prisma.user.findFirst({
-      where: { OR: [{ email: identifier }, { phone: { in: phoneVariants(identifier) } }] },
-      select: { id: true, isActive: true, email: true, phone: true },
-    });
-    if (!user?.isActive) return answer;
-    const byEmail = identifier.includes('@');
-    const to = byEmail ? user.email : user.phone;
-    if (!to) return answer;
+    const user = await this.prisma.user.findFirst({ where: { email: dto.identifier }, select: { id: true, isActive: true, email: true } });
+    if (!user?.isActive || !user.email) return answer;
     try {
-      // The code belongs to the account, not to how its owner typed the phone, and goes to the stored address.
       return await this.otp.request(`reset:${user.id}`, {
-        to,
-        channel: byEmail ? 'email' : 'sms',
+        to: user.email,
         subject: 'EcoPlus password reset code',
         text: (code) => `EcoPlus password reset code: ${code}. It works for 5 minutes. If you did not ask for it, ignore this message.`,
       });
@@ -189,10 +199,9 @@ export class AuthService {
     }
   }
 
-  /** Sets a new password with the code from the message and signs the account out everywhere. */
+  /** Sets a new password with the code from the email and signs the account out everywhere. */
   async resetPassword(dto: ResetPasswordDto) {
-    const identifier = this.normalizeIdentifier(dto.identifier);
-    const user = await this.prisma.user.findFirst({ where: { OR: [{ email: identifier }, { phone: { in: phoneVariants(identifier) } }] }, select: { id: true, isActive: true } });
+    const user = await this.prisma.user.findFirst({ where: { email: dto.identifier }, select: { id: true, isActive: true } });
     if (!user?.isActive) throw new BadRequestException('The code is wrong or expired.');
     await this.otp.verify(`reset:${user.id}`, dto.code);
     const passwordHash = await bcrypt.hash(dto.newPassword, BCRYPT_COST);
@@ -202,40 +211,6 @@ export class AuthService {
       this.prisma.auditLog.create({ data: { actorId: user.id, action: 'password_reset', targetUserId: user.id } }),
     ]);
     return { ok: true };
-  }
-
-  requestOtp(phone: string) {
-    return this.otp.request(phone);
-  }
-
-  /** Signs in with a phone code. A phone with no account becomes a new citizen account. */
-  async signInByPhone(dto: OtpVerifyDto) {
-    await this.otp.verify(dto.phone, dto.code);
-
-    const existing = await this.prisma.user.findFirst({ where: { phone: { in: phoneVariants(dto.phone) } } });
-    if (existing) {
-      if (!existing.isActive) throw new UnauthorizedException('This account is disabled.');
-      if (existing.role === 'admin') throw new UnauthorizedException('Admins sign in with email and password.');
-      return { user: this.publicUser(existing), isNew: false, ...(await this.issueTokens(existing.id, existing.role)) };
-    }
-
-    // No password exists for phone-only accounts; the stored hash is of a random value nobody knows.
-    const passwordHash = await bcrypt.hash(randomBytes(24).toString('base64url'), BCRYPT_COST);
-    const user = await this.prisma.$transaction(async (tx) => {
-      const created = await tx.user.create({
-        data: { name: dto.name ?? 'EcoPlus user', phone: dto.phone, passwordHash, role: 'citizen' },
-      });
-      const firstLevel = await tx.level.findFirst({ orderBy: { minPoints: 'asc' } });
-      if (!firstLevel) {
-        throw new HttpException(
-          { code: 'setup_incomplete', message: 'Levels are not configured yet. Run the seed.' },
-          HttpStatus.SERVICE_UNAVAILABLE,
-        );
-      }
-      await tx.citizenProfile.create({ data: { userId: created.id, levelId: firstLevel.id } });
-      return created;
-    });
-    return { user: this.publicUser(user), isNew: true, ...(await this.issueTokens(user.id, user.role)) };
   }
 
   /** Rotates the refresh token. Presenting an already-used token revokes every session of that user. */

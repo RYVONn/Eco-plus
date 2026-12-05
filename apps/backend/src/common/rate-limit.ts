@@ -12,7 +12,7 @@ export interface RateLimitOptions {
 const OVERRIDE_KEY = 'rate-limit:override';
 const SKIP_KEY = 'rate-limit:skip';
 
-/** Overrides the limit of the named limiter ("default", "auth", "otp") on a controller or handler. */
+/** Overrides the limit of the named limiter ("default", "auth") on a controller or handler. */
 export const Throttle = (overrides: Record<string, RateLimitOptions>): MethodDecorator & ClassDecorator =>
   SetMetadata(OVERRIDE_KEY, overrides);
 
@@ -58,13 +58,6 @@ export class RateLimitGuard implements CanActivate {
         ttl: 60_000,
         limit: config.get('WRITE_THROTTLE_LIMIT', { infer: true }),
         applies: (url, method) => method === 'POST' && /^\/(scans|pickup-requests|uploads\/image)(\?|$)/.test(url),
-      },
-      {
-        // Each phone code costs an SMS, so one IP address gets a small hourly allowance.
-        name: 'otp',
-        ttl: 3_600_000,
-        limit: config.get('OTP_IP_HOURLY_LIMIT', { infer: true }),
-        applies: (url) => url === '/auth/otp/request',
       },
     ];
   }

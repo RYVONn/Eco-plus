@@ -4,9 +4,8 @@ import type { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service.js';
-import { createTestApp, login, registerCustomer } from './helpers.js';
+import { TEST_PASSWORD, createTestApp, login, registerCustomer, uniqueContact } from './helpers.js';
 
-const newPhone = () => `+2011${Math.floor(Math.random() * 1e8).toString().padStart(8, '0')}`;
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 
 describe('JWT secret rotation', () => {
@@ -39,54 +38,28 @@ describe('JWT secret rotation', () => {
   });
 });
 
-describe('Phone codes per IP address', () => {
-  const sendFrom = (app: INestApplication, ip: string) =>
-    request(app.getHttpServer()).post('/auth/otp/request').set('X-Forwarded-For', ip).send({ phone: newPhone() });
-
-  it('gives each client address its own allowance behind a trusted proxy', async () => {
-    const app = await createTestApp([], { NODE_ENV: 'development', TRUST_PROXY: '1', OTP_IP_HOURLY_LIMIT: '2' });
-    try {
-      await sendFrom(app, '203.0.113.7').expect(200);
-      await sendFrom(app, '203.0.113.7').expect(200);
-      await sendFrom(app, '203.0.113.7').expect(429);
-      await sendFrom(app, '203.0.113.8').expect(200);
-    } finally {
-      await app.close();
-    }
-  });
-
-  it('ignores a forwarded address when no proxy is trusted, so it cannot be used to dodge the limit', async () => {
-    const app = await createTestApp([], { NODE_ENV: 'development', OTP_IP_HOURLY_LIMIT: '2' });
-    try {
-      await sendFrom(app, '203.0.113.7').expect(200);
-      await sendFrom(app, '203.0.113.8').expect(200);
-      await sendFrom(app, '203.0.113.9').expect(429);
-    } finally {
-      await app.close();
-    }
-  });
-});
-
-describe('Daily budget for phone codes', () => {
+describe('Daily budget for codes', () => {
   it('refuses new codes once the day is full and works again when it is not', async () => {
     const app = await createTestApp();
     const prisma = app.get(PrismaService);
+    const contact = uniqueContact();
+    await request(app.getHttpServer()).post('/auth/register').send({ name: 'Budget User', ...contact, password: TEST_PASSWORD, role: 'citizen' }).expect(201);
     const expiresAt = new Date(Date.now() + 60_000);
     await prisma.otpCode.createMany({
-      data: Array.from({ length: 200 }, (_, i) => ({ phone: `+2019999${String(i).padStart(5, '0')}`, codeHash: 'x', expiresAt })),
+      data: Array.from({ length: 200 }, (_, i) => ({ phone: `reset:filler-${i}`, codeHash: 'x', expiresAt })),
     });
     try {
-      const full = await request(app.getHttpServer()).post('/auth/otp/request').send({ phone: newPhone() }).expect(503);
+      const full = await request(app.getHttpServer()).post('/auth/password/forgot').send({ identifier: contact.email }).expect(503);
       expect(full.body.code).toBe('otp_daily_limit');
     } finally {
-      await prisma.otpCode.deleteMany({ where: { phone: { startsWith: '+2019999' } } });
+      await prisma.otpCode.deleteMany({ where: { phone: { startsWith: 'reset:filler-' } } });
     }
-    await request(app.getHttpServer()).post('/auth/otp/request').send({ phone: newPhone() }).expect(200);
+    await request(app.getHttpServer()).post('/auth/password/forgot').send({ identifier: contact.email }).expect(200);
     await app.close();
   });
 });
 
-describe('A failing SMS gateway', () => {
+describe('A failing mail webhook', () => {
   let gateway: Server;
   let app: INestApplication;
   let prisma: PrismaService;
@@ -100,7 +73,7 @@ describe('A failing SMS gateway', () => {
     });
     await new Promise<void>((resolve) => gateway.listen(0, '127.0.0.1', resolve));
     const { port } = gateway.address() as AddressInfo;
-    app = await createTestApp([], { OTP_DEV_CODE: '', SMS_WEBHOOK_URL: `http://127.0.0.1:${port}/sms` });
+    app = await createTestApp([], { OTP_DEV_CODE: '', SMS_WEBHOOK_URL: `http://127.0.0.1:${port}/mail` });
     prisma = app.get(PrismaService);
     admin = await login(app, 'admin@ecoplus.test');
   });
@@ -111,21 +84,23 @@ describe('A failing SMS gateway', () => {
 
   const failures = async () => {
     const res = await http().get('/admin/alerts').set(bearer(admin)).expect(200);
-    return (res.body.items.find((i: { type: string }) => i.type === 'sms_failures')?.count ?? 0) as number;
+    return (res.body.items.find((i: { type: string }) => i.type === 'code_failures')?.count ?? 0) as number;
   };
 
-  it('answers 502, does not use up the phone allowance, and shows up in the admin alerts', async () => {
-    const phone = newPhone();
+  it('answers 502, does not use up the allowance, and shows up in the admin alerts', async () => {
+    const contact = uniqueContact();
+    const reg = await http().post('/auth/register').send({ name: 'Mail Down', ...contact, password: TEST_PASSWORD, role: 'citizen' }).expect(201);
+    const key = `reset:${reg.body.user.id}`;
     const before = await failures();
 
-    const first = await http().post('/auth/otp/request').send({ phone }).expect(502);
-    expect(first.body.code).toBe('sms_failed');
+    const first = await http().post('/auth/password/forgot').send({ identifier: contact.email }).expect(502);
+    expect(first.body.code).toBe('mail_failed');
     // A code that was never sent does not start the resend wait.
-    await http().post('/auth/otp/request').send({ phone }).expect(502);
+    await http().post('/auth/password/forgot').send({ identifier: contact.email }).expect(502);
 
-    expect(await prisma.otpCode.count({ where: { phone, failedAt: { not: null } } })).toBe(2);
+    expect(await prisma.otpCode.count({ where: { phone: key, failedAt: { not: null } } })).toBe(2);
     expect(await failures()).toBe(before + 2);
-    // A code that never reached the phone cannot be used to sign in.
-    await http().post('/auth/otp/verify').send({ phone, code: '123456' }).expect(400);
+    // A code that never reached the inbox cannot reset the password.
+    await http().post('/auth/password/reset').send({ identifier: contact.email, code: '123456', newPassword: 'Brand9New!' }).expect(400);
   });
 });

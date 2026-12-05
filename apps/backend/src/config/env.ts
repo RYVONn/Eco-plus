@@ -20,8 +20,7 @@ const envSchema = z.object({
   AUTH_THROTTLE_LIMIT: z.coerce.number().int().positive().default(10),
   // Reverse proxies in front of the API (Coolify's Traefik is 1). Rate limits need it to see the real client IP.
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
-  // Sign-in codes one IP address may request per hour, and all phones together per day. Both cap SMS cost.
-  OTP_IP_HOURLY_LIMIT: z.coerce.number().int().positive().default(30),
+  // Codes all accounts together may request per day.
   OTP_DAILY_LIMIT: z.coerce.number().int().positive().default(1000),
   // Decision rule v1: a bag is worth a trip when its fill level reaches the threshold.
   READY_FILL_THRESHOLD: z.coerce.number().min(0).max(1).default(0.6),
@@ -63,7 +62,7 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((v) => (v ? v : undefined)),
-  // Phone codes are sent by POSTing {to, text} to this URL (any SMS gateway can sit behind it).
+  // Codes are emailed by POSTing {channel: "email", to, subject, text} to this URL (an n8n workflow).
   SMS_WEBHOOK_URL: z
     .string()
     .url()
@@ -73,7 +72,7 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((v) => (v ? v : undefined)),
-  // Development and tests only: every phone code is this value. Refused in production.
+  // Development and tests only: every code is this value. Refused in production.
   OTP_DEV_CODE: z
     .string()
     .regex(/^[0-9]{6}$/)

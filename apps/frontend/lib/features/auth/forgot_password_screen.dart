@@ -6,9 +6,8 @@ import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../core/api.dart';
 import '../../core/session.dart';
-import 'phone_login_screen.dart' show normalizeEgyptPhone;
 
-/// Step 1: the email or phone of the account. Step 2: the code from the message and a new password.
+/// Step 1: the email of the account. Step 2: the code from the email and a new password.
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
   const ForgotPasswordScreen({super.key});
   @override
@@ -32,11 +31,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     super.dispose();
   }
 
-  String get _identifier {
-    final raw = _id.text.trim();
-    if (raw.contains('@')) return raw.toLowerCase();
-    return normalizeEgyptPhone(raw) ?? raw;
-  }
+  String get _identifier => _id.text.trim().toLowerCase();
 
   Future<void> _run(Future<void> Function() job) async {
     setState(() {
@@ -83,8 +78,8 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               const SizedBox(height: 6),
               Text(
                 _sent
-                    ? (s.ar ? 'بعتنا لك كود من 6 أرقام. ابعته هنا مع كلمة سر جديدة.' : 'We sent you a 6-digit code. Enter it here with a new password.')
-                    : (s.ar ? 'اكتب الإيميل أو رقم الموبايل بتاع حسابك وهنبعت لك كود.' : 'Enter your account email or phone and we will send you a code.'),
+                    ? (s.ar ? 'لو الإيميل ده مسجل عندنا هيوصلك كود من 6 أرقام عليه. شوف الـ Inbox والـ Spam، واكتب الكود هنا مع كلمة سر جديدة.' : 'If this email is registered, a 6-digit code is on its way. Check your inbox and spam, then enter it here with a new password.')
+                    : (s.ar ? 'اكتب الإيميل اللي سجلت بيه. لو الحساب موجود هنبعت لك كود عليه، ولو مش موجود مش هيوصل حاجة.' : 'Enter the email you signed up with. If the account exists we will send a code to it, otherwise nothing is sent.'),
                 style: t.bodyMedium?.copyWith(color: c.inkSoft),
               ),
               const SizedBox(height: 20),
@@ -94,7 +89,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                 onChanged: (_) => setState(() {}),
                 keyboardType: TextInputType.emailAddress,
                 autofillHints: const [AutofillHints.username],
-                decoration: InputDecoration(labelText: s.identifier, prefixIcon: const Icon(Icons.alternate_email_rounded)),
+                decoration: InputDecoration(labelText: s.email, prefixIcon: const Icon(Icons.alternate_email_rounded)),
               ),
               if (_sent) ...[
                 const SizedBox(height: 12),
@@ -146,7 +141,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                               _pw.clear();
                               _error = null;
                             }),
-                    child: Text(s.ar ? 'غيّر الإيميل أو الرقم' : 'Change the email or phone'),
+                    child: Text(s.ar ? 'غيّر الإيميل' : 'Change the email'),
                   ),
                 ),
             ]),
