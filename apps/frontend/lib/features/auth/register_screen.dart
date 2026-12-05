@@ -161,7 +161,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                             ]
                           : [
                               DropdownMenuItem(value: 'driver', child: Text(s.ar ? 'سواق' : 'Driver')),
-                              DropdownMenuItem(value: 'employee', child: Text(s.ar ? 'موظف مخزن' : 'Warehouse employee')),
                               DropdownMenuItem(value: 'admin', child: Text(s.ar ? 'أدمن' : 'Admin')),
                             ],
                       onChanged: (v) => setState(() => _role = v ?? _role),

@@ -59,7 +59,7 @@ const sitePages = <String, List<Blk>>{
     H2(('تلات خطوات', 'Three steps')),
     Cards([
       (('1', '1'), ('صوّر', 'Snap'), ('الصورة بتحدد النوع والكمية.', 'The photo detects type and amount.')),
-      (('2', '2'), ('إحنا نيجي', 'We collect'), ('سواق يستلم وموظف يوزن.', 'A driver collects and staff weigh.')),
+      (('2', '2'), ('إحنا نيجي', 'We collect'), ('سواق يستلم ويوزن.', 'A driver collects and weighs.')),
       (('3', '3'), ('تكسب', 'You earn'), ('نقاط أو فلوس بالوزن الفعلي.', 'Points or cash by weighed amount.')),
     ]),
     Band(('بتبيع أو بتشتري؟', 'Selling or buying?'), ('كلمنا', 'Talk to us'), 'contact'),
@@ -106,7 +106,7 @@ const sitePages = <String, List<Blk>>{
 };
 
 const siteFaqs = <(P, P)>[
-  (('إزاي بتتحسب الفلوس أو النقاط؟', 'How are money or points calculated?'), ('بعد ما الموظف يوزن. النقاط للمواطنين = الوزن × معامل الخامة × مضاعف المستوى. والبيزنس بالوزن × سعر الكيلو.', 'After staff weigh. Citizen points = weight × material factor × level multiplier. Businesses are paid weight × price per kg.')),
+  (('إزاي بتتحسب الفلوس أو النقاط؟', 'How are money or points calculated?'), ('بعد ما السواق يوزن. النقاط للمواطنين = الوزن × معامل الخامة × مضاعف المستوى. والبيزنس بالوزن × سعر الكيلو.', 'After the driver weighs. Citizen points = weight × material factor × level multiplier. Businesses are paid weight × price per kg.')),
   (('هل المكافآت متاحة؟', 'Are rewards available?'), ('النقاط شغالة زي كارت ولاء، والاسترداد في مرحلة لاحقة.', 'Points work like a loyalty card; redemption comes in a later phase.')),
   (('بتغطوا فين؟', 'Where do you operate?'), ('هنبدأ بمناطق محددة. سيب بياناتك ونبلّغك.', 'We start in selected zones. Leave your details and we will tell you.')),
   (('إيه الخامات؟', 'Which materials?'), ('بلاستيك وورق وكرتون ومعادن.', 'Plastic, paper, cardboard and metal.')),
