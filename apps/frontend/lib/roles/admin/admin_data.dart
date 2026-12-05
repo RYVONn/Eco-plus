@@ -36,7 +36,7 @@ class RowOp {
 }
 
 class TableBlock extends Block {
-  const TableBlock(this.title, this.cols, this.flex, this.rows, {this.keys, this.acts, this.ops, this.photos, this.extraPhotos, this.facts});
+  const TableBlock(this.title, this.cols, this.flex, this.rows, {this.keys, this.acts, this.ops, this.photos, this.extraPhotos, this.photoTypes, this.facts});
   final Cell title;
   final List<Cell> cols;
   final List<double> flex;
@@ -56,6 +56,9 @@ class TableBlock extends Block {
 
   /// More photos of the same bag per row (upload paths), shown after the main one.
   final List<List<String>>? extraPhotos;
+
+  /// What each photo of a row shows: the main one, then the extras.
+  final List<List<String?>>? photoTypes;
 
   /// Extra label and value lines per row for the detail panel.
   final List<List<(Cell, Cell)>>? facts;

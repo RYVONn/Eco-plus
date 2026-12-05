@@ -17,6 +17,7 @@ export class AdminAiLabelsService {
         id: true,
         imageUrl: true,
         extraImageUrls: true,
+        extraContentTypes: true,
         scannedAt: true,
         source: true,
         contentType: true,
@@ -34,7 +35,7 @@ export class AdminAiLabelsService {
       take: q.limit,
     });
     return scans.map((s) => {
-      const base = { id: s.id, photoUrl: s.imageUrl!, extraPhotoUrls: s.extraImageUrls, scannedAt: s.scannedAt };
+      const base = { id: s.id, photoUrl: s.imageUrl!, extraPhotoUrls: s.extraImageUrls, extraPhotoTypes: s.extraContentTypes, scannedAt: s.scannedAt };
       const label = s.labeledAt
         ? { label: { contentType: s.labelContentType, fillLevel: s.labelFillLevel, contamination: s.labelContamination, labeledAt: s.labeledAt, split: s.datasetSplit } }
         : {};

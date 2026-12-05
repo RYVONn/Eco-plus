@@ -102,6 +102,8 @@ class AdminNotifier extends Notifier<AdminState> {
           for (final r in rows.cast<Map<String, dynamic>>()) (((r['request'] as Map<String, dynamic>?)?['scan']) as Map<String, dynamic>?)?['imageUrl'] as String?,
         ], extraPhotos: [
           for (final r in rows.cast<Map<String, dynamic>>()) ((((r['request'] as Map<String, dynamic>?)?['scan']) as Map<String, dynamic>?)?['extraImageUrls'] as List? ?? const []).whereType<String>().toList(),
+        ], photoTypes: [
+          for (final r in rows.cast<Map<String, dynamic>>()) _photoTypesOf(((r['request'] as Map<String, dynamic>?)?['scan']) as Map<String, dynamic>?),
         ], facts: [
           for (final r in rows.cast<Map<String, dynamic>>()) _bagFacts(r),
         ]),
@@ -449,4 +451,12 @@ List<(Cell, Cell)> _bagFacts(Map<String, dynamic> shipment) {
     if (note.isNotEmpty) (c('ملاحظة العميل', 'Customer note'), s(note)),
     (c('الكود', 'Code'), s('${shipment['qrCode']}')),
   ];
+}
+
+/// What each photo of a scan shows: the main one, then the extras (an extra without a stored material takes the main one).
+List<String?> _photoTypesOf(Map<String, dynamic>? scan) {
+  final main = (scan?['correctedContentType'] ?? scan?['contentType']) as String?;
+  final extras = ((scan?['extraContentTypes'] as List?) ?? const []).whereType<String>().toList();
+  final count = ((scan?['extraImageUrls'] as List?) ?? const []).length;
+  return [main, for (var i = 0; i < count; i++) i < extras.length ? extras[i] : main];
 }

@@ -15,6 +15,8 @@ export const createScanSchema = z
       .array(z.string().refine((v) => UploadsService.isUploadUrl(v), 'Use the URL returned by POST /uploads/image'))
       .max(4)
       .default([]),
+    // The material of each extra photo, in the same order. Left out, every extra photo takes contentType.
+    extraContentTypes: z.array(contentType).max(4).default([]),
     // With source "manual" the user picks the material; with "ai" it is what the model said.
     contentType,
     fillLevel: fraction.optional(),
@@ -32,6 +34,10 @@ export const createScanSchema = z
   .refine((v) => v.imageUrl !== undefined || v.extraImageUrls.length === 0, {
     message: 'Send the main imageUrl before extra photos',
     path: ['extraImageUrls'],
+  })
+  .refine((v) => v.extraContentTypes.length === 0 || v.extraContentTypes.length === v.extraImageUrls.length, {
+    message: 'Send one material per extra photo',
+    path: ['extraContentTypes'],
   })
   .refine((v) => (v.lat === undefined) === (v.lng === undefined), {
     message: 'Send both lat and lng, or neither',

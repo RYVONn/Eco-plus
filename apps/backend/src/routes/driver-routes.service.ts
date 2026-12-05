@@ -38,6 +38,7 @@ function toDriverView(route: RouteWithStops, ai: { threshold: number; capacityKg
         material: scan.contentType,
         photoUrl: scan.imageUrl,
         extraPhotoUrls: scan.extraImageUrls,
+        extraPhotoTypes: scan.extraContentTypes,
         estimatedKg: fill === null ? null : Math.round(fill * ai.capacityKg * 10) / 10,
         customer: scan.user,
       };
@@ -68,7 +69,7 @@ export class DriverRoutesService {
             gpsLat: true,
             gpsLng: true,
             handoverCode: true,
-            request: { select: { scan: { select: { notes: true, fillLevel: true, imageUrl: true, extraImageUrls: true, contentType: true, aiFillLevel: true, confidence: true, source: true, user: { select: { name: true, phone: true } } } } } },
+            request: { select: { scan: { select: { notes: true, fillLevel: true, imageUrl: true, extraImageUrls: true, extraContentTypes: true, contentType: true, aiFillLevel: true, confidence: true, source: true, user: { select: { name: true, phone: true } } } } } },
           },
         },
       },
@@ -213,7 +214,7 @@ export class DriverRoutesService {
       take: 50,
       select: {
         collectedAt: true,
-        shipment: { select: { id: true, qrCode: true, request: { select: { scan: { select: { imageUrl: true, extraImageUrls: true, contentType: true } } } } } },
+        shipment: { select: { id: true, qrCode: true, request: { select: { scan: { select: { imageUrl: true, extraImageUrls: true, extraContentTypes: true, contentType: true } } } } } },
       },
     });
     return stops.map((x) => ({
@@ -222,6 +223,7 @@ export class DriverRoutesService {
       collectedAt: x.collectedAt,
       photoUrl: x.shipment.request.scan.imageUrl,
       extraPhotoUrls: x.shipment.request.scan.extraImageUrls,
+      extraPhotoTypes: x.shipment.request.scan.extraContentTypes,
       material: x.shipment.request.scan.contentType,
     }));
   }

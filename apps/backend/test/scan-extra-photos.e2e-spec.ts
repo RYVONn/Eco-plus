@@ -26,9 +26,21 @@ describe('A scan with several photos', () => {
     await http().get(a).set(as(admin)).expect(200);
 
     await http().delete('/me').set(as(c.token)).expect(204);
-    expect(await prisma.bagScan.findUniqueOrThrow({ where: { id: scan.body.id } })).toMatchObject({ imageUrl: null, extraImageUrls: [] });
+    expect(await prisma.bagScan.findUniqueOrThrow({ where: { id: scan.body.id } })).toMatchObject({ imageUrl: null, extraImageUrls: [], extraContentTypes: [] });
     await http().get(a).set(as(admin)).expect(404);
     await http().get(b).set(as(admin)).expect(404);
+  });
+
+  it('keeps a material for each extra photo, and uses the main one when none is sent', async () => {
+    const c = await registerCustomer(app);
+    const [main, a, b] = [await upload(c.token), await upload(c.token), await upload(c.token)];
+    const typed = await http().post('/scans').set(as(c.token)).send({ contentType: 'plastic', imageUrl: main, extraImageUrls: [a, b], extraContentTypes: ['glass', 'paper'] }).expect(201);
+    expect(typed.body).toMatchObject({ contentType: 'plastic', extraImageUrls: [a, b], extraContentTypes: ['glass', 'paper'] });
+
+    const untyped = await http().post('/scans').set(as(c.token)).send({ contentType: 'metal', imageUrl: main, extraImageUrls: [a, b] }).expect(201);
+    expect(untyped.body.extraContentTypes).toEqual(['metal', 'metal']);
+
+    await http().post('/scans').set(as(c.token)).send({ contentType: 'metal', imageUrl: main, extraImageUrls: [a, b], extraContentTypes: ['glass'] }).expect(422);
   });
 
   it('keeps a scan without extra photos working and refuses bad extras', async () => {

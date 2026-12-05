@@ -15,7 +15,7 @@ function forRole<T extends { handoverCode: string | null }>(user: AuthUser, ship
 }
 
 const withDetails = {
-  request: { include: { scan: { select: { id: true, userId: true, imageUrl: true, extraImageUrls: true, contentType: true, correctedContentType: true, fillLevel: true, notes: true } } } },
+  request: { include: { scan: { select: { id: true, userId: true, imageUrl: true, extraImageUrls: true, extraContentTypes: true, contentType: true, correctedContentType: true, fillLevel: true, notes: true } } } },
   weighing: { include: { materialType: { select: { name: true } }, ledger: { select: { points: true } } } },
 } as const;
 
