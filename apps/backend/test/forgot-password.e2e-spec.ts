@@ -109,4 +109,15 @@ describe('Forgot password delivery through the webhook (n8n)', () => {
     await request(app.getHttpServer()).post('/auth/password/forgot').send({ identifier: contact.phone }).expect(200);
     expect(received[1]!.body).toMatchObject({ channel: 'sms', to: contact.phone });
   });
+
+  it('sends to the stored phone and accepts the same account written another way', async () => {
+    const national = `010${Math.floor(Math.random() * 1e8).toString().padStart(8, '0')}`;
+    const contact = { email: `local-${Date.now()}@example.test`, phone: national };
+    await register(app, contact);
+    const before = received.length;
+    await request(app.getHttpServer()).post('/auth/password/forgot').send({ identifier: `+2${national}` }).expect(200);
+    expect(received[before]!.body).toMatchObject({ channel: 'sms', to: national });
+    const code = /([0-9]{6})/.exec(received[before]!.body.text)![1]!;
+    await request(app.getHttpServer()).post('/auth/password/reset').send({ identifier: national, code, newPassword: NEW_PASSWORD }).expect(200);
+  });
 });

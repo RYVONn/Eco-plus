@@ -168,6 +168,7 @@ class _WeighScreenState extends ConsumerState<WeighScreen> {
     final c = context.eco;
     final t = Theme.of(context).textTheme;
     final status = _shipment?['status'] as String?;
+    final isDriver = ref.watch(sessionProvider).value?.role == 'driver';
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -225,7 +226,10 @@ class _WeighScreenState extends ConsumerState<WeighScreen> {
                   Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(s.notCollectedYet, style: TextStyle(color: c.inkSoft)),
                     const SizedBox(height: 12),
-                    if (status == 'created') FilledButton(onPressed: _busy ? null : _collect, child: Text(s.markCollected)),
+                    if (status == 'created' && !isDriver)
+                      FilledButton(onPressed: _busy ? null : _collect, child: Text(s.markCollected))
+                    else if (status == 'created')
+                      Text(s.ar ? 'استلم الشحنة من العميل بكود التسليم من شاشة الرحلة، وبعدها تقدر تزنها هنا.' : 'Collect it from the customer with the handover code on the route screen, then weigh it here.', style: TextStyle(color: c.inkSoft)),
                   ])
                 else
                   _Form(

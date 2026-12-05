@@ -135,6 +135,20 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                 child: _busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5)) : Text(_sent ? (s.ar ? 'غيّر كلمة السر' : 'Change password') : (s.ar ? 'ابعت الكود' : 'Send code')),
               ),
               if (_sent) Center(child: TextButton(onPressed: _busy ? null : _send, child: Text(s.ar ? 'ابعت الكود تاني' : 'Send the code again'))),
+              if (_sent)
+                Center(
+                  child: TextButton(
+                    onPressed: _busy
+                        ? null
+                        : () => setState(() {
+                              _sent = false;
+                              _code.clear();
+                              _pw.clear();
+                              _error = null;
+                            }),
+                    child: Text(s.ar ? 'غيّر الإيميل أو الرقم' : 'Change the email or phone'),
+                  ),
+                ),
             ]),
           ),
         ),
