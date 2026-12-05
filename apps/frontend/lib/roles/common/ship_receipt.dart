@@ -33,6 +33,32 @@ class AuthPhoto extends ConsumerWidget {
   }
 }
 
+/// The main photo of a bag and the extra ones, so the person collecting or weighing sees the whole bag.
+class PhotoStrip extends StatelessWidget {
+  const PhotoStrip(this.urls, {super.key, this.height = 180});
+  final List<String> urls;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    if (urls.length == 1) return AuthPhoto(urls.first, height: height);
+    return SizedBox(
+      height: height,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: urls.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (_, i) => AuthPhoto(urls[i], height: height, width: height * 1.2),
+      ),
+    );
+  }
+}
+
+List<String> photoList(Object? main, Object? extra) => [
+      if (main is String) main,
+      if (extra is List) ...extra.whereType<String>(),
+    ];
+
 String dayTime(DateTime? d) {
   if (d == null) return '-';
   final m = d.minute.toString().padLeft(2, '0');

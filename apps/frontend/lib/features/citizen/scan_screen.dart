@@ -33,6 +33,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   final _picker = ImagePicker();
   XFile? _photo;
   Uint8List? _bytes;
+  final List<({XFile file, Uint8List bytes})> _more = [];
   AiRead? _ai;
   bool _reading = false;
   String _material = 'plastic';
@@ -56,6 +57,24 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     _read(bytes);
   }
 
+  Future<void> _pickMore(ImageSource source) async {
+    final file = await _picker.pickImage(source: source, maxWidth: 1600, imageQuality: 82);
+    if (file == null) return;
+    final bytes = await file.readAsBytes();
+    if (mounted) setState(() => _more.add((file: file, bytes: bytes)));
+  }
+
+  /// Returns the stored URL, or null when photo storage is down (the pickup still goes ahead). A bad file (4xx) still shows its error.
+  Future<String?> _upload(Dio dio, XFile file, Uint8List bytes) async {
+    try {
+      final up = await dio.post('/uploads/image', data: FormData.fromMap({'file': MultipartFile.fromBytes(bytes, filename: file.name.isEmpty ? 'bag.jpg' : file.name)}));
+      return (up.data as Json)['url'] as String;
+    } on DioException catch (e) {
+      if ((e.response?.statusCode ?? 500) < 500 && e.response != null) rethrow;
+      return null;
+    }
+  }
+
   Future<void> _read(Uint8List bytes) async {
     setState(() {
       _ai = null;
@@ -72,14 +91,14 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     });
   }
 
-  void _photoSheet(S s) {
+  void _photoSheet(S s, {bool extra = false}) {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(leading: const Icon(Icons.photo_camera_rounded), title: Text(s.camera), onTap: () { Navigator.pop(ctx); _pick(ImageSource.camera); }),
-          ListTile(leading: const Icon(Icons.photo_library_rounded), title: Text(s.gallery), onTap: () { Navigator.pop(ctx); _pick(ImageSource.gallery); }),
+          ListTile(leading: const Icon(Icons.photo_camera_rounded), title: Text(s.camera), onTap: () { Navigator.pop(ctx); extra ? _pickMore(ImageSource.camera) : _pick(ImageSource.camera); }),
+          ListTile(leading: const Icon(Icons.photo_library_rounded), title: Text(s.gallery), onTap: () { Navigator.pop(ctx); extra ? _pickMore(ImageSource.gallery) : _pick(ImageSource.gallery); }),
         ]),
       ),
     );
@@ -122,19 +141,20 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     final dio = ref.read(dioProvider);
     try {
       String? imageUrl;
+      final extras = <String>[];
       if (_bytes != null) {
-        final name = _photo!.name.isEmpty ? 'bag.jpg' : _photo!.name;
-        try {
-          final up = await dio.post('/uploads/image', data: FormData.fromMap({'file': MultipartFile.fromBytes(_bytes!, filename: name)}));
-          imageUrl = (up.data as Json)['url'] as String;
-        } on DioException catch (e) {
-          // Photo storage being down must not stop the pickup; a bad file (4xx) still shows its error.
-          if ((e.response?.statusCode ?? 500) < 500 && e.response != null) rethrow;
+        imageUrl = await _upload(dio, _photo!, _bytes!);
+        if (imageUrl != null) {
+          for (final m in _more) {
+            final url = await _upload(dio, m.file, m.bytes);
+            if (url != null) extras.add(url);
+          }
         }
       }
       final ai = _ai;
       final scan = await dio.post('/scans', data: {
         'imageUrl': ?imageUrl,
+        if (extras.isNotEmpty) 'extraImageUrls': extras,
         'contentType': ai?.guess.label ?? _material,
         if (ai != null) ...{
           'source': 'ai',
@@ -213,6 +233,42 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                         ]),
                 ),
               ),
+              if (_bytes != null) ...[
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 72,
+                  child: ListView(scrollDirection: Axis.horizontal, children: [
+                    for (var i = 0; i < _more.length; i++)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 8),
+                        child: Stack(children: [
+                          ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.memory(_more[i].bytes, width: 72, height: 72, fit: BoxFit.cover)),
+                          PositionedDirectional(
+                            top: 2,
+                            end: 2,
+                            child: GestureDetector(
+                              onTap: () => setState(() => _more.removeAt(i)),
+                              child: CircleAvatar(radius: 11, backgroundColor: c.surface, child: Icon(Icons.close_rounded, size: 14, color: c.ink)),
+                            ),
+                          ),
+                        ]),
+                      ),
+                    if (_more.length < 4)
+                      GestureDetector(
+                        onTap: () => _photoSheet(s, extra: true),
+                        child: Container(
+                          width: 72,
+                          height: 72,
+                          decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: c.line, width: 1.5)),
+                          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            Icon(Icons.add_a_photo_rounded, color: c.primary),
+                            Text(s.addPhoto, style: t.labelSmall, textAlign: TextAlign.center),
+                          ]),
+                        ),
+                      ),
+                  ]),
+                ),
+              ],
               if (_reading || _ai != null) ...[
                 const SizedBox(height: 10),
                 Row(children: [

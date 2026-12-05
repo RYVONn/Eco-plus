@@ -102,6 +102,7 @@ class S {
   String get camera => _('الكاميرا', 'Camera');
   String get gallery => _('المعرض', 'Gallery');
   String get changePhoto => _('تغيير الصورة', 'Change photo');
+  String get addPhoto => _('أضف صورة', 'Add photo');
   String get material => _('نوع المحتوى', 'What is inside');
   String get fillLevel => _('مدى امتلاء الشنطة', 'How full is the bag');
   String get location => _('مكان الاستلام', 'Pickup location');

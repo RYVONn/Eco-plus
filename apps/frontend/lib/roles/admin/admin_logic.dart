@@ -100,6 +100,8 @@ class AdminNotifier extends Notifier<AdminState> {
             ],
         ], photos: [
           for (final r in rows.cast<Map<String, dynamic>>()) (((r['request'] as Map<String, dynamic>?)?['scan']) as Map<String, dynamic>?)?['imageUrl'] as String?,
+        ], extraPhotos: [
+          for (final r in rows.cast<Map<String, dynamic>>()) ((((r['request'] as Map<String, dynamic>?)?['scan']) as Map<String, dynamic>?)?['extraImageUrls'] as List? ?? const []).whereType<String>().toList(),
         ], facts: [
           for (final r in rows.cast<Map<String, dynamic>>()) _bagFacts(r),
         ]),
