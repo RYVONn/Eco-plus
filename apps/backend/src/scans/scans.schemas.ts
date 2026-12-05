@@ -11,6 +11,10 @@ export const createScanSchema = z
       .string()
       .refine((v) => UploadsService.isUploadUrl(v), 'Use the URL returned by POST /uploads/image')
       .optional(),
+    extraImageUrls: z
+      .array(z.string().refine((v) => UploadsService.isUploadUrl(v), 'Use the URL returned by POST /uploads/image'))
+      .max(4)
+      .default([]),
     // With source "manual" the user picks the material; with "ai" it is what the model said.
     contentType,
     fillLevel: fraction.optional(),
@@ -24,6 +28,10 @@ export const createScanSchema = z
     notes: z.string().trim().max(300).optional(),
     lat: latSchema.optional(),
     lng: lngSchema.optional(),
+  })
+  .refine((v) => v.imageUrl !== undefined || v.extraImageUrls.length === 0, {
+    message: 'Send the main imageUrl before extra photos',
+    path: ['extraImageUrls'],
   })
   .refine((v) => (v.lat === undefined) === (v.lng === undefined), {
     message: 'Send both lat and lng, or neither',

@@ -259,6 +259,8 @@ model BagScan {
   id            Int        @id @default(autoincrement())
   userId        Int
   imageUrl      String?
+  // More photos of the same bag (other sides, the label, the contents). imageUrl stays the main photo everything else reads.
+  extraImageUrls String[]  @default([])
   fillLevel     Float?
   contentType   String
   contamination Float?

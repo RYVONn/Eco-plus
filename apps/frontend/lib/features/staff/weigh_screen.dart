@@ -6,7 +6,7 @@ import '../../app/theme.dart';
 import '../../core/api.dart';
 import '../../core/session.dart';
 import '../../roles/common/qr_camera.dart';
-import '../../roles/common/ship_receipt.dart' show AuthPhoto;
+import '../../roles/common/ship_receipt.dart' show AuthPhoto, PhotoStrip, photoList;
 import '../../widgets/brand.dart';
 import '../../widgets/common.dart';
 
@@ -145,7 +145,10 @@ class _WeighScreenState extends ConsumerState<WeighScreen> {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ref.read(stringsProvider).weighedOk)));
       });
 
-  String? get _photo => (((_shipment?['request'] as Json?)?['scan'] as Json?)?['imageUrl']) as String?;
+  List<String> get _photos {
+    final scan = (_shipment?['request'] as Json?)?['scan'] as Json?;
+    return photoList(scan?['imageUrl'], scan?['extraImageUrls']);
+  }
 
   String? get _note {
     final text = '${(((_shipment?['request'] as Json?)?['scan'] as Json?)?['notes']) ?? ''}'.trim();
@@ -205,9 +208,9 @@ class _WeighScreenState extends ConsumerState<WeighScreen> {
                     StatusChip(status ?? ''),
                   ]),
                 ),
-                if (_photo != null) ...[
+                if (_photos.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  AuthPhoto(_photo!, height: 180),
+                  PhotoStrip(_photos),
                 ],
                 if (_note != null) ...[
                   const SizedBox(height: 12),

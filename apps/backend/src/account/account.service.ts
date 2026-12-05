@@ -61,7 +61,7 @@ export class AccountService {
         });
       }
 
-      const scans = await tx.bagScan.findMany({ where: { userId, imageUrl: { not: null } }, select: { imageUrl: true } });
+      const scans = await tx.bagScan.findMany({ where: { userId, imageUrl: { not: null } }, select: { imageUrl: true, extraImageUrls: true } });
 
       await tx.user.update({
         where: { id: userId },
@@ -76,10 +76,10 @@ export class AccountService {
         where: { userId },
         data: { businessName: 'Deleted business', agreementRef: null, lat: null, lng: null },
       });
-      await tx.bagScan.updateMany({ where: { userId }, data: { imageUrl: null, lat: null, lng: null } });
+      await tx.bagScan.updateMany({ where: { userId }, data: { imageUrl: null, extraImageUrls: [], lat: null, lng: null } });
       await tx.auditLog.create({ data: { actorId: userId, action: 'account_deleted', targetUserId: userId } });
 
-      return scans.flatMap((s) => (s.imageUrl ? [s.imageUrl] : []));
+      return scans.flatMap((s) => [...(s.imageUrl ? [s.imageUrl] : []), ...s.extraImageUrls]);
     });
 
     await this.uploads.removeMany(photos);
