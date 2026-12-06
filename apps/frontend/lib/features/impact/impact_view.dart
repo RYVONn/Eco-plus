@@ -100,9 +100,8 @@ String _materialLabel(Tr t, String name) => switch (name) {
 String _kg(double v) => v.toStringAsFixed(v >= 100 ? 0 : 1);
 
 class _Kpi extends StatelessWidget {
-  const _Kpi({required this.value, required this.label, this.note});
+  const _Kpi({required this.value, required this.label});
   final String value, label;
-  final String? note;
 
   @override
   Widget build(BuildContext context) {
@@ -114,7 +113,6 @@ class _Kpi extends StatelessWidget {
           Text(value, style: text.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 2),
           Text(label, style: text.bodySmall),
-          if (note != null) ...[const SizedBox(height: 4), Text(note!, style: text.labelSmall)],
         ]),
       ),
     );
