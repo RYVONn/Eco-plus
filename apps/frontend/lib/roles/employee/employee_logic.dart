@@ -103,6 +103,8 @@ typedef Json = Map<String, dynamic>;
 
 final employeeProfileProvider = FutureProvider.autoDispose<Json>((ref) async => (await ref.watch(dioProvider).get('/employee/me')).data as Json);
 
+final myPayProvider = FutureProvider.autoDispose<Json>((ref) async => (await ref.watch(dioProvider).get('/me/pay')).data as Json);
+
 final employeeShiftsProvider = FutureProvider.autoDispose<List<Json>>((ref) async => (((await ref.watch(dioProvider).get('/employee/shifts', queryParameters: {'limit': 30})).data as Json)['items'] as List).cast<Json>());
 
 final employeeProvider = NotifierProvider<EmployeeNotifier, EmpState>(EmployeeNotifier.new);
