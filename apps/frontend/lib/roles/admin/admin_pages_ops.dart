@@ -43,6 +43,12 @@ final adminOpsPages = <AdminPage>[
   AdminPage('purchases', c('مشتريات الموردين', 'Supplier purchases'), c('شراء بسعر الكيلو، دخول المخزن تلقائي، وبيع بعدها', 'Buy per kg, stock enters the warehouse by itself, then sell'), [
     StatsBlock([(c('شحنات', 'Shipments'), '0', ''), (c('مفتوحة', 'Open'), '0', ''), (c('عقود', 'Contracts'), '0', '')]),
   ], acts: [c('شراء جديد', 'New purchase')]),
+  AdminPage('shifts', c('الورديات', 'Shifts'), c('كل وردية: السواق، الوقت، والشحنات اللي استلمها. اضغط صف للتفاصيل.', 'Every shift: driver, time and the pickups collected. Click a row for details.'), [
+    TableBlock(c('الورديات', 'Shifts'), [c('السواق', 'Driver'), c('التاريخ', 'Date'), c('من', 'From'), c('إلى', 'To'), c('المحطات', 'Stops'), c('الحالة', 'Status')], [2, 1.6, 1, 1, 1.2, 1.4], [
+      [c('سواق 1', 'Driver 1'), s('2026-12-05'), s('09:00'), s('15:20'), s('9 / 9'), ok('اتقفلت', 'Closed')],
+      [c('سواق 2', 'Driver 2'), s('2026-12-05'), s('09:30'), s('-'), s('4 / 8'), wn('شغالة', 'Running')],
+    ]),
+  ]),
   AdminPage('warehouse', c('المخزن والدفعات', 'Warehouse and batches'), c('الدفعات المفتوحة والمقفولة', 'Open and closed batches'), [
     StatsBlock([(c('شحنات مستنية', 'Waiting shipments'), '12', ''), (c('دفعات مفتوحة', 'Open batches'), '4', ''), (c('دفعات للبيع', 'Listed batches'), '3', '')]),
     TableBlock(c('الدفعات', 'Batches'), [c('الكود', 'Code'), c('الخامة', 'Material'), c('كجم', 'kg'), c('السعة', 'Capacity'), c('الحالة', 'Status')], [1.4, 1.6, 1, 1, 1.6], [
