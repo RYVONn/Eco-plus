@@ -20,6 +20,7 @@ import { NotificationsModule } from './notifications/notifications.module.js';
 import { OrdersModule } from './orders/orders.module.js';
 import { AlertsModule } from './alerts/alerts.module.js';
 import { ImpactModule } from './impact/impact.module.js';
+import { PayrollModule } from './payroll/payroll.module.js';
 import { PricesModule } from './prices/prices.module.js';
 import { PointsModule } from './points/points.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
@@ -60,6 +61,7 @@ import { WeighingModule } from './weighing/weighing.module.js';
     CatalogModule,
     AlertsModule,
     ImpactModule,
+    PayrollModule,
     PricesModule,
     EmployeeModule,
     ExpensesModule,

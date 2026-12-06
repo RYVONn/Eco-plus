@@ -173,6 +173,36 @@ class AdminNotifier extends Notifier<AdminState> {
       ]);
     } catch (_) {}
     try {
+      final q = {'from': ymd(range.start), 'to': ymd(range.end)};
+      final rows = (((await dio.get('/admin/payroll', queryParameters: q)).data as Map<String, dynamic>)['rows'] as List).cast<Map<String, dynamic>>();
+      num sum(String k) => rows.fold<num>(0, (a, r) => a + (r[k] as num));
+      String m(num v) => v.toStringAsFixed(0);
+      final modes = {'monthly': c('شهري', 'Monthly'), 'per_shift': c('بالوردية', 'Per shift'), 'per_kg': c('بالكيلو', 'Per kg')};
+      live['payroll'] = _with('payroll', [
+        StatsBlock([(c('المستحق', 'Due'), m(sum('due')), ''), (c('المدفوع', 'Paid'), m(sum('paid')), ''), (c('المتبقي', 'Remaining'), m(sum('remaining')), '')]),
+        TableBlock(
+          c('السواقين والموظفين', 'Drivers and employees'),
+          [c('الاسم', 'Name'), c('الدور', 'Role'), c('النظام', 'Pay mode'), c('الأساس', 'Base'), c('مكافآت', 'Bonuses'), c('خصومات', 'Deductions'), c('المستحق', 'Due'), c('المدفوع', 'Paid')],
+          [2, 1.2, 1.4, 1.2, 1.2, 1.2, 1.3, 1.3],
+          [
+            for (final r in rows)
+              [s('${r['name']}'), s(r['role'] == 'driver' ? 'سواق' : 'موظف'), r['mode'] == null ? c('لسه', 'Not set') : (modes['${r['mode']}'] ?? s('${r['mode']}')), s(m(r['base'] as num)), s(m(r['bonus'] as num)), s(m(r['deduction'] as num)), s(m(r['due'] as num)), s(m(r['paid'] as num))],
+          ],
+          ops: [
+            for (final r in rows)
+              [
+                RowOp(c('راتب شهري', 'Monthly salary'), '/admin/pay/${r['userId']}', {'mode': 'monthly'}, [('monthlySalary', c('الراتب الشهري (جنيه)', 'Monthly salary (EGP)'), '')], 'PUT'),
+                RowOp(c('بالوردية', 'Per shift'), '/admin/pay/${r['userId']}', {'mode': 'per_shift'}, [('rate', c('السعر للوردية (جنيه)', 'Rate per shift (EGP)'), '')], 'PUT'),
+                RowOp(c('بالكيلو', 'Per kg'), '/admin/pay/${r['userId']}', {'mode': 'per_kg'}, [('rate', c('السعر للكيلو (جنيه)', 'Rate per kg (EGP)'), '')], 'PUT'),
+                RowOp(c('مكافأة', 'Bonus'), '/admin/pay/${r['userId']}/adjustments', {'kind': 'bonus'}, [('amount', c('المبلغ', 'Amount'), ''), ('reason', c('السبب', 'Reason'), '')], 'POST'),
+                RowOp(c('خصم', 'Deduction'), '/admin/pay/${r['userId']}/adjustments', {'kind': 'deduction'}, [('amount', c('المبلغ', 'Amount'), ''), ('reason', c('السبب', 'Reason'), '')], 'POST'),
+                RowOp(c('سجّل دفع (كاش)', 'Record payment (cash)'), '/admin/pay/${r['userId']}/payments', {'method': 'cash', 'from': q['from'], 'to': q['to']}, [('amount', c('المبلغ المدفوع', 'Amount paid'), '${r['remaining']}')], 'POST'),
+              ],
+          ],
+        ),
+      ]);
+    } catch (_) {}
+    try {
       final tips = ((await dio.get('/admin/tips')).data as List).cast<Map<String, dynamic>>();
       final aud = {'all': c('الكل', 'Everyone'), 'citizen': c('مواطنين', 'Citizens'), 'business': c('كافيهات', 'Cafés')};
       live['settings'] = _with('settings', [

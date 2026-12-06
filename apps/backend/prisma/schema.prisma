@@ -179,6 +179,7 @@ model User {
 
   @@index([role])
   expenses Expense[]
+  payProfile  PayProfile?
   @@map("users")
 }
 
@@ -658,6 +659,63 @@ model Notification {
 
   @@index([userId, isRead])
   @@map("notifications")
+}
+
+// ---------- Payroll ----------
+
+enum PayMode {
+  monthly
+  per_shift
+  per_kg
+}
+
+// How a driver or employee is paid: a fixed monthly salary, a rate per shift or a rate per kg weighed.
+model PayProfile {
+  userId        Int      @id
+  mode          PayMode
+  monthlySalary Decimal? @db.Decimal(12, 2)
+  rate          Decimal? @db.Decimal(10, 2)
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("pay_profiles")
+}
+
+enum PayAdjustmentKind {
+  bonus
+  deduction
+}
+
+// Append-only: a wrong bonus is answered with a deduction and a reason, never an edit.
+model PayAdjustment {
+  id          Int               @id @default(autoincrement())
+  userId      Int
+  kind        PayAdjustmentKind
+  amount      Decimal           @db.Decimal(12, 2)
+  reason      String
+  createdById Int
+  createdAt   DateTime          @default(now())
+
+  @@index([userId, createdAt])
+  @@map("pay_adjustments")
+}
+
+// Money handed to a driver or employee for a period. Append-only.
+model PayrollPayment {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  amount      Decimal  @db.Decimal(12, 2)
+  method      String
+  note        String?
+  receiptUrl  String?
+  periodFrom  DateTime @db.Date
+  periodTo    DateTime @db.Date
+  createdById Int
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("payroll_payments")
 }
 
 // ---------- Tips ----------
