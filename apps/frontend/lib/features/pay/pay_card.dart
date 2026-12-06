@@ -2,7 +2,6 @@ import 'package:eco_ui/eco_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../app/strings.dart';
 import '../../core/api.dart';
 import '../../roles/common/kit.dart';
 
