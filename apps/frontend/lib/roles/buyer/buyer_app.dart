@@ -549,7 +549,7 @@ class _InvoicePageState extends ConsumerState<_InvoicePage> {
               : () async {
                   setState(() => _busy = true);
                   final err = await ref.read(buyerProvider.notifier).submitProof(inv.id, _methods[_pm], photo: needsPhoto ? _photo : null);
-                  if (!mounted) return;
+                  if (!context.mounted) return;
                   setState(() {
                     _busy = false;
                     if (err == null) _photo = null;
@@ -570,7 +570,7 @@ class _InvoicePageState extends ConsumerState<_InvoicePage> {
             return;
           }
           final err = await ref.read(buyerProvider.notifier).shareInvoicePdf(inv.id, inv.number);
-          if (err != null && mounted) toast(context, err);
+          if (err != null && context.mounted) toast(context, err);
         }),
       ]),
     );
