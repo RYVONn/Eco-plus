@@ -203,6 +203,29 @@ class AdminNotifier extends Notifier<AdminState> {
       ]);
     } catch (_) {}
     try {
+      final q = {'from': ymd(range.start), 'to': ymd(range.end)};
+      final ov = (await dio.get('/admin/overview', queryParameters: q)).data as Map<String, dynamic>;
+      final fin = (await dio.get('/admin/finance', queryParameters: q)).data as Map<String, dynamic>;
+      final byMat = (ov['kgByMaterial'] as List).cast<Map<String, dynamic>>();
+      final byCat = (fin['expensesByCategory'] as List).cast<Map<String, dynamic>>();
+      final costs = fin['costs'] as Map<String, dynamic>;
+      String m(num v) => v.toStringAsFixed(0);
+      live['reports'] = _with('reports', [
+        StatsBlock([
+          (c('كجم اتوزنت', 'kg weighed'), (ov['totalKg'] as num).toStringAsFixed(1), ''),
+          (c('شحنات', 'Shipments'), '${ov['shipments']}', ''),
+          (c('عملاء', 'Customers'), '${ov['customers']}', ''),
+        ]),
+        StatsBlock([
+          (c('الدخل', 'Income'), m(fin['income'] as num), ''),
+          (c('التكاليف', 'Costs'), m(costs['total'] as num), ''),
+          (c('الربح', 'Profit'), m(fin['profit'] as num), ''),
+        ]),
+        if (byMat.isNotEmpty) BarsBlock(c('الكجم لكل خامة', 'kg per material'), [for (final r in byMat) (s('${r['material']}'), (r['kg'] as num).toDouble())]),
+        if (byCat.isNotEmpty) BarsBlock(c('المصروفات حسب النوع', 'Expenses by category'), [for (final r in byCat) (s('${r['category']}'), (r['total'] as num).toDouble())]),
+      ]);
+    } catch (_) {}
+    try {
       final tips = ((await dio.get('/admin/tips')).data as List).cast<Map<String, dynamic>>();
       final aud = {'all': c('الكل', 'Everyone'), 'citizen': c('مواطنين', 'Citizens'), 'business': c('كافيهات', 'Cafés')};
       live['settings'] = _with('settings', [
@@ -544,6 +567,13 @@ class AdminNotifier extends Notifier<AdminState> {
           (c('صور (وافقوا على التدريب)', 'Photos (agreed to training)'), n(d['photos']), ''),
           (c('اتسمّى', 'Labelled'), n(d['labeled']), ''),
           (c('توافق الـAI مع التسمية', 'AI matched the label'), agree['rate'] == null ? '-' : '${((agree['rate'] as num) * 100).round()}%', ''),
+        ]),
+        CardsBlock(c('إيه هي داتا الـAI؟', 'What is the AI data?'), [
+          (c('الصور', 'Photos'), c('صور الشنط اللي المستخدمين وافقوا إنها تتستخدم لتدريب الموديل.', 'Bag photos users agreed to share for training the model.'), ''),
+          (c('التسمية', 'Labelling'), c('إنت بتحدد الخامة الصح لكل صورة، والموديل بيتعلم منها.', 'You pick the right material for each photo; the model learns from it.'), ''),
+          (c('تدريب / تحقق / اختبار', 'Train / Val / Test'), c('الصورة بتروح لواحدة من التلاتة تلقائيًا وبشكل ثابت: التدريب للتعلّم، التحقق للضبط، الاختبار لقياس الدقة ومبيتغيرش.', 'Each photo lands in one of three sets, fixed by its id: training to learn, validation to tune, test to measure accuracy and never changes.'), ''),
+          (c('توافق الـAI', 'AI agreement'), c('نسبة الصور اللي تخمين الـAI فيها طلع زي تسميتك. كل ما زادت، الموديل أدق.', 'How often the AI guess matched your label. Higher means a better model.'), ''),
+          (c('الهدف', 'Target'), c('رقم مبدئي لعدد الصور لكل خامة لحد ما التجربة الفعلية تحدد الرقم الحقيقي.', 'A placeholder number of photos per class until the pilot sets the real one.'), ''),
         ]),
         TableBlock(c('لكل خامة (الهدف ${(d['targets'] as Map)['perClass']} صورة)', 'Per class (target ${(d['targets'] as Map)['perClass']} photos)'), [c('الخامة', 'Class'), c('الكل', 'Total'), c('تدريب', 'Train'), c('تحقق', 'Val'), c('اختبار', 'Test'), c('ناقص', 'Missing')], [2, 1, 1, 1, 1, 1], [
           for (final k in cls) [Cell(names['${k['label']}']?.$1 ?? n(k['label']), names['${k['label']}']?.$2 ?? n(k['label'])), s(n(k['total'])), s(n(k['train'])), s(n(k['val'])), s(n(k['test'])), (k['missing'] as num) > 0 ? wn(n(k['missing']), n(k['missing'])) : ok('0', '0')],
