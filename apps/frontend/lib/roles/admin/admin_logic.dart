@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api.dart';
 import '../../core/session.dart';
+import '../../features/staff/scale_photo.dart' show gradeName;
 
 import 'admin_data.dart';
 import 'admin_pages_sys.dart';
@@ -200,6 +201,43 @@ class AdminNotifier extends Notifier<AdminState> {
               ],
           ],
         ),
+      ]);
+    } catch (_) {}
+    try {
+      final stock = (await dio.get('/warehouse/stock')).data as Map<String, dynamic>;
+      final batches = ((await dio.get('/warehouse/batches', queryParameters: {'limit': 30})).data as Map<String, dynamic>)['items'] as List;
+      final st = {'in_stock': ok('في المخزن', 'In stock'), 'reserved': wn('محجوزة', 'Reserved'), 'sold': bd('اتباعت', 'Sold')};
+      live['warehouse'] = _with('warehouse', [
+        StatsBlock([
+          (c('كجم في المخزن', 'kg in stock'), num.parse('${stock['totalKg']}').toStringAsFixed(0), ''),
+          (c('السعة', 'Capacity'), num.parse('${stock['capacityKg']}').toStringAsFixed(0), ''),
+          (c('نسبة الامتلاء', 'Filled'), '${stock['usagePercent']}%', ''),
+        ]),
+        TableBlock(c('الدفعات', 'Batches'), [c('رقم', 'No.'), c('الخامة', 'Material'), c('كجم', 'kg'), c('الدرجة', 'Grade'), c('الحالة', 'Status')], [1, 2, 1.4, 1.4, 1.6], [
+          for (final b in batches.cast<Map<String, dynamic>>())
+            [s('${b['id']}'), s('${(b['materialType'] as Map?)?['name'] ?? ''}'), s(num.parse('${b['weightKg']}').toStringAsFixed(1)), s(gradeName('${b['grade']}', ar: true)), st['${b['status']}'] ?? s('${b['status']}')],
+        ]),
+      ]);
+    } catch (_) {}
+    try {
+      final sh = (((await dio.get('/supplier-shipments', queryParameters: {'limit': 30})).data as Map<String, dynamic>)['items'] as List).cast<Map<String, dynamic>>();
+      final ct = (((await dio.get('/supplier-contracts', queryParameters: {'limit': 30})).data as Map<String, dynamic>)['items'] as List).cast<Map<String, dynamic>>();
+      final next = {'scheduled': 'picked_up', 'picked_up': null, 'weighed_at_pickup': 'delivered', 'delivered': null, 'weighed_at_factory': 'closed'};
+      final nextLabel = {'picked_up': c('اتسلّمت من المورد', 'Picked up'), 'delivered': c('وصلت', 'Delivered'), 'closed': c('اقفل', 'Close')};
+      live['purchases'] = _with('purchases', [
+        StatsBlock([
+          (c('شحنات', 'Shipments'), '${sh.length}', ''),
+          (c('مفتوحة', 'Open'), '${sh.where((x) => x['status'] != 'closed' && x['status'] != 'cancelled').length}', ''),
+          (c('عقود', 'Contracts'), '${ct.length}', ''),
+        ]),
+        TableBlock(c('الشحنات', 'Shipments'), [c('رقم', 'No.'), c('عقد', 'Contract'), c('الحالة', 'Status'), c('مخزن', 'Warehouse'), c('كجم للدفع', 'Payable kg'), c('أُدخلت المخزن', 'In stock')], [1, 1, 2, 1.2, 1.6, 1.4], [
+          for (final x in sh) [s('${x['id']}'), s('${x['contractId']}'), s('${x['status']}'), s('${x['warehouseId'] ?? '-'}'), s('${x['payableKg'] ?? '-'}'), x['stockBatchId'] == null ? s('-') : ok('اه', 'Yes')],
+        ], ops: [
+          for (final x in sh) [if (next[x['status']] != null) RowOp(nextLabel[next[x['status']]]!, '/supplier-shipments/${x['id']}/status', {'status': next[x['status']]}, const [], 'PATCH')],
+        ]),
+        TableBlock(c('العقود', 'Contracts'), [c('رقم', 'No.'), c('المورد', 'Supplier'), c('الخامة', 'Material'), c('سعر الشراء/كجم', 'Buy price/kg'), c('سماحية %', 'Tolerance %'), c('دفع بعد (يوم)', 'Pay after (days)')], [1, 1.4, 1.4, 1.8, 1.4, 1.6], [
+          for (final x in ct) [s('${x['id']}'), s('${x['businessUserId']}'), s('${x['materialTypeId']}'), s('${x['buyPricePerKg'] ?? '-'}'), s('${x['tolerancePct']}'), s('${x['paymentTermsDays']}')],
+        ]),
       ]);
     } catch (_) {}
     try {

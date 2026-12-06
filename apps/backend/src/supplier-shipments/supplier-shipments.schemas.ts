@@ -9,6 +9,7 @@ export const createSupplierShipmentSchema = z.object({
   contractId: z.number().int().positive(),
   plannedDate: z.coerce.date(),
   factoryId: z.number().int().positive().optional(),
+  warehouseId: z.number().int().positive().optional(),
   driverId: z.number().int().positive().optional(),
   vehicleId: z.number().int().positive().optional(),
   transportCost: cost.optional(),

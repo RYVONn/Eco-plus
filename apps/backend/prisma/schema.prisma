@@ -828,6 +828,9 @@ model SupplierShipment {
   transportCost Decimal?               @db.Decimal(12, 2)
   createdById   Int
   createdAt     DateTime               @default(now())
+  // Set when the goods are bought into a warehouse: the pickup slip then adds a batch to stock and the sale takes it out.
+  warehouseId   Int?
+  stockBatchId  Int?                   @unique
 
   // Set when the factory slip arrives (weight tolerance check) and, when over tolerance, by an admin.
   diffKg          Decimal?      @db.Decimal(12, 3)

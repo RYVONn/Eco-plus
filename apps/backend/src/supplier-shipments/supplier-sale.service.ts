@@ -46,6 +46,7 @@ export class SupplierSaleService {
       const order = { ...created, items: [item] };
       const invoice = await this.invoices.issue(tx, order.id, order.items);
       await tx.supplierShipment.update({ where: { id: shipmentId }, data: { factoryId: dto.factoryId } });
+      if (shipment.stockBatchId) await tx.batch.update({ where: { id: shipment.stockBatchId }, data: { status: 'sold' } });
       await tx.auditLog.create({
         data: {
           actorId: admin.id,
