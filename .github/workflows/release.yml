@@ -61,7 +61,13 @@ jobs:
             echo "::warning::No ANDROID_KEYSTORE_BASE64 secret: the build is signed with the debug key and cannot go to the store."
           fi
           if [ -n "$GOOGLE_SERVICES" ]; then
-            echo "$GOOGLE_SERVICES" | base64 -d > android/app/google-services.json
+            # Accepts the base64 text (spaces and line breaks ignored) or the raw JSON pasted by mistake.
+            if [ "$(printf '%s' "$GOOGLE_SERVICES" | tr -d ' \r\n\t' | head -c1)" = "{" ]; then
+              printf '%s' "$GOOGLE_SERVICES" > android/app/google-services.json
+            else
+              printf '%s' "$GOOGLE_SERVICES" | tr -d ' \r\n\t' | base64 -d > android/app/google-services.json || { echo "::error::GOOGLE_SERVICES_JSON_BASE64 is not valid base64. Re-create the secret from the base64 of google-services.json."; exit 1; }
+            fi
+            python3 -c "import json,sys; d=json.load(open('android/app/google-services.json')); print('google-services.json for', d['client'][0]['client_info']['android_client_info']['package_name'])" || { echo "::error::The Firebase file is not a valid google-services.json."; exit 1; }
           else
             echo "::warning::No GOOGLE_SERVICES_JSON_BASE64 secret: push notifications are off in this build."
           fi
