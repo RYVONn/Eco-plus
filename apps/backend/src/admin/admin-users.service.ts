@@ -4,7 +4,8 @@ import type { AuthUser } from '../auth/auth-user.js';
 import { toPage } from '../common/pagination.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { CreateStaffDto, ListUsersDto, UpdateLevelDto, UpdateUserDto } from './admin-users.schemas.js';
+import { levelForPoints } from '../points/points.js';
+import type { AdjustPointsDto, CreateStaffDto, ListUsersDto, UpdateLevelDto, UpdateUserDto } from './admin-users.schemas.js';
 import { levelsProblem } from './levels-rules.js';
 
 const USER_FIELDS = { id: true, name: true, phone: true, email: true, role: true, isActive: true, createdAt: true } as const;
@@ -101,6 +102,22 @@ export class AdminUsersService {
         },
       });
       return updated;
+    });
+  }
+
+  /** Adds or takes points with a written reason. One ledger row (a correction), the cached total and the level move together, audited. */
+  async adjustPoints(admin: AuthUser, id: number, dto: AdjustPointsDto) {
+    return this.prisma.$transaction(async (tx) => {
+      const profile = await tx.citizenProfile.findUnique({ where: { userId: id } });
+      if (!profile) throw new NotFoundException('This account has no points.');
+      if (profile.totalPoints + dto.points < 0) throw new UnprocessableEntityException({ code: 'below_zero', message: 'The balance cannot go below zero.' });
+      await tx.pointsLedger.create({ data: { userId: id, points: dto.points, reason: 'correction', note: dto.reason } });
+      const total = profile.totalPoints + dto.points;
+      const levels = await tx.level.findMany();
+      const target = levelForPoints(total, levels);
+      await tx.citizenProfile.update({ where: { userId: id }, data: { totalPoints: total, levelId: target.id } });
+      await tx.auditLog.create({ data: { actorId: admin.id, action: 'points_adjusted', targetUserId: id, details: { points: dto.points, reason: dto.reason, balance: total } } });
+      return { points: total, level: target.name };
     });
   }
 
