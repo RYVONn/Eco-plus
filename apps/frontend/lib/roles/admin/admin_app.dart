@@ -1,10 +1,13 @@
-import 'package:dio/dio.dart' show Dio;
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart' show Dio, Options, ResponseType;
 import 'package:eco_ui/eco_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart' show ImageSource;
 import 'package:latlong2/latlong.dart';
+import 'package:printing/printing.dart';
 
 import '../../app/strings.dart';
 import '../../core/api.dart';
@@ -14,6 +17,7 @@ import '../business/business_app.dart';
 import '../buyer/buyer_app.dart';
 import '../citizen/citizen_app.dart';
 import '../common/kit.dart';
+import '../common/receipts.dart' show ReceiptsPage;
 import '../common/ship_receipt.dart' show PhotoStrip;
 import '../driver/driver_app.dart';
 import '../employee/employee_app.dart';
@@ -168,7 +172,7 @@ class _Nav extends ConsumerWidget {
 }
 
 /// Pages whose figures follow the chosen days.
-const _dated = {'overview', 'pickups', 'orders', 'support', 'audit', 'finance', 'payroll', 'reports'};
+const _dated = {'overview', 'pickups', 'orders', 'support', 'audit', 'finance', 'payroll', 'reports', 'receipts'};
 
 class _RangeChip extends ConsumerWidget {
   @override
@@ -553,6 +557,18 @@ Future<void> _runAct(BuildContext context, WidgetRef ref, Tx t, String act) asyn
   switch (act) {
     case 'Create account':
       return _createAccountDialog(context, ref, t);
+    case 'Export PDF':
+      final range = admin.range;
+      try {
+        final res = await ref.read(dioProvider).get<List<int>>('/admin/reports/pdf', queryParameters: {'from': AdminNotifier.ymd(range.start), 'to': AdminNotifier.ymd(range.end)}, options: Options(responseType: ResponseType.bytes));
+        await Printing.sharePdf(bytes: Uint8List.fromList(res.data!), filename: 'ecoplus-report-${AdminNotifier.ymd(range.start)}.pdf');
+      } catch (_) {
+        if (context.mounted) toast(context, t('مقدرناش نطلّع التقرير', 'Could not export the report'));
+      }
+      return;
+    case 'Open receipts':
+      pushPage(context, const ReceiptsPage());
+      return;
     case 'Label photos':
       return showLabeling(context);
     case 'Add driver':

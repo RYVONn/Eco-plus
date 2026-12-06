@@ -174,6 +174,24 @@ class AdminNotifier extends Notifier<AdminState> {
       ]);
     } catch (_) {}
     try {
+      final q = {'from': ymd(range.start), 'to': ymd(range.end), 'limit': 50};
+      final items = (((await dio.get('/receipts', queryParameters: q)).data as Map<String, dynamic>)['items'] as List).cast<Map<String, dynamic>>();
+      final kg = items.where((r) => r['accepted'] == true).fold<num>(0, (a, r) => a + (num.tryParse('${r['weightKg']}') ?? 0));
+      live['receipts'] = _with('receipts', [
+        StatsBlock([(c('إيصالات', 'Receipts'), '${items.length}', ''), (c('كجم متقبّل', 'Accepted kg'), kg.toStringAsFixed(1), '')]),
+        TableBlock(c('الإيصالات', 'Receipts'), [c('الرقم', 'Number'), c('العميل', 'Customer'), c('الوزن', 'Weight'), c('المبلغ', 'Amount'), c('الدفع', 'Paid')], [1.6, 2.4, 1.2, 1.4, 1.2], [
+          for (final r in items)
+            [
+              s('${r['number']}'),
+              s('${(r['customer'] as Map<String, dynamic>)['businessName'] ?? (r['customer'] as Map<String, dynamic>)['name']}'),
+              s('${r['weightKg']}'),
+              s(r['payoutEgp'] != null ? '${r['payoutEgp']}' : '${r['points']} pts'),
+              r['accepted'] != true ? wn('مرفوضة', 'Rejected') : (r['paidAt'] != null ? ok('اتدفع', 'Paid') : s('-')),
+            ],
+        ]),
+      ]);
+    } catch (_) {}
+    try {
       final q = {'from': ymd(range.start), 'to': ymd(range.end)};
       final rows = (((await dio.get('/admin/payroll', queryParameters: q)).data as Map<String, dynamic>)['rows'] as List).cast<Map<String, dynamic>>();
       num sum(String k) => rows.fold<num>(0, (a, r) => a + (r[k] as num));
