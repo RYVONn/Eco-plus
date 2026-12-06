@@ -173,6 +173,30 @@ class AdminNotifier extends Notifier<AdminState> {
       ]);
     } catch (_) {}
     try {
+      final q = {'from': ymd(range.start), 'to': ymd(range.end)};
+      final fin = (await dio.get('/admin/finance', queryParameters: q)).data as Map<String, dynamic>;
+      final ex = ((await dio.get('/admin/expenses', queryParameters: q)).data as Map<String, dynamic>)['items'] as List;
+      final costs = fin['costs'] as Map<String, dynamic>;
+      String m(Object? v) => (v as num).toStringAsFixed(0);
+      final cat = {'electricity': c('كهربا', 'Electricity'), 'fuel': c('بنزين وسولار', 'Fuel'), 'rent': c('إيجار', 'Rent'), 'salaries': c('مرتبات', 'Salaries'), 'maintenance': c('صيانة', 'Maintenance'), 'other': c('أخرى', 'Other')};
+      live['finance'] = _with('finance', [
+        StatsBlock([
+          (c('الدخل (فواتير اتدفعت)', 'Income (paid invoices)'), m(fin['income']), ''),
+          (c('إجمالي المصروفات', 'Total costs'), m(costs['total']), ''),
+          (c('الربح', 'Profit'), m(fin['profit']), ''),
+        ]),
+        StatsBlock([
+          (c('دفعات للموردين', 'Paid to suppliers'), m(costs['suppliers']), ''),
+          (c('دفعات للعملاء', 'Paid to customers'), m(costs['customers']), ''),
+          (c('مصروفات تشغيل', 'Operating expenses'), m(costs['expenses']), ''),
+        ]),
+        TableBlock(c('المصروفات', 'Expenses'), [c('التاريخ', 'Date'), c('النوع', 'Category'), c('المبلغ', 'Amount'), c('الدفع', 'Method'), c('ملاحظة', 'Note')], [1.6, 1.6, 1.4, 1.4, 3], [
+          for (final e in ex.cast<Map<String, dynamic>>())
+            [s('${e['spentOn']}'.substring(0, 10)), cat[e['category']] ?? s('${e['category']}'), s('${e['amount']}'), s('${e['method'] ?? '-'}'), s('${e['note'] ?? ''}')],
+        ]),
+      ]);
+    } catch (_) {}
+    try {
       final lv = ((await dio.get('/admin/live')).data as Map<String, dynamic>)['items'] as List;
       final routes = lv.cast<Map<String, dynamic>>();
       final pts = <MapPoint>[];

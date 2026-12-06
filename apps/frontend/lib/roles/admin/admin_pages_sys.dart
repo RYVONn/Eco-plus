@@ -25,6 +25,9 @@ final adminSysPages = <AdminPage>[
       [c('بلاستيك', 'Plastic'), s('0'), s('0'), s('0'), s('0'), s('150')],
     ]),
   ], acts: [c('سمّي الصور', 'Label photos')]),
+  AdminPage('finance', c('المالية', 'Finance'), c('الدخل والمصروفات والربح للفترة', 'Income, spending and profit for the period'), [
+    StatsBlock([(c('الدخل', 'Income'), '0', ''), (c('المصروفات', 'Costs'), '0', ''), (c('الربح', 'Profit'), '0', '')]),
+  ], acts: [c('أضف مصروف', 'Add expense')]),
   AdminPage('support', c('الدعم', 'Support'), c('تذاكر العملاء', 'Customer tickets'), [
     TableBlock(c('التذاكر', 'Tickets'), [c('الرقم', 'ID'), c('من', 'From'), c('الموضوع', 'Subject'), c('الأولوية', 'Priority'), c('الحالة', 'Status')], [1, 1.6, 3, 1.2, 1.4], [
       [s('T-310'), c('سارة', 'Sara'), c('السواق مجاش', 'Driver did not come'), c('عالية', 'High'), wn('مفتوحة', 'Open')],
