@@ -41,6 +41,8 @@ Generated from the controllers by `scripts/gen-docs.py`. Full shapes: Swagger at
 | POST | `/contact` | public |  |
 | GET | `/driver/routes` | driver | My routes for a day (today by default) with ordered stops |
 | POST | `/driver/routes/:id/start` | driver | Start my route (only on its own day, one at a time) |
+| GET | `/driver/shifts` | driver | My shift history, newest first: start and end time, vehicle, each stop with customer, collection and weighing. Filter `from`, `to` |
+| GET | `/admin/shifts` | admin | Shift history of all drivers with the driver on each; filter `driverId`, `from`, `to` |
 | POST | `/driver/stops/:shipmentId/collect` | driver | Mark a stop as collected by typing the customer\'s 6 digit handover code |
 | POST | `/driver/stops/:shipmentId/proof` | driver | Attach the photo of a collected bag to its stop |
 | GET | `/drivers` | admin | List drivers (admin) |

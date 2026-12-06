@@ -371,6 +371,9 @@ model Route {
   vehicleId Int
   routeDate DateTime    @db.Date
   status    RouteStatus @default(planned)
+  // When the driver started and ended the shift. Empty on routes finished before these columns existed.
+  startedAt  DateTime?
+  finishedAt DateTime?
 
   driver  Driver      @relation(fields: [driverId], references: [userId])
   vehicle Vehicle     @relation(fields: [vehicleId], references: [id])

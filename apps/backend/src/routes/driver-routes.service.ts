@@ -100,7 +100,7 @@ export class DriverRoutesService {
     await this.prisma.$transaction(async (tx) => {
       const running = await tx.route.findFirst({ where: { driverId, status: 'in_progress' }, select: { id: true } });
       if (running) throw new ConflictException(`Finish route ${running.id} before starting another.`);
-      const started = await tx.route.updateMany({ where: { id: routeId, status: 'planned' }, data: { status: 'in_progress' } });
+      const started = await tx.route.updateMany({ where: { id: routeId, status: 'planned' }, data: { status: 'in_progress', startedAt: new Date() } });
       if (started.count === 0) throw new ConflictException('This route was already started.');
       await tx.driver.update({ where: { userId: driverId }, data: { status: 'on_route' } });
     });
@@ -182,7 +182,7 @@ export class DriverRoutesService {
           );
         }
       }
-      await tx.route.update({ where: { id: routeId }, data: { status: 'done' } });
+      await tx.route.update({ where: { id: routeId }, data: { status: 'done', finishedAt: new Date() } });
       await tx.driver.update({ where: { userId: driverId }, data: { status: 'available' } });
       return waiting;
     });
