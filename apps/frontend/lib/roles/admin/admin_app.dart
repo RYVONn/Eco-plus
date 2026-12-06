@@ -12,7 +12,7 @@ import 'package:printing/printing.dart';
 import '../../app/strings.dart';
 import '../../core/api.dart';
 import '../../core/session.dart';
-import '../../features/staff/scale_photo.dart' show takeScalePhoto, uploadScalePhoto;
+import '../../features/staff/scale_photo.dart' show ScalePhoto, takeScalePhoto, uploadScalePhoto;
 import '../business/business_app.dart';
 import '../buyer/buyer_app.dart';
 import '../citizen/citizen_app.dart';
@@ -617,6 +617,34 @@ Future<void> _runAct(BuildContext context, WidgetRef ref, Tx t, String act) asyn
         ],
         (v) => admin.send('/supplier-shipments', {'contractId': int.tryParse(v['contractId'] ?? ''), 'warehouseId': int.tryParse(v['warehouseId'] ?? ''), 'plannedDate': '${v['plannedDate']}T08:00:00Z'}),
       );
+    case 'Upload weigh slip':
+      ScalePhoto? slip;
+      return _form(
+        context,
+        ref,
+        t,
+        t('رفع إيصال وزن موقّع', 'Upload a signed weigh slip'),
+        [
+          const _F('shipmentId', 'رقم شحنة المورد', 'Supplier shipment number', number: true),
+          _F('side', 'الجهة', 'Side', options: [('pickup', t('عند المورد', 'At the supplier')), ('factory', t('عند المصنع', 'At the factory'))]),
+          const _F('weightKg', 'الوزن الصافي (كجم)', 'Net weight (kg)', number: true),
+          const _F('signedByName', 'اسم الموقّع', 'Signed by (name)'),
+          const _F('signedByRole', 'وظيفة الموقّع', 'Signer role'),
+          const _F('slipNumber', 'رقم الإيصال (اختياري)', 'Slip number (optional)'),
+          const _F('file', 'صورة الإيصال', 'Photo of the slip', photo: true),
+        ],
+        (v) {
+          if (slip == null) return Future.value(t('أضف صورة الإيصال', 'Add the slip photo'));
+          return admin.sendFile('/supplier-shipments/${int.tryParse(v['shipmentId'] ?? '') ?? 0}/slips', {
+            'side': v['side'] ?? 'pickup',
+            'weightKg': v['weightKg'] ?? '',
+            'signedByName': v['signedByName'] ?? '',
+            'signedByRole': v['signedByRole'] ?? '',
+            if ((v['slipNumber'] ?? '').isNotEmpty) 'slipNumber': v['slipNumber']!,
+          }, slip!);
+        },
+        onFile: (p) => slip = p,
+      );
     case 'Add factory':
       return _form(context, ref, t, t('مصنع جديد', 'Add factory'), [const _F('name', 'اسم المصنع', 'Factory name'), const _F('contact', 'جهة الاتصال (اختياري)', 'Contact (optional)'), const _F('address', 'العنوان (اختياري)', 'Address (optional)')], (v) => admin.send('/factories', {'name': v['name'], if ((v['contact'] ?? '').isNotEmpty) 'contact': v['contact'], if ((v['address'] ?? '').isNotEmpty) 'address': v['address']}));
     case 'Add material':
@@ -648,10 +676,15 @@ Future<void> _runAct(BuildContext context, WidgetRef ref, Tx t, String act) asyn
   }
 }
 
-Future<void> _pickReceipt(BuildContext ctx, Dio dio, ImageSource source, void Function(String? url, String? error) done) async {
+Future<void> _pickReceipt(BuildContext ctx, Dio dio, ImageSource source, void Function(String? url, String? error) done, {void Function(ScalePhoto photo)? onFile}) async {
   try {
     final p = await takeScalePhoto(source: source);
     if (p == null) return;
+    if (onFile != null) {
+      onFile(p);
+      if (ctx.mounted) done('picked', null);
+      return;
+    }
     final url = await uploadScalePhoto(dio, p);
     if (ctx.mounted) done(url, null);
   } catch (_) {
@@ -659,7 +692,7 @@ Future<void> _pickReceipt(BuildContext ctx, Dio dio, ImageSource source, void Fu
   }
 }
 
-Future<void> _form(BuildContext context, WidgetRef ref, Tx t, String title, List<_F> fields, Future<String?> Function(Map<String, String>) submit) {
+Future<void> _form(BuildContext context, WidgetRef ref, Tx t, String title, List<_F> fields, Future<String?> Function(Map<String, String>) submit, {void Function(ScalePhoto photo)? onFile}) {
   final values = {for (final f in fields) f.key: f.options?.first.$1 ?? f.initial};
   final ctl = {for (final f in fields) if (f.options == null && !f.photo) f.key: TextEditingController(text: f.initial)};
   final dio = ref.read(dioProvider);
@@ -681,12 +714,12 @@ Future<void> _form(BuildContext context, WidgetRef ref, Tx t, String title, List
                     IconButton(
                       tooltip: t('كاميرا', 'Camera'),
                       icon: const Icon(Icons.photo_camera_outlined),
-                      onPressed: busy ? null : () => _pickReceipt(ctx, dio, ImageSource.camera, (u, e) => setState(() {values[f.key] = u ?? values[f.key]!; error = e;})),
+                      onPressed: busy ? null : () => _pickReceipt(ctx, dio, ImageSource.camera, (u, e) => setState(() {values[f.key] = u ?? values[f.key]!; error = e;}), onFile: onFile),
                     ),
                     IconButton(
                       tooltip: t('المعرض', 'Gallery'),
                       icon: const Icon(Icons.photo_library_outlined),
-                      onPressed: busy ? null : () => _pickReceipt(ctx, dio, ImageSource.gallery, (u, e) => setState(() {values[f.key] = u ?? values[f.key]!; error = e;})),
+                      onPressed: busy ? null : () => _pickReceipt(ctx, dio, ImageSource.gallery, (u, e) => setState(() {values[f.key] = u ?? values[f.key]!; error = e;}), onFile: onFile),
                     ),
                   ]),
                 )

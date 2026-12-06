@@ -42,7 +42,7 @@ final adminOpsPages = <AdminPage>[
   ], acts: [c('مسار جديد', 'New route'), c('عربية جديدة', 'Add vehicle'), c('سواق جديد', 'Add driver')]),
   AdminPage('purchases', c('مشتريات الموردين', 'Supplier purchases'), c('شراء بسعر الكيلو، دخول المخزن تلقائي، وبيع بعدها', 'Buy per kg, stock enters the warehouse by itself, then sell'), [
     StatsBlock([(c('شحنات', 'Shipments'), '0', ''), (c('مفتوحة', 'Open'), '0', ''), (c('عقود', 'Contracts'), '0', '')]),
-  ], acts: [c('شراء جديد', 'New purchase')]),
+  ], acts: [c('شراء جديد', 'New purchase'), c('رفع إيصال وزن', 'Upload weigh slip')]),
   AdminPage('shifts', c('الورديات', 'Shifts'), c('كل وردية: السواق، الوقت، والشحنات اللي استلمها. اضغط صف للتفاصيل.', 'Every shift: driver, time and the pickups collected. Click a row for details.'), [
     TableBlock(c('الورديات', 'Shifts'), [c('السواق', 'Driver'), c('التاريخ', 'Date'), c('من', 'From'), c('إلى', 'To'), c('المحطات', 'Stops'), c('الحالة', 'Status')], [2, 1.6, 1, 1, 1.2, 1.4], [
       [c('سواق 1', 'Driver 1'), s('2026-12-05'), s('09:00'), s('15:20'), s('9 / 9'), ok('اتقفلت', 'Closed')],
