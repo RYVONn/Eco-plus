@@ -439,6 +439,7 @@ model MaterialType {
   orderItems OrderItem[]
   prices     MaterialPrice[]
   supplierContracts SupplierContract[]
+  factoryContracts  FactoryContract[]
 
   @@map("material_types")
 }
@@ -538,8 +539,35 @@ model Factory {
   orders FactoryOrder[]
   prices MaterialPrice[]
   supplierShipments SupplierShipment[]
+  contracts FactoryContract[]
 
   @@map("factories")
+}
+
+enum ContractPeriod {
+  weekly
+  monthly
+}
+
+// Regular supply agreed between EcoPlus and a factory. Only an admin creates or ends one; the factory just reads it.
+model FactoryContract {
+  id             Int            @id @default(autoincrement())
+  factoryId      Int
+  materialTypeId Int
+  kgPerPeriod    Decimal        @db.Decimal(12, 3)
+  period         ContractPeriod
+  pricePerKg     Decimal        @db.Decimal(10, 2)
+  startsAt       DateTime
+  endsAt         DateTime?
+  isActive       Boolean        @default(true)
+  notes          String?
+  createdAt      DateTime       @default(now())
+
+  factory      Factory      @relation(fields: [factoryId], references: [id])
+  materialType MaterialType @relation(fields: [materialTypeId], references: [id])
+
+  @@index([factoryId, isActive])
+  @@map("factory_contracts")
 }
 
 model FactoryOrder {

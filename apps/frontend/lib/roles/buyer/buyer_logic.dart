@@ -187,7 +187,18 @@ class BuyerNotifier extends Notifier<BuyerState> {
           invs[i['orderId'] as int] = InvInfo(id: i['id'] as int, number: '${i['number']}', status: '${i['status']}', method: i['paymentMethod'] as String?, proofUrl: i['proofUrl'] as String?, paidAt: DateTime.tryParse('${i['paidAt']}')?.toLocal());
         }
       } catch (_) {}
-      state = state.copyWith(orders: orders, spent: spent, invoices: invs);
+      final contracts = <Contract>[];
+      try {
+        final cres = await dio.get('/factory-contracts', queryParameters: {'limit': 50});
+        for (final k in (((cres.data as Map<String, dynamic>)['items'] ?? const []) as List).cast<Map<String, dynamic>>()) {
+          final name = '${(k['materialType'] as Map<String, dynamic>)['name']}';
+          final weekly = k['period'] == 'weekly';
+          final kg = double.tryParse('${k['kgPerPeriod']}') ?? 0;
+          final price = '${k['pricePerKg']}';
+          contracts.add(Contract('$name · ${weekly ? 'أسبوعي' : 'شهري'}', '$name · ${weekly ? 'weekly' : 'monthly'}', '${bR1(kg)} كجم كل ${weekly ? 'أسبوع' : 'شهر'} · $price جنيه/كجم', '${bR1(kg)} kg per ${weekly ? 'week' : 'month'} · $price EGP/kg', k['isActive'] == true));
+        }
+      } catch (_) {}
+      state = state.copyWith(orders: orders, spent: spent, invoices: invs, contracts: contracts);
     } catch (_) {}
   }
 

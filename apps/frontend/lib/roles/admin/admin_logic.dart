@@ -195,10 +195,47 @@ class AdminNotifier extends Notifier<AdminState> {
     } catch (_) {}
     try {
       final rows = ((await dio.get('/factories', queryParameters: {'limit': 50})).data as Map<String, dynamic>)['items'] as List;
+      final fac = rows.cast<Map<String, dynamic>>().take(20).toList();
+      final mats = ((await dio.get('/materials')).data as List).cast<Map<String, dynamic>>();
+      final matIds = mats.map((m) => '${m['id']} ${m['name']}').join('، ');
+      final facts = <List<(Cell, Cell)>>[];
+      final ops = <List<RowOp>>[];
+      for (final f in fac) {
+        final lines = <(Cell, Cell)>[];
+        final rowOps = <RowOp>[];
+        try {
+          final sm = (await dio.get('/factories/${f['id']}/summary')).data as Map<String, dynamic>;
+          final cs = ((await dio.get('/factory-contracts', queryParameters: {'factoryId': f['id'], 'limit': 50})).data as Map<String, dynamic>)['items'] as List;
+          lines.addAll([
+            (c('الطلبات (مفتوحة)', 'Orders (open)'), s('${sm['orders']} (${sm['openOrders']})')),
+            (c('كجم اتسلّمت', 'Delivered kg'), s('${sm['deliveredKg']}')),
+            (c('اشترى بقيمة', 'Bought for'), s('${sm['boughtAmount']}')),
+            (c('اتدفع', 'Paid'), s('${sm['paidAmount']}')),
+            (c('لسه عليه', 'Still owes'), s('${sm['unpaidAmount']}')),
+          ]);
+          for (final k in cs.cast<Map<String, dynamic>>()) {
+            final on = k['isActive'] == true;
+            final per = k['period'] == 'weekly' ? c('أسبوع', 'week') : c('شهر', 'month');
+            lines.add((c('عقد #${k['id']}${on ? '' : ' (انتهى)'}', 'Contract #${k['id']}${on ? '' : ' (ended)'}'), Cell('${(k['materialType'] as Map<String, dynamic>)['name']} · ${k['kgPerPeriod']} كجم/${per.ar} · ${k['pricePerKg']}', '${(k['materialType'] as Map<String, dynamic>)['name']} · ${k['kgPerPeriod']} kg/${per.en} · ${k['pricePerKg']}')));
+            if (on) rowOps.add(RowOp(c('إنهاء عقد #${k['id']}', 'End contract #${k['id']}'), '/factory-contracts/${k['id']}/end', null, null, 'POST'));
+          }
+        } catch (_) {}
+        for (final period in ['monthly', 'weekly']) {
+          rowOps.add(RowOp(
+            period == 'monthly' ? c('عقد شهري جديد', 'New monthly contract') : c('عقد أسبوعي جديد', 'New weekly contract'),
+            '/factory-contracts',
+            {'factoryId': f['id'], 'period': period, 'startsAt': DateTime.now().toUtc().toIso8601String()},
+            [('materialTypeId', Cell('رقم الخامة ($matIds)', 'Material id ($matIds)'), ''), ('kgPerPeriod', c('الكمية كجم', 'Quantity kg'), ''), ('pricePerKg', c('السعر/كجم', 'Price per kg'), '')],
+            'POST',
+          ));
+        }
+        facts.add(lines);
+        ops.add(rowOps);
+      }
       live['buyers'] = _with('buyers', [
         TableBlock(c('المصانع', 'Factories'), [c('الرقم', 'ID'), c('الاسم', 'Name')], [1.5, 4], [
-          for (final r in rows.cast<Map<String, dynamic>>()) [s('#${r['id']}'), s('${r['name']}')],
-        ]),
+          for (final r in fac) [s('#${r['id']}'), s('${r['name']}')],
+        ], facts: facts, ops: ops),
       ]);
     } catch (_) {}
     try {
@@ -357,9 +394,11 @@ class AdminNotifier extends Notifier<AdminState> {
   Future<String?> act(RowOp op, [Map<String, dynamic>? body]) async {
     try {
       final dio = ref.read(dioProvider);
-      final data = body ?? op.body;
+      final data = op.body == null && body == null ? null : <String, dynamic>{...?op.body, ...?body};
       if (op.method == 'PUT') {
         await dio.put(op.path, data: data);
+      } else if (op.method == 'POST') {
+        data == null ? await dio.post(op.path) : await dio.post(op.path, data: data);
       } else if (op.method == 'DELETE') {
         await dio.delete(op.path);
       } else {
