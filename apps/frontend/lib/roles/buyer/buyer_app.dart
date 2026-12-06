@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:eco_ui/eco_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -568,7 +570,7 @@ class _InvoicePageState extends ConsumerState<_InvoicePage> {
             return;
           }
           final err = await ref.read(buyerProvider.notifier).shareInvoicePdf(inv.id, inv.number);
-          if (err != null && context.mounted) toast(context, err);
+          if (err != null && mounted) toast(context, err);
         }),
       ]),
     );
