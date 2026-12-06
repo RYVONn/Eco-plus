@@ -77,4 +77,25 @@ describe('Expenses and the finance summary', () => {
       total: 250.5,
     });
   });
+
+  it('exports the report for a range of days as a PDF for admins only', async () => {
+    const res = await http()
+      .get('/admin/reports/pdf?from=2031-03-15&to=2031-03-15')
+      .set(as(admin))
+      .buffer(true)
+      .parse((r, cb) => {
+        const chunks: Buffer[] = [];
+        r.on('data', (c: Buffer) => chunks.push(c));
+        r.on('end', () => cb(null, Buffer.concat(chunks)));
+      })
+      .expect(200);
+    expect(res.headers['content-type']).toContain('application/pdf');
+    expect((res.body as Buffer).subarray(0, 5).toString()).toBe('%PDF-');
+    const citizen = await registerCustomer(app);
+    await http().get('/admin/reports/pdf').set(as(citizen.token)).expect(403);
+    await http()
+      .get('/admin/reports/pdf?from=2031-03-16&to=2031-03-15')
+      .set(as(admin))
+      .expect(422);
+  });
 });

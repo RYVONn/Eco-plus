@@ -102,5 +102,5 @@ const adminNav = [
   (Cell('العمليات', 'Operations'), ['overview', 'live', 'pickups', 'drivers', 'warehouse', 'purchases']),
   (Cell('السوق', 'Marketplace'), ['lots', 'orders', 'requests']),
   (Cell('العملاء', 'Accounts'), ['accounts', 'buyers', 'payroll']),
-  (Cell('المالية والنظام', 'Finance and system'), ['finance', 'ledger', 'pricing', 'reports', 'ai', 'support', 'audit', 'settings']),
+  (Cell('المالية والنظام', 'Finance and system'), ['finance', 'receipts', 'ledger', 'pricing', 'reports', 'ai', 'support', 'audit', 'settings']),
 ];

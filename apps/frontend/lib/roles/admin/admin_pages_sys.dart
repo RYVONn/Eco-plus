@@ -28,6 +28,9 @@ final adminSysPages = <AdminPage>[
   AdminPage('finance', c('المالية', 'Finance'), c('الدخل والمصروفات والربح للفترة', 'Income, spending and profit for the period'), [
     StatsBlock([(c('الدخل', 'Income'), '0', ''), (c('المصروفات', 'Costs'), '0', ''), (c('الربح', 'Profit'), '0', '')]),
   ], acts: [c('أضف مصروف', 'Add expense')]),
+  AdminPage('receipts', c('الإيصالات', 'Receipts'), c('إيصالات الوزن بالتاريخ مع QR وكشف حساب العميل', 'Weighing receipts by date with QR and customer statements'), [
+    StatsBlock([(c('إيصالات', 'Receipts'), '0', ''), (c('كجم', 'Kg'), '0', '')]),
+  ], acts: [c('افتح الإيصالات والـQR', 'Open receipts')]),
   AdminPage('payroll', c('المرتبات', 'Payroll'), c('السواقين والموظفين: المستحق والمدفوع', 'Drivers and employees: due and paid'), [
     StatsBlock([(c('المستحق', 'Due'), '0', ''), (c('المدفوع', 'Paid'), '0', ''), (c('المتبقي', 'Remaining'), '0', '')]),
   ]),
