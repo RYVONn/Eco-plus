@@ -990,7 +990,7 @@ class MePage extends ConsumerWidget {
     return Scaffold(
       appBar: RoleBar(title: t('حسابي', 'Profile'), back: false),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Row3(leading: CircleAvatar(radius: 24, backgroundColor: c.primary, child: Text(name.isEmpty ? '?' : name.characters.first, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))), title: name, subtitle: real ? (user?.phone ?? user?.email ?? '') : '10 0000 0000'),
+        Row3(leading: CircleAvatar(radius: 24, backgroundColor: c.primary, child: Text(name.isEmpty ? '?' : name.characters.first, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))), title: name, subtitle: real ? [user?.email, user?.phone].whereType<String>().where((v) => v.isNotEmpty).join('\n') : '10 0000 0000'),
         const SizedBox(height: 12),
         if (!real) ...[
           Row3(leading: const Icon(Icons.place_rounded), title: t('عناويني', 'My addresses'), onTap: () => pushPage(context, const AddrsPage())),

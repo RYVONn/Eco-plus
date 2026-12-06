@@ -38,14 +38,13 @@ void main() {
     expect(ImpactRange.last30.query(now), {'from': '2026-10-29', 'to': '2026-11-28'});
   });
 
-  testWidgets('shows totals, weight-only material and the estimate notice', (tester) async {
+  testWidgets('shows the recycled kg and each material without CO2 or sources', (tester) async {
     await tester.pumpWidget(_host(Impact.fromJson(_json)));
     await tester.pumpAndSettle();
     expect(find.text('17.5'), findsOneWidget);
-    expect(find.textContaining('Weight only'), findsOneWidget);
-    expect(find.textContaining('estimate'), findsWidgets);
-    expect(find.text('This is an estimate, not a measurement'), findsOneWidget);
-    expect(find.textContaining('Example source 2024'), findsOneWidget);
+    expect(find.textContaining('CO'), findsNothing);
+    expect(find.textContaining('estimate'), findsNothing);
+    expect(find.textContaining('Example source 2024'), findsNothing);
     expect(find.text('Download PDF statement'), findsNothing);
   });
 
