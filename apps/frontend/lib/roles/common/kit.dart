@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/strings.dart';
+import '../../core/session.dart';
 
 /// Picks the Arabic or English text for the current language.
 class Tx {
@@ -45,6 +46,7 @@ class RoleBar extends ConsumerWidget implements PreferredSizeWidget {
       actions: [
         ...actions,
         TextButton(onPressed: ref.read(arabicProvider.notifier).toggle, child: Text(s.language)),
+        if (!back) IconButton(tooltip: s.ar ? 'تسجيل خروج' : 'Sign out', icon: const Icon(Icons.logout_rounded), onPressed: () => ref.read(sessionProvider.notifier).logout()),
       ],
     );
   }

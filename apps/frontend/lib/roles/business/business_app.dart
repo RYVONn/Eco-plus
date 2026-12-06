@@ -223,8 +223,9 @@ class _HomePage extends ConsumerWidget {
             padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(gradient: EcoColors.canopyGradient, borderRadius: BorderRadius.circular(kRadius)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(t('خامات اتحولت', 'Recycled'), style: const TextStyle(color: EcoColors.onCanopy)),
-              Text(_kg(t, s.weighedKg), style: Theme.of(context).textTheme.displaySmall?.copyWith(color: EcoColors.bloom)),
+              Text(t('مستحقاتك', 'You are owed'), style: const TextStyle(color: EcoColors.onCanopy)),
+              Text(_egp(t, double.tryParse('${ref.watch(bizPayoutsProvider).value?['dueEgp'] ?? 0}') ?? 0), style: Theme.of(context).textTheme.displaySmall?.copyWith(color: EcoColors.bloom)),
+              Text('${t('اتدفع لحد دلوقتي', 'Paid so far')}: ${_egp(t, double.tryParse('${ref.watch(bizPayoutsProvider).value?['paidEgp'] ?? 0}') ?? 0)}', style: const TextStyle(color: EcoColors.onCanopy)),
               const SizedBox(height: 14),
               SizedBox(width: double.infinity, child: FilledButton(onPressed: () => pushPage(context, const _ScanPage()), style: FilledButton.styleFrom(backgroundColor: EcoColors.bloom, foregroundColor: const Color(0xFF0D2B22)), child: Text(t('بيع', 'Sell')))),
             ]),
@@ -1225,6 +1226,18 @@ class _MorePage extends ConsumerWidget {
       appBar: RoleBar(title: t('المزيد', 'More'), back: false),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         if (real) ...[
+          Builder(builder: (context) {
+            final u = ref.watch(sessionProvider).value;
+            final name = u?.name ?? '';
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row3(
+                leading: CircleAvatar(radius: 24, backgroundColor: c.primary, child: Text(name.isEmpty ? '?' : name.characters.first, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
+                title: name,
+                subtitle: [u?.email, u?.phone].whereType<String>().where((v) => v.isNotEmpty).join(' · '),
+              ),
+            );
+          }),
           item(Icons.bar_chart_rounded, t('أثري', 'My impact'), Scaffold(appBar: RoleBar(title: t('أثري', 'My impact')), body: ImpactView(t: t.call, onFirstScan: () => Navigator.of(context).pop()))),
           item(Icons.receipt_long_rounded, t('الإيصالات', 'Receipts'), const ReceiptsPage()),
           item(Icons.notifications_rounded, t('الإشعارات', 'Notifications'), const NotifsPage()),

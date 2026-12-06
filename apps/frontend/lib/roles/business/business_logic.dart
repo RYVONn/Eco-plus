@@ -129,6 +129,9 @@ class BizState {
       );
 }
 
+/// What the cafe is owed and was paid for its cash pickups.
+final bizPayoutsProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) async => (await ref.watch(dioProvider).get('/me/payouts', queryParameters: {'limit': 1})).data as Map<String, dynamic>);
+
 final businessProvider = NotifierProvider<BusinessNotifier, BizState>(BusinessNotifier.new);
 
 int? materialSlot(String name) {
