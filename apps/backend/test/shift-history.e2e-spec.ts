@@ -100,7 +100,7 @@ describe('Shift history', () => {
     await http()
       .post(`/shipments/${a.id}/weigh`)
       .set(as(driver.token))
-      .send({ actualWeightKg: 7.5, accepted: true, materialTypeId: petId })
+      .send({ scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 7.5, accepted: true, materialTypeId: petId })
       .expect(201);
 
     const running = (

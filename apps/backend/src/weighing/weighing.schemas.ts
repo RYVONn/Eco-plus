@@ -10,6 +10,7 @@ export const weighSchema = z
   .object({
     materialTypeId: z.number().int().positive().optional(),
     actualWeightKg: weight,
+    scalePhotoUrl: z.string().regex(/^\/uploads\/[a-f0-9]{32}\.(png|jpg|jpeg)$/, 'Take a photo of the scale first and send the url you got back'),
     grade: z.string().trim().toUpperCase().min(1).max(10).optional(),
     accepted: z.boolean(),
     rejectReason: z.string().trim().min(3).max(200).optional(),

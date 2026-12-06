@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api.dart';
+import '../../features/staff/scale_photo.dart';
 import '../../core/session.dart';
 
 /// Materials as in the design. Factors and prices are placeholders until real quotes exist.
@@ -98,6 +99,12 @@ class EmpState {
       EmpState(ships: ships ?? this.ships, batches: batches ?? this.batches, ledger: ledger ?? this.ledger, shiftClosed: shiftClosed ?? this.shiftClosed);
 }
 
+typedef Json = Map<String, dynamic>;
+
+final employeeProfileProvider = FutureProvider.autoDispose<Json>((ref) async => (await ref.watch(dioProvider).get('/employee/me')).data as Json);
+
+final employeeShiftsProvider = FutureProvider.autoDispose<List<Json>>((ref) async => (((await ref.watch(dioProvider).get('/employee/shifts', queryParameters: {'limit': 30})).data as Json)['items'] as List).cast<Json>());
+
 final employeeProvider = NotifierProvider<EmployeeNotifier, EmpState>(EmployeeNotifier.new);
 
 class EmployeeNotifier extends Notifier<EmpState> {
@@ -184,13 +191,15 @@ class EmployeeNotifier extends Notifier<EmpState> {
   }
 
   /// Real weigh: the backend takes one material per shipment. Returns an error message or null.
-  Future<String?> weighReal(int id, List<double> weights, {String? grade}) async {
+  Future<String?> weighReal(int id, List<double> weights, {String? grade, ScalePhoto? photo}) async {
+    if (photo == null) return 'صوّر شاشة الميزان الأول.';
     final used = [for (var i = 0; i < weights.length; i++) if (weights[i] > 0) i];
     if (used.length != 1) return 'الشحنة الحقيقية بتتوزن على خامة واحدة. ادخل وزن خامة واحدة بس.';
     final matId = _matIds[used.first];
     if (matId == null) return 'الخامة دي مش موجودة في الباك إند.';
     try {
-      await ref.read(dioProvider).post('/shipments/$id/weigh', data: {'materialTypeId': matId, 'actualWeightKg': double.parse(weights[used.first].toStringAsFixed(3)), 'accepted': true, 'grade': ?grade});
+      final url = await uploadScalePhoto(ref.read(dioProvider), photo);
+      await ref.read(dioProvider).post('/shipments/$id/weigh', data: {'scalePhotoUrl': url, 'materialTypeId': matId, 'actualWeightKg': double.parse(weights[used.first].toStringAsFixed(3)), 'accepted': true, 'grade': ?grade});
       await refresh();
       return null;
     } catch (e) {
@@ -198,9 +207,11 @@ class EmployeeNotifier extends Notifier<EmpState> {
     }
   }
 
-  Future<String?> rejectReal(int id, String reason) async {
+  Future<String?> rejectReal(int id, String reason, {ScalePhoto? photo}) async {
+    if (photo == null) return 'صوّر الشحنة الأول.';
     try {
-      await ref.read(dioProvider).post('/shipments/$id/weigh', data: {'actualWeightKg': 0, 'accepted': false, 'rejectReason': reason});
+      final url = await uploadScalePhoto(ref.read(dioProvider), photo);
+      await ref.read(dioProvider).post('/shipments/$id/weigh', data: {'scalePhotoUrl': url, 'actualWeightKg': 0.001, 'accepted': false, 'rejectReason': reason});
       await refresh();
       return null;
     } catch (e) {

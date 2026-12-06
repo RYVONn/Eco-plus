@@ -37,12 +37,12 @@ describe('QA scenarios', () => {
     const business = await registerCustomer(app, 'business');
     const stockBefore = (await prisma.batch.aggregate({ _sum: { weightKg: true } }))._sum.weightKg;
 
-    const rejected = await weighBag(business, { materialTypeId: pet.id, actualWeightKg: 80, accepted: false, rejectReason: 'Contaminated with food waste' });
+    const rejected = await weighBag(business, { materialTypeId: pet.id, scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 80, accepted: false, rejectReason: 'Contaminated with food waste' });
     expect(rejected.status).toBe(201);
     expect(rejected.body.pointsAwarded ?? 0).toBe(0);
     expect((await prisma.batch.aggregate({ _sum: { weightKg: true } }))._sum.weightKg?.toString()).toBe(stockBefore?.toString());
 
-    const accepted = await weighBag(business, { materialTypeId: pet.id, actualWeightKg: 120, accepted: true });
+    const accepted = await weighBag(business, { materialTypeId: pet.id, scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 120, accepted: true });
     expect(accepted.status).toBe(201);
     expect(await prisma.pointsLedger.count({ where: { userId: business.id } })).toBe(0);
     expect((await prisma.batch.aggregate({ _sum: { weightKg: true } }))._sum.weightKg?.toNumber()).toBeCloseTo((stockBefore?.toNumber() ?? 0) + 120, 3);
@@ -54,7 +54,7 @@ describe('QA scenarios', () => {
     await prisma.citizenProfile.update({ where: { userId: citizen.id }, data: { totalPoints: silver.minPoints, levelId: silver.id } });
     const factor = Number(pet.pointFactor);
     try {
-      const first = await weighBag(citizen, { materialTypeId: pet.id, actualWeightKg: 10, accepted: true });
+      const first = await weighBag(citizen, { materialTypeId: pet.id, scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 10, accepted: true });
       expect(first.status).toBe(201);
       expect(first.body.pointsAwarded).toBe(Math.round(10 * factor * Number(silver.multiplier)));
       const earned = await prisma.pointsLedger.findFirstOrThrow({ where: { userId: citizen.id } });
@@ -62,7 +62,7 @@ describe('QA scenarios', () => {
       await http().patch(`/admin/levels/${silver.id}`).set(as(admin)).send({ multiplier: 1.2 }).expect(200);
       expect((await prisma.pointsLedger.findUniqueOrThrow({ where: { id: earned.id } })).points).toBe(earned.points);
 
-      const second = await weighBag(citizen, { materialTypeId: pet.id, actualWeightKg: 10, accepted: true });
+      const second = await weighBag(citizen, { materialTypeId: pet.id, scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 10, accepted: true });
       expect(second.body.pointsAwarded).toBe(Math.round(10 * factor * 1.2));
     } finally {
       await prisma.level.update({ where: { id: silver.id }, data: { multiplier: silver.multiplier } });

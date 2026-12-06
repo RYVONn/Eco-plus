@@ -237,6 +237,7 @@ class _LotPage extends ConsumerWidget {
         ).fadeUp(),
         const SizedBox(height: 12),
         for (final r in specs) Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(children: [Expanded(child: Text(r.$1, style: TextStyle(color: context.eco.inkSoft))), Text(r.$2, style: Theme.of(context).textTheme.titleSmall)])),
+        Padding(padding: const EdgeInsets.only(top: 6), child: Text(t('الجودة: ممتازة نضيفة وجافة ومفروزة، جيدة فيها شوائب قليلة، مقبولة محتاجة فرز، ضعيفة متّسخة أو مبلولة.', 'Grade: excellent is clean, dry and sorted; good has few impurities; fair needs sorting; poor is dirty or wet.'), style: TextStyle(color: context.eco.inkSoft))),
         const SizedBox(height: 4),
         Text(t('كل دفعة اتفرزت واتوزنت عندنا. الوزن النهائي هو المعتمد.', 'Every lot is sorted and weighed by us. The final weight is the one billed.'), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: context.eco.inkSoft)),
         const SizedBox(height: 16),

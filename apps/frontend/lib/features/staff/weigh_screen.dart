@@ -9,6 +9,7 @@ import '../../roles/common/qr_camera.dart';
 import '../../roles/common/ship_receipt.dart' show AuthPhoto, PhotoStrip, photoList, photoTypes;
 import '../../widgets/brand.dart';
 import '../../widgets/common.dart';
+import 'scale_photo.dart';
 
 typedef Json = Map<String, dynamic>;
 
@@ -45,6 +46,7 @@ class _WeighScreenState extends ConsumerState<WeighScreen> {
   final _grade = TextEditingController(text: 'A');
   final _reason = TextEditingController();
   Json? _shipment;
+  ScalePhoto? _photo;
   int? _materialId;
   bool _accept = true;
   bool _busy = false;
@@ -133,7 +135,11 @@ class _WeighScreenState extends ConsumerState<WeighScreen> {
         } else if (_reason.text.trim().length < 3) {
           throw _Invalid(ar ? 'اكتب سبب الرفض' : 'Give a reason for rejecting');
         }
+        final photo = _photo;
+        if (photo == null) throw _Invalid(ar ? 'صوّر شاشة الميزان الأول' : 'Photograph the scale display first');
+        final scaleUrl = await uploadScalePhoto(ref.read(dioProvider), photo);
         await ref.read(dioProvider).post('/shipments/${_shipment!['id']}/weigh', data: {
+          'scalePhotoUrl': scaleUrl,
           'actualWeightKg': kg ?? 0.001,
           'accepted': _accept,
           if (_accept) 'materialTypeId': _materialId,
@@ -166,6 +172,7 @@ class _WeighScreenState extends ConsumerState<WeighScreen> {
         _weight.clear();
         _reason.clear();
         _materialId = null;
+        _photo = null;
         _accept = true;
         _error = null;
       });
@@ -247,6 +254,11 @@ class _WeighScreenState extends ConsumerState<WeighScreen> {
                     materialId: _materialId,
                     weight: _weight,
                     grade: _grade,
+                    photo: _photo,
+                    onPhoto: () async {
+                      final p = await takeScalePhoto();
+                      if (p != null && mounted) setState(() => _photo = p);
+                    },
                     reason: _reason,
                     onAccept: (v) => setState(() => _accept = v),
                     onMaterial: (v) => setState(() => _materialId = v),
@@ -293,13 +305,15 @@ class _Pending extends ConsumerWidget {
 }
 
 class _Form extends ConsumerWidget {
-  const _Form({required this.s, required this.accept, required this.busy, required this.materialId, required this.weight, required this.grade, required this.reason, required this.onAccept, required this.onMaterial, required this.onSave});
+  const _Form({required this.s, required this.accept, required this.busy, required this.materialId, required this.weight, required this.grade, required this.photo, required this.onPhoto, required this.reason, required this.onAccept, required this.onMaterial, required this.onSave});
   final S s;
   final bool accept;
   final bool busy;
   final int? materialId;
   final TextEditingController weight;
   final TextEditingController grade;
+  final ScalePhoto? photo;
+  final VoidCallback onPhoto;
   final TextEditingController reason;
   final ValueChanged<bool> onAccept;
   final ValueChanged<int?> onMaterial;
@@ -317,6 +331,12 @@ class _Form extends ConsumerWidget {
       const SizedBox(height: 16),
       TextField(controller: weight, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: s.weightKg)),
       const SizedBox(height: 12),
+      OutlinedButton.icon(
+        onPressed: busy ? null : onPhoto,
+        icon: Icon(photo == null ? Icons.photo_camera_rounded : Icons.check_circle_rounded),
+        label: Text(photo == null ? (s.ar ? 'صوّر شاشة الميزان (إجباري)' : 'Photograph the scale display (required)') : (s.ar ? 'صورة الميزان اتحفظت، اضغط للتغيير' : 'Scale photo ready, tap to retake')),
+      ),
+      const SizedBox(height: 12),
       if (accept) ...[
         materials.when(
           data: (list) => DropdownButtonFormField<int>(
@@ -329,7 +349,16 @@ class _Form extends ConsumerWidget {
           error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(materialsProvider)),
         ),
         const SizedBox(height: 12),
-        TextField(controller: grade, textCapitalization: TextCapitalization.characters, decoration: InputDecoration(labelText: s.grade)),
+        DropdownButtonFormField<String>(
+          initialValue: grades.any((g) => g.$1 == grade.text) ? grade.text : 'A',
+          decoration: InputDecoration(labelText: s.grade),
+          items: [for (final g in grades) DropdownMenuItem(value: g.$1, child: Text(s.ar ? g.$2 : g.$3))],
+          onChanged: (v) => grade.text = v ?? 'A',
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(s.ar ? 'ممتازة: نضيفة وجافة ومفروزة. جيدة: شوائب قليلة. مقبولة: محتاجة فرز. ضعيفة: متّسخة أو مبلولة.' : 'Excellent: clean, dry, sorted. Good: few impurities. Fair: needs sorting. Poor: dirty or wet.', style: Theme.of(context).textTheme.bodySmall),
+        ),
       ] else
         TextField(controller: reason, decoration: InputDecoration(labelText: s.rejectReason)),
       const SizedBox(height: 20),

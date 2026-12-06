@@ -29,7 +29,7 @@ describe('Points or cash for business pickups', () => {
     expect(pickup.status).toBe(201);
     const id = pickup.body.shipment.id;
     await http().post(`/shipments/${id}/collect`).set(as(employee)).expect(200);
-    const res = await http().post(`/shipments/${id}/weigh`).set(as(employee)).send({ materialTypeId: petId, actualWeightKg: 10, accepted: true }).expect(201);
+    const res = await http().post(`/shipments/${id}/weigh`).set(as(employee)).send({ materialTypeId: petId, scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 10, accepted: true }).expect(201);
     return { pickup: pickup.body, res: res.body };
   }
 

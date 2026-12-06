@@ -65,14 +65,14 @@ describe('Field role: a driver weighs at the customer', () => {
     // The weigh screen lists the materials before the driver can pick one.
     await http().get('/materials').set(as(token)).expect(200);
 
-    await http().post(`/shipments/${shipment.id}/weigh`).set(as(token)).send({ actualWeightKg: 5, accepted: true, materialTypeId: petId }).expect(409);
+    await http().post(`/shipments/${shipment.id}/weigh`).set(as(token)).send({ scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 5, accepted: true, materialTypeId: petId }).expect(409);
     await http().post(`/driver/stops/${shipment.id}/collect`).set(as(token)).send({ handoverCode: code }).expect(200);
 
-    const weigh = await http().post(`/shipments/${shipment.id}/weigh`).set(as(token)).send({ actualWeightKg: 5, accepted: true, materialTypeId: petId }).expect(201);
+    const weigh = await http().post(`/shipments/${shipment.id}/weigh`).set(as(token)).send({ scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 5, accepted: true, materialTypeId: petId }).expect(201);
     expect(weigh.body.pointsAwarded).toBeGreaterThan(0);
     expect((await prisma.weighingRecord.findUniqueOrThrow({ where: { id: weigh.body.weighing.id } })).employeeId).toBe(driverId);
 
-    const again = await http().post(`/shipments/${shipment.id}/weigh`).set(as(token)).send({ actualWeightKg: 5, accepted: true, materialTypeId: petId }).expect(200);
+    const again = await http().post(`/shipments/${shipment.id}/weigh`).set(as(token)).send({ scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 5, accepted: true, materialTypeId: petId }).expect(200);
     expect(again.body.replay).toBe(true);
 
     const receipts = await http().get('/receipts').set(as(customer.token)).expect(200);
@@ -82,6 +82,6 @@ describe('Field role: a driver weighs at the customer', () => {
   it('keeps the other rules: a driver cannot skip the code, a customer cannot weigh', async () => {
     const { token, customer, shipment } = await driverOnRoute();
     await http().post(`/shipments/${shipment.id}/collect`).set(as(token)).expect(403);
-    await http().post(`/shipments/${shipment.id}/weigh`).set(as(customer.token)).send({ actualWeightKg: 5, accepted: true, materialTypeId: petId }).expect(403);
+    await http().post(`/shipments/${shipment.id}/weigh`).set(as(customer.token)).send({ scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 5, accepted: true, materialTypeId: petId }).expect(403);
   });
 });

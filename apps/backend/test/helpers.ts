@@ -101,7 +101,7 @@ export async function bagToWeighed(
   const weigh = await request(app.getHttpServer())
     .post(`/shipments/${shipmentId}/weigh`)
     .set(auth)
-    .send({ materialTypeId, actualWeightKg: 10, accepted: true })
+    .send({ materialTypeId, scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 10, accepted: true })
     .expect(201);
   return { scan: scan as { id: number; imageUrl: string }, shipmentId, weighingId: weigh.body.weighing.id as number, weigh: weigh.body };
 }

@@ -105,7 +105,7 @@ describe('AI scans, training consent and AI reports', () => {
       const pickup = await http().post('/pickup-requests').set(as(c.token)).send({ scanId: scan.body.id }).expect(201);
       const shipmentId = pickup.body.shipment.id as number;
       await http().post(`/shipments/${shipmentId}/collect`).set(as(employee)).expect(200);
-      await http().post(`/shipments/${shipmentId}/weigh`).set(as(employee)).send({ materialTypeId, actualWeightKg: kg, accepted: true }).expect(201);
+      await http().post(`/shipments/${shipmentId}/weigh`).set(as(employee)).send({ materialTypeId, scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: kg, accepted: true }).expect(201);
       return scan.body as { id: number };
     }
 

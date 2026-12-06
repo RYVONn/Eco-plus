@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../app/strings.dart' show arabicProvider;
+import '../../core/api.dart';
 import '../../core/session.dart';
+import '../../features/staff/scale_photo.dart';
 import '../common/kit.dart';
 import '../common/qr_camera.dart';
 import 'employee_logic.dart';
@@ -274,10 +277,12 @@ class WeighPage extends ConsumerStatefulWidget {
 class _WeighPageState extends ConsumerState<WeighPage> {
   late final List<double> _w = [...ref.read(employeeProvider).byId(widget.id)!.est];
   bool _photo = false;
+  ScalePhoto? _scale;
 
   @override
   Widget build(BuildContext context) {
     final t = ref.watch(txProvider);
+    final real = ref.read(employeeProvider.notifier).isReal;
     final ship = ref.watch(employeeProvider).byId(widget.id)!;
     final c = context.eco;
     final total = totalKg(_w);
@@ -307,9 +312,12 @@ class _WeighPageState extends ConsumerState<WeighPage> {
             ),
           ),
         Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text('${t('الإجمالي', 'Total')}: ${fmt(total)} ${t('كجم', 'kg')}', style: Theme.of(context).textTheme.titleLarge)),
-        PhotoSlot(taken: _photo, onTap: () => setState(() => _photo = !_photo), takeLabel: t('صوّر الميزان بالوزن', 'Photograph the scale reading'), doneLabel: t('صورة الميزان اتحفظت ✓', 'Scale photo saved ✓')),
+        PhotoSlot(taken: real ? _scale != null : _photo, onTap: real ? () async {
+          final p = await takeScalePhoto();
+          if (p != null && mounted) setState(() => _scale = p);
+        } : () => setState(() => _photo = !_photo), takeLabel: t('صوّر الميزان بالوزن', 'Photograph the scale reading'), doneLabel: t('صورة الميزان اتحفظت ✓', 'Scale photo saved ✓')),
         const SizedBox(height: 16),
-        BigButton(t('التالي', 'Next'), onTap: _photo && total > 0 ? () => _push(context, ConfirmPage(widget.id, [..._w])) : null),
+        BigButton(t('التالي', 'Next'), onTap: (real ? _scale != null : _photo) && total > 0 ? () => _push(context, ConfirmPage(widget.id, [..._w], photo: _scale)) : null),
         const SizedBox(height: 10),
         BigButton(t('ارفض', 'Reject'), outlined: true, danger: true, onTap: () => _push(context, RejectPage(widget.id))),
       ]),
@@ -320,9 +328,10 @@ class _WeighPageState extends ConsumerState<WeighPage> {
 // ---------------------------------------------------------------- confirm and done
 
 class ConfirmPage extends ConsumerWidget {
-  const ConfirmPage(this.id, this.weights, {super.key});
+  const ConfirmPage(this.id, this.weights, {super.key, this.photo});
   final int id;
   final List<double> weights;
+  final ScalePhoto? photo;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -358,7 +367,7 @@ class ConfirmPage extends ConsumerWidget {
         BigButton(t('احفظ الوزن', 'Save weights'), onTap: () async {
           final n = ref.read(employeeProvider.notifier);
           if (n.isReal) {
-            final err = await n.weighReal(id, weights);
+            final err = await n.weighReal(id, weights, photo: photo);
             if (!context.mounted) return;
             if (err != null) {
               toast(context, err);
@@ -419,6 +428,7 @@ class RejectPage extends ConsumerStatefulWidget {
 class _RejectPageState extends ConsumerState<RejectPage> {
   int _reason = -1;
   bool _photo = false;
+  ScalePhoto? _shot;
 
   @override
   Widget build(BuildContext context) {
@@ -444,12 +454,15 @@ class _RejectPageState extends ConsumerState<RejectPage> {
             ),
           ),
         const SizedBox(height: 8),
-        PhotoSlot(taken: _photo, onTap: () => setState(() => _photo = !_photo), takeLabel: t('صوّر المشكلة', 'Photograph the issue'), doneLabel: t('اتصوّرت ✓', 'Photo added ✓')),
+        PhotoSlot(taken: ref.read(employeeProvider.notifier).isReal ? _shot != null : _photo, onTap: ref.read(employeeProvider.notifier).isReal ? () async {
+          final p = await takeScalePhoto();
+          if (p != null && mounted) setState(() => _shot = p);
+        } : () => setState(() => _photo = !_photo), takeLabel: t('صوّر المشكلة', 'Photograph the issue'), doneLabel: t('اتصوّرت ✓', 'Photo added ✓')),
         const SizedBox(height: 20),
-        BigButton(t('أكّد الرفض', 'Confirm rejection'), danger: true, onTap: _reason >= 0 && _photo ? () async {
+        BigButton(t('أكّد الرفض', 'Confirm rejection'), danger: true, onTap: _reason >= 0 && (ref.read(employeeProvider.notifier).isReal ? _shot != null : _photo) ? () async {
           final n = ref.read(employeeProvider.notifier);
           if (n.isReal) {
-            final err = await n.rejectReal(widget.id, reasons[_reason]);
+            final err = await n.rejectReal(widget.id, reasons[_reason], photo: _shot);
             if (!context.mounted) return;
             if (err != null) {
               toast(context, err);
@@ -621,11 +634,68 @@ class StockPage extends ConsumerWidget {
   }
 }
 
+class _RealShiftPage extends ConsumerWidget {
+  const _RealShiftPage();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = ref.watch(txProvider);
+    final c = context.eco;
+    final me = ref.watch(employeeProfileProvider);
+    final hist = ref.watch(employeeShiftsProvider);
+    String hm(Object? iso) {
+      final d = DateTime.tryParse('$iso')?.toLocal();
+      if (d == null) return '—';
+      String two(int n) => n.toString().padLeft(2, '0');
+      return '${d.year}-${two(d.month)}-${two(d.day)} ${two(d.hour)}:${two(d.minute)}';
+    }
+
+    Future<void> run(String path) async {
+      try {
+        await ref.read(dioProvider).post(path);
+      } catch (e) {
+        if (context.mounted) toast(context, ApiError.from(e).text(ar: ref.read(arabicProvider)));
+      }
+      ref.invalidate(employeeProfileProvider);
+      ref.invalidate(employeeShiftsProvider);
+    }
+
+    final open = me.value?['openShift'] != null;
+    return Scaffold(
+      appBar: RoleBar(title: t('الوردية', 'Shift')),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        EcoCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(open ? t('الوردية شغالة من ${hm(me.value!['openShift']['startedAt'])}', 'Shift open since ${hm(me.value!['openShift']['startedAt'])}') : t('مفيش وردية مفتوحة', 'No open shift'), style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 12),
+            BigButton(open ? t('اقفل الوردية', 'Close shift') : t('افتح وردية', 'Open shift'), onTap: me.isLoading ? null : () => run(open ? '/employee/shifts/end' : '/employee/shifts/start')),
+          ]),
+        ),
+        SectionLabel(t('سجل الورديات', 'Shift history')),
+        hist.when(
+          data: (rows) => rows.isEmpty
+              ? Text(t('لسه مفيش ورديات.', 'No shifts yet.'), style: TextStyle(color: c.inkSoft))
+              : Column(children: [
+                  for (final r in rows)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row3(title: hm(r['startedAt']), subtitle: '${t('لحد', 'To')} ${r['endedAt'] == null ? t('شغالة', 'open') : hm(r['endedAt'])} · ${r['bags']} ${t('شنطة', 'bags')} · ${fmt((r['kg'] as num).toDouble())} ${t('كجم', 'kg')}'),
+                    ),
+                ]),
+          loading: () => const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
+          error: (e, _) => Text(t('مقدرناش نحمّل الورديات.', 'Could not load shifts.'), style: TextStyle(color: c.danger)),
+        ),
+      ]),
+    );
+  }
+}
+
 class ShiftPage extends ConsumerWidget {
   const ShiftPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.read(employeeProvider.notifier).isReal) return const _RealShiftPage();
     final t = ref.watch(txProvider);
     final st = ref.watch(employeeProvider);
     final c = context.eco;
@@ -684,14 +754,32 @@ class MePage extends ConsumerWidget {
     final t = ref.watch(txProvider);
     final user = ref.watch(sessionProvider).value;
     final c = context.eco;
+    final real = ref.read(employeeProvider.notifier).isReal;
+    final p = real ? ref.watch(employeeProfileProvider).value : null;
+    final stats = p?['stats'] as Map<String, dynamic>?;
+    String day(Object? iso) => '$iso'.length >= 10 ? '$iso'.substring(0, 10) : '—';
     return Scaffold(
       appBar: RoleBar(title: t('حسابي', 'Profile'), back: false),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Row3(
           leading: CircleAvatar(radius: 24, backgroundColor: c.primary, child: Text(t('م', 'E'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
           title: user?.name ?? t('موظف 1', 'Employee 1'),
-          subtitle: t('موظف مخزن', 'Warehouse employee'),
+          subtitle: p == null ? t('موظف مخزن', 'Warehouse employee') : '${p['position']} · ${p['warehouse']}',
         ),
+        if (p != null) ...[
+          const SizedBox(height: 8),
+          Row3(leading: const Icon(Icons.alternate_email_rounded), title: '${p['email'] ?? p['phone'] ?? '—'}', subtitle: t('تاريخ التعيين ${day(p['hiredAt'])}', 'Hired ${day(p['hiredAt'])}')),
+          if (stats != null) ...[
+            const SizedBox(height: 8),
+            Row(children: [
+              Kpi(value: '${stats['bagsToday']}', label: t('شنط النهارده', 'bags today')),
+              const SizedBox(width: 10),
+              Kpi(value: fmt((stats['kgTotal'] as num).toDouble()), label: t('كجم الإجمالي', 'kg in total')),
+              const SizedBox(width: 10),
+              Kpi(value: '${stats['shifts']}', label: t('ورديات', 'shifts')),
+            ]),
+          ],
+        ],
         const SizedBox(height: 14),
         Row3(leading: const Icon(Icons.history_rounded), title: t('السجل', 'History'), onTap: () => _push(context, const HistoryPage())),
         const SizedBox(height: 8),

@@ -6,6 +6,7 @@ import 'package:printing/printing.dart';
 
 import '../../core/api.dart';
 import '../../core/session.dart';
+import '../../features/staff/scale_photo.dart' show gradeName;
 import '../business/business_logic.dart' show materialSlot;
 
 /// Lots and prices are design placeholders until real quotes exist.
@@ -161,7 +162,7 @@ class BuyerNotifier extends Notifier<BuyerState> {
         final name = '${it['material']}';
         final grade = it['grade'] as String?;
         _lotKeys[n] = (materialTypeId: it['materialTypeId'] as int, grade: grade);
-        built.add(Lot(n, materialSlot(name) ?? 0, name, name, grade ?? '—', grade ?? '—', '—', '—', double.tryParse('${it['availableKg']}') ?? 0, double.tryParse('${it['pricePerKg']}') ?? 0, 1));
+        built.add(Lot(n, materialSlot(name) ?? 0, name, name, gradeName(grade, ar: true), gradeName(grade, ar: false), '—', '—', double.tryParse('${it['availableKg']}') ?? 0, double.tryParse('${it['pricePerKg']}') ?? 0, 1));
       }
       lots = built;
       final ores = await dio.get('/orders', queryParameters: {'limit': 50});
