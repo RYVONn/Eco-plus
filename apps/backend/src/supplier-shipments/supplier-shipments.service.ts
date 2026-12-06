@@ -31,6 +31,9 @@ export class SupplierShipmentsService {
     if (dto.factoryId && !(await this.prisma.factory.findUnique({ where: { id: dto.factoryId } }))) {
       throw new UnprocessableEntityException({ code: 'factory_not_found', message: 'Factory not found.' });
     }
+    if (dto.warehouseId && !(await this.prisma.warehouse.findUnique({ where: { id: dto.warehouseId } }))) {
+      throw new UnprocessableEntityException({ code: 'warehouse_not_found', message: 'Warehouse not found.' });
+    }
     if (dto.driverId && !(await this.prisma.driver.findUnique({ where: { userId: dto.driverId } }))) {
       throw new UnprocessableEntityException({ code: 'driver_not_found', message: 'Driver not found.' });
     }

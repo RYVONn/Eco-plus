@@ -583,6 +583,19 @@ Future<void> _runAct(BuildContext context, WidgetRef ref, Tx t, String act) asyn
         ],
         (v) => admin.send('/admin/tips', {'title': v['title'], 'body': v['body'], 'audience': v['audience'], 'notify': v['notify'] == 'yes'}),
       );
+    case 'New purchase':
+      return _form(
+        context,
+        ref,
+        t,
+        t('شراء جديد من مورد', 'New purchase from a supplier'),
+        [
+          const _F('contractId', 'رقم العقد (من جدول العقود)', 'Contract number (from the contracts table)', number: true),
+          const _F('warehouseId', 'رقم المخزن اللي هيدخله', 'Warehouse number it goes into', number: true),
+          const _F('plannedDate', 'تاريخ الاستلام (YYYY-MM-DD)', 'Pickup date (YYYY-MM-DD)'),
+        ],
+        (v) => admin.send('/supplier-shipments', {'contractId': int.tryParse(v['contractId'] ?? ''), 'warehouseId': int.tryParse(v['warehouseId'] ?? ''), 'plannedDate': '${v['plannedDate']}T08:00:00Z'}),
+      );
     case 'Add factory':
       return _form(context, ref, t, t('مصنع جديد', 'Add factory'), [const _F('name', 'اسم المصنع', 'Factory name'), const _F('contact', 'جهة الاتصال (اختياري)', 'Contact (optional)'), const _F('address', 'العنوان (اختياري)', 'Address (optional)')], (v) => admin.send('/factories', {'name': v['name'], if ((v['contact'] ?? '').isNotEmpty) 'contact': v['contact'], if ((v['address'] ?? '').isNotEmpty) 'address': v['address']}));
     case 'Add material':

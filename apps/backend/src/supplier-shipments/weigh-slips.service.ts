@@ -62,7 +62,10 @@ export class WeighSlipsService {
           },
         });
         if (dto.side === 'pickup') {
-          await tx.supplierShipment.update({ where: { id: shipmentId }, data: { status: 'weighed_at_pickup' } });
+          const contract = await tx.supplierContract.findUniqueOrThrow({ where: { id: fresh.contractId } });
+          // Bought into a warehouse: the weighed goods enter stock now, no manual step.
+          const batch = fresh.warehouseId ? await tx.batch.create({ data: { warehouseId: fresh.warehouseId, materialTypeId: contract.materialTypeId, weightKg: dto.weightKg, grade: 'A' } }) : null;
+          await tx.supplierShipment.update({ where: { id: shipmentId }, data: { status: 'weighed_at_pickup', ...(batch ? { stockBatchId: batch.id } : {}) } });
         } else {
           await this.applyTolerance(tx, user, shipmentId, weight);
         }
