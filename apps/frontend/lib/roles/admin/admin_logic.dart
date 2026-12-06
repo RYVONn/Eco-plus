@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api.dart';
 import '../../core/session.dart';
-import '../../features/staff/scale_photo.dart' show gradeName;
+import '../../features/staff/scale_photo.dart' show ScalePhoto, gradeName;
 
 import '../common/kit.dart' show txProvider;
 import '../common/shift_format.dart';
@@ -689,6 +689,17 @@ class AdminNotifier extends Notifier<AdminState> {
     }
     await refresh();
     state = state.copyWith(sel: null);
+    return null;
+  }
+
+  /// Uploads a file with its fields (a signed weigh slip) and reloads.
+  Future<String?> sendFile(String path, Map<String, String> fields, ScalePhoto file) async {
+    try {
+      await ref.read(dioProvider).post(path, data: FormData.fromMap({...fields, 'file': MultipartFile.fromBytes(file.bytes, filename: file.name)}));
+    } on DioException catch (e) {
+      return _message(e);
+    }
+    await refresh();
     return null;
   }
 
