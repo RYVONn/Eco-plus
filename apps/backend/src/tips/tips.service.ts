@@ -18,9 +18,24 @@ export class TipsService {
         const roles =
           dto.audience === 'all'
             ? (['citizen', 'business'] as const)
-            : ([dto.audience] as const);
+            : dto.audience === 'cafe'
+              ? (['business'] as const)
+              : ([dto.audience] as const);
         const users = await tx.user.findMany({
-          where: { role: { in: [...roles] }, isActive: true },
+          where: {
+            role: { in: [...roles] },
+            isActive: true,
+            ...(dto.audience === 'cafe'
+              ? {
+                  businessProfile: {
+                    businessType: {
+                      equals: 'cafe',
+                      mode: 'insensitive' as const,
+                    },
+                  },
+                }
+              : {}),
+          },
           select: { id: true },
         });
         const res = await tx.notification.createMany({
@@ -43,6 +58,14 @@ export class TipsService {
     });
   }
 
+  async businessTypeOf(userId: number) {
+    const p = await this.prisma.businessProfile.findUnique({
+      where: { userId },
+      select: { businessType: true },
+    });
+    return p?.businessType ?? null;
+  }
+
   listAll() {
     return this.prisma.tip.findMany({ orderBy: { id: 'desc' }, take: 100 });
   }
@@ -57,9 +80,13 @@ export class TipsService {
   }
 
   /** Active tips for one role, newest first. */
-  forRole(role: 'citizen' | 'business') {
+  /** Cafes also see the tips written only for cafes. */
+  forRole(role: 'citizen' | 'business', businessType?: string | null) {
+    const audience: ('all' | 'citizen' | 'business' | 'cafe')[] = ['all', role];
+    if (role === 'business' && businessType?.trim().toLowerCase() === 'cafe')
+      audience.push('cafe');
     return this.prisma.tip.findMany({
-      where: { isActive: true, audience: { in: ['all', role] } },
+      where: { isActive: true, audience: { in: audience } },
       orderBy: { id: 'desc' },
       take: 20,
     });

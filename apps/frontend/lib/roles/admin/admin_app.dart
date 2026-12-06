@@ -599,7 +599,7 @@ Future<void> _runAct(BuildContext context, WidgetRef ref, Tx t, String act) asyn
         [
           const _F('title', 'العنوان', 'Title'),
           const _F('body', 'النص', 'Text'),
-          _F('audience', 'تظهر لـ', 'Shown to', options: [('all', t('الكل', 'Everyone')), ('citizen', t('المواطنين', 'Citizens')), ('business', t('الكافيهات والبيزنس', 'Cafés and businesses'))]),
+          _F('audience', 'تظهر لـ', 'Shown to', options: [('all', t('الكل', 'Everyone')), ('citizen', t('المواطنين', 'Citizens')), ('business', t('كل البيزنس', 'All businesses')), ('cafe', t('الكافيهات بس', 'Cafés only'))]),
           _F('notify', 'تنبيه على التطبيق', 'App notification', options: [('no', t('من غير تنبيه', 'No notification')), ('yes', t('ابعتها كتنبيه دلوقتي', 'Send it as a notification now'))]),
         ],
         (v) => admin.send('/admin/tips', {'title': v['title'], 'body': v['body'], 'audience': v['audience'], 'notify': v['notify'] == 'yes'}),

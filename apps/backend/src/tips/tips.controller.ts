@@ -29,8 +29,11 @@ export class TipsController {
   @Roles('citizen', 'business')
   @Get('tips')
   @ApiOperation({ summary: 'Active tips for my role' })
-  mine(@CurrentUser() user: AuthUser) {
-    return this.tips.forRole(user.role === 'business' ? 'business' : 'citizen');
+  async mine(@CurrentUser() user: AuthUser) {
+    return this.tips.forRole(
+      user.role === 'business' ? 'business' : 'citizen',
+      user.role === 'business' ? await this.tips.businessTypeOf(user.id) : null,
+    );
   }
 
   @Roles('admin')
