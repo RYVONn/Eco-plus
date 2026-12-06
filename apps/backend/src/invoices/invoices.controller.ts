@@ -2,11 +2,13 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   HttpCode,
   Param,
   ParseIntPipe,
   Post,
   Query,
+  StreamableFile,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { type AuthUser, CurrentUser } from '../auth/auth-user.js';
@@ -42,6 +44,18 @@ export class InvoicesController {
   @ApiOperation({ summary: 'One invoice' })
   get(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number) {
     return this.invoices.get(user, id);
+  }
+
+  @Get(':id/pdf')
+  @Header('Content-Type', 'application/pdf')
+  @Header('Content-Disposition', 'attachment; filename="ecoplus-invoice.pdf"')
+  @Header('X-Content-Type-Options', 'nosniff')
+  @ApiOperation({ summary: 'One invoice as a PDF' })
+  async pdf(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return new StreamableFile(await this.invoices.pdf(user, id));
   }
 
   @HttpCode(200)
