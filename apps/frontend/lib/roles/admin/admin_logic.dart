@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart' show DateTimeRange;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api.dart';
@@ -16,8 +17,11 @@ class SupportSession {
 }
 
 class AdminState {
-  const AdminState({this.page = 'overview', this.query = '', this.sel, this.support, this.audit = const [], this.live = const {}});
+  const AdminState({this.page = 'overview', this.query = '', this.sel, this.support, this.audit = const [], this.live = const {}, this.range});
   final String page, query;
+
+  /// The days the data pages show. Null means today.
+  final DateTimeRange? range;
 
   /// "block:row" of the selected table row.
   final String? sel;
@@ -29,13 +33,14 @@ class AdminState {
   /// Pages filled with real data. Pages not in here show the design samples.
   final Map<String, AdminPage> live;
 
-  AdminState copyWith({Map<String, AdminPage>? live, String? page, String? query, Object? sel = _keep, Object? support = _keep, List<(String, Cell, String)>? audit}) => AdminState(
+  AdminState copyWith({Map<String, AdminPage>? live, String? page, String? query, Object? sel = _keep, Object? support = _keep, List<(String, Cell, String)>? audit, DateTimeRange? range}) => AdminState(
         page: page ?? this.page,
         query: query ?? this.query,
         sel: identical(sel, _keep) ? this.sel : sel as String?,
         support: identical(support, _keep) ? this.support : support as SupportSession?,
         audit: audit ?? this.audit,
         live: live ?? this.live,
+        range: range ?? this.range,
       );
 }
 
@@ -54,6 +59,27 @@ class AdminNotifier extends Notifier<AdminState> {
   bool get isReal {
     final user = ref.read(sessionProvider).value;
     return user != null && !user.isDemo;
+  }
+
+  DateTimeRange get range {
+    final n = DateTime.now();
+    return state.range ?? DateTimeRange(start: DateTime(n.year, n.month, n.day), end: DateTime(n.year, n.month, n.day));
+  }
+
+  static String ymd(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  Future<void> setRange(DateTimeRange r) async {
+    state = state.copyWith(range: r);
+    await refresh();
+  }
+
+  /// True when the ISO time from the server falls on one of the chosen days (local time).
+  bool _inRange(Object? iso) {
+    final d = DateTime.tryParse('$iso')?.toLocal();
+    if (d == null) return true;
+    final day = DateTime(d.year, d.month, d.day);
+    final r = range;
+    return !day.isBefore(r.start) && !day.isAfter(r.end);
   }
 
   AdminPage pageFor(String id) => state.live[id] ?? adminPages.firstWhere((p) => p.id == id);
@@ -76,25 +102,64 @@ class AdminNotifier extends Notifier<AdminState> {
     final dio = ref.read(dioProvider);
     final live = <String, AdminPage>{};
     try {
-      final st = (await dio.get('/admin/stats', queryParameters: {'days': 7})).data as Map<String, dynamic>;
-      final series = (st['series'] as List).cast<Map<String, dynamic>>();
+      final ov = (await dio.get('/admin/overview', queryParameters: {'from': ymd(range.start), 'to': ymd(range.end)})).data as Map<String, dynamic>;
+      final byMat = (ov['kgByMaterial'] as List).cast<Map<String, dynamic>>();
+      String money(Object? v) => (v as num).toStringAsFixed(0);
       live['overview'] = _with('overview', [
         StatsBlock([
-          (c('شحنات (7 أيام)', 'Shipments (7 days)'), '${st['totalShipments']}', ''),
-          (c('كجم اتوزنت', 'kg weighed'), (st['totalKg'] as num).toStringAsFixed(1), ''),
-          (c('نسبة الرفض', 'Rejection rate'), '${((st['rejectionRate'] as num) * 100).round()}%', ''),
+          (c('شحنات', 'Shipments'), '${ov['shipments']}', ''),
+          (c('عملاء', 'Customers'), '${ov['customers']}', ''),
+          (c('كجم اتوزنت', 'kg weighed'), (ov['totalKg'] as num).toStringAsFixed(1), ''),
+          (c('سواقين اشتغلوا', 'Drivers worked'), '${ov['driversWorked']}', ''),
         ]),
-        BarsBlock(c('الكجم في اليوم', 'kg per day'), [for (final r in series) (s('${r['day']}'.substring(5)), (r['kg'] as num).toDouble())]),
+        StatsBlock([
+          (c('فلوس دخلت (جنيه)', 'Money in (EGP)'), money(ov['moneyIn']), ''),
+          (c('فلوس خرجت للعملاء', 'Paid out to customers'), money(ov['moneyOut']), ''),
+          (c('الربح التقريبي', 'Rough profit'), money(ov['profit']), ''),
+        ]),
+        if (byMat.isNotEmpty) BarsBlock(c('الكجم لكل خامة', 'kg per material'), [for (final r in byMat) (s('${r['material']}'), (r['kg'] as num).toDouble())]),
       ]);
     } catch (_) {}
     try {
-      final rows = ((await dio.get('/shipments', queryParameters: {'limit': 50})).data as Map<String, dynamic>)['items'] as List;
+      final lv = ((await dio.get('/admin/live')).data as Map<String, dynamic>)['items'] as List;
+      final routes = lv.cast<Map<String, dynamic>>();
+      final pts = <MapPoint>[];
+      for (final r in routes) {
+        final pos = r['position'] as Map<String, dynamic>?;
+        final nx = r['next'] as Map<String, dynamic>?;
+        if (pos != null) pts.add(MapPoint((pos['lat'] as num).toDouble(), (pos['lng'] as num).toDouble(), '${r['driver']} · ${r['plate']}', true));
+        if (nx != null) pts.add(MapPoint((nx['lat'] as num).toDouble(), (nx['lng'] as num).toDouble(), '${nx['customer']} · ${nx['governorate']}', false));
+      }
+      live['live'] = _with('live', [
+        MapBlock(c('الخريطة', 'Map'), points: pts),
+        TableBlock(c('المسارات النشطة', 'Active routes'), [c('السواق', 'Driver'), c('المحافظة', 'Governorate'), c('الوجهة الجاية', 'Next stop'), c('الحمولة', 'Cargo')], [2, 1.6, 3, 2.4], [
+          for (final r in routes)
+            [
+              s('${r['driver']} · ${r['plate']}'),
+              s('${r['governorate'] ?? '-'}'),
+              s(r['next'] == null ? '-' : '${(r['next'] as Map<String, dynamic>)['customer']} · ${(r['next'] as Map<String, dynamic>)['governorate']}'),
+              s('${r['collected']}/${r['stops']} ${((r['cargoContents'] as List?) ?? const []).join('، ')}'),
+            ],
+        ]),
+      ]);
+    } catch (_) {}
+    try {
+      final rows = (((await dio.get('/shipments', queryParameters: {'limit': 50})).data as Map<String, dynamic>)['items'] as List).where((r) => _inRange((r as Map<String, dynamic>)['createdAt'])).toList();
+      final extra = <int, Map<String, dynamic>>{};
+      try {
+        final pk = (await dio.get('/admin/pickups', queryParameters: {'from': ymd(range.start), 'to': ymd(range.end)})).data as Map<String, dynamic>;
+        for (final x in (pk['items'] as List).cast<Map<String, dynamic>>()) {
+          extra[x['id'] as int] = x;
+        }
+      } catch (_) {}
       live['pickups'] = _with('pickups', [
-        TableBlock(c('الاستلامات', 'Pickups'), [c('الرقم', 'ID'), c('النوع', 'Type'), c('الكجم', 'kg'), c('الحالة', 'Status')], [1.5, 2, 1.5, 2], [
+        TableBlock(c('الاستلامات', 'Pickups'), [c('الرقم', 'ID'), c('العميل', 'Customer'), c('السواق', 'Driver'), c('الخامة', 'Category'), c('الكجم', 'kg'), c('الحالة', 'Status')], [1, 2, 2, 2, 1, 2], [
           for (final r in rows.cast<Map<String, dynamic>>())
             [
               s('#${r['id']}'),
-              r['sourceType'] == 'business' ? c('بيزنس', 'Business') : c('مواطن', 'Citizen'),
+              s('${extra[r['id']]?['customer'] ?? (r['sourceType'] == 'business' ? 'بيزنس' : 'مواطن')}'),
+              s('${extra[r['id']]?['driver'] ?? '-'}'),
+              s('${extra[r['id']]?['category'] ?? '-'}'),
               s('${(r['weighing'] as Map<String, dynamic>?)?['actualWeightKg'] ?? '-'}'),
               _tone('${r['status']}'),
             ],
@@ -105,12 +170,21 @@ class AdminNotifier extends Notifier<AdminState> {
         ], photoTypes: [
           for (final r in rows.cast<Map<String, dynamic>>()) _photoTypesOf(((r['request'] as Map<String, dynamic>?)?['scan']) as Map<String, dynamic>?),
         ], facts: [
-          for (final r in rows.cast<Map<String, dynamic>>()) _bagFacts(r),
+          for (final r in rows.cast<Map<String, dynamic>>())
+            [
+              if (extra[r['id']] != null) ...[
+                (c('العميل', 'Customer'), s('${extra[r['id']]!['customer']}')),
+                (c('السواق', 'Driver'), s('${extra[r['id']]!['driver'] ?? '-'}')),
+                (c('كود QR', 'QR code'), s('${extra[r['id']]!['qrCode']}')),
+                (c('المحافظة', 'Governorate'), s('${extra[r['id']]!['governorate']}')),
+              ],
+              ..._bagFacts(r),
+            ],
         ]),
       ]);
     } catch (_) {}
     try {
-      final rows = ((await dio.get('/orders', queryParameters: {'limit': 50})).data as Map<String, dynamic>)['items'] as List;
+      final rows = (((await dio.get('/orders', queryParameters: {'limit': 50})).data as Map<String, dynamic>)['items'] as List).where((r) => _inRange((r as Map<String, dynamic>)['orderedAt'])).toList();
       live['orders'] = _with('orders', [
         TableBlock(c('الطلبات', 'Orders'), [c('الرقم', 'ID'), c('المصنع', 'Factory'), c('الكجم', 'kg'), c('الحالة', 'Status')], [1.5, 3, 1.5, 2], [
           for (final r in rows.cast<Map<String, dynamic>>())
@@ -132,7 +206,7 @@ class AdminNotifier extends Notifier<AdminState> {
       ]);
     } catch (_) {}
     try {
-      final rows = ((await dio.get('/invoices', queryParameters: {'limit': 50})).data as Map<String, dynamic>)['items'] as List;
+      final rows = (((await dio.get('/invoices', queryParameters: {'limit': 50})).data as Map<String, dynamic>)['items'] as List).where((r) => _inRange((r as Map<String, dynamic>)['issuedAt'])).toList();
       final inv = TableBlock(c('الفواتير', 'Invoices'), [c('الرقم', 'No.'), c('الطلب', 'Order'), c('الإجمالي', 'Total'), c('الحالة', 'Status')], [2, 1.5, 2, 2], [
         for (final r in rows.cast<Map<String, dynamic>>()) [s('${r['number']}'), s('#${r['orderId']}'), s('${r['total']}'), _tone('${r['status']}')],
       ], ops: [
@@ -142,7 +216,7 @@ class AdminNotifier extends Notifier<AdminState> {
       live['orders'] = _with('orders', [...base.blocks, inv]);
     } catch (_) {}
     try {
-      final rows = ((await dio.get('/admin/contact-messages', queryParameters: {'limit': 50})).data as Map<String, dynamic>)['items'] as List;
+      final rows = (((await dio.get('/admin/contact-messages', queryParameters: {'limit': 50})).data as Map<String, dynamic>)['items'] as List).where((r) => _inRange((r as Map<String, dynamic>)['createdAt'])).toList();
       live['support'] = _with('support', [
         TableBlock(c('الرسائل والبلاغات', 'Messages and reports'), [c('الوقت', 'Time'), c('من', 'From'), c('التواصل', 'Contact'), c('الرسالة', 'Message')], [1.6, 1.6, 1.8, 4], [
           for (final r in rows.cast<Map<String, dynamic>>())
@@ -163,7 +237,7 @@ class AdminNotifier extends Notifier<AdminState> {
       ]);
     } catch (_) {}
     try {
-      final rows = ((await dio.get('/admin/audit', queryParameters: {'limit': 50})).data as Map<String, dynamic>)['items'] as List;
+      final rows = (((await dio.get('/admin/audit', queryParameters: {'limit': 50})).data as Map<String, dynamic>)['items'] as List).where((r) => _inRange((r as Map<String, dynamic>)['createdAt'])).toList();
       live['audit'] = _with('audit', [
         TableBlock(c('سجل المراجعة', 'Audit log'), [c('الوقت', 'Time'), c('من', 'By'), c('الإجراء', 'Action'), c('الحساب', 'Account')], [2, 2, 3, 2], [
           for (final r in rows.cast<Map<String, dynamic>>())
@@ -177,14 +251,11 @@ class AdminNotifier extends Notifier<AdminState> {
       ]);
     } catch (_) {}
     try {
-      final imp = (await dio.get('/admin/impact')).data as Map<String, dynamic>;
       final al = ((await dio.get('/admin/alerts')).data as Map<String, dynamic>)['items'] as List;
       final base = live['overview'] ?? _with('overview', const []);
       live['overview'] = _with('overview', [
         ...base.blocks,
         StatsBlock([
-          (c('كجم اتدوّر', 'kg recycled'), (imp['totalKg'] as num).toStringAsFixed(1), ''),
-          (c('CO2 موفّر (تقدير)', 'CO2 saved (estimate)'), (imp['co2SavedKg'] as num).toStringAsFixed(1), ''),
           (c('تنبيهات', 'Alerts'), '${al.length}', ''),
         ]),
         if (al.isNotEmpty)

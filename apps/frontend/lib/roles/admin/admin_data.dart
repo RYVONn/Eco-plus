@@ -76,9 +76,18 @@ class CardsBlock extends Block {
   final List<(Cell, Cell, String)> items;
 }
 
+/// A spot on the live map: a driver (true) or the place the driver is heading to (false).
+class MapPoint {
+  const MapPoint(this.lat, this.lng, this.label, this.driver);
+  final double lat, lng;
+  final String label;
+  final bool driver;
+}
+
 class MapBlock extends Block {
-  const MapBlock(this.title);
+  const MapBlock(this.title, {this.points = const []});
   final Cell title;
+  final List<MapPoint> points;
 }
 
 class AdminPage {

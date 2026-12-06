@@ -1,6 +1,8 @@
 import 'package:eco_ui/eco_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../app/strings.dart';
 import '../../core/session.dart';
@@ -161,6 +163,33 @@ class _Nav extends ConsumerWidget {
   }
 }
 
+/// Pages whose figures follow the chosen days.
+const _dated = {'overview', 'pickups', 'orders', 'support', 'audit'};
+
+class _RangeChip extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = ref.watch(txProvider);
+    ref.watch(adminProvider);
+    final n = ref.read(adminProvider.notifier);
+    final r = n.range;
+    final today = DateTime.now();
+    final isToday = r.start.year == today.year && r.start.month == today.month && r.start.day == today.day && r.end == r.start;
+    final label = r.start == r.end ? AdminNotifier.ymd(r.start) : '${AdminNotifier.ymd(r.start)} → ${AdminNotifier.ymd(r.end)}';
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: ActionChip(
+        avatar: const Icon(Icons.date_range_rounded, size: 18),
+        label: Text(isToday ? '${t('النهارده', 'Today')} · $label' : label),
+        onPressed: () async {
+          final picked = await showDateRangePicker(context: context, firstDate: DateTime(today.year - 3), lastDate: today, initialDateRange: r);
+          if (picked != null) await n.setRange(picked);
+        },
+      ),
+    );
+  }
+}
+
 class _PageBody extends ConsumerWidget {
   const _PageBody({required this.page, required this.wide});
   final AdminPage page;
@@ -175,6 +204,10 @@ class _PageBody extends ConsumerWidget {
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(_tx(t, page.title), style: Theme.of(context).textTheme.headlineSmall), const SizedBox(height: 2), Text(_tx(t, page.sub), style: TextStyle(color: context.eco.inkSoft))])),
         for (final a in page.acts) Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(0, 44)), onPressed: () => s.live.containsKey(page.id) ? _runAct(context, ref, t, a.en) : toast(context, t('ده تصميم للتجربة', 'Design demo action')), child: Text(_tx(t, a)))),
       ]),
+      if (_dated.contains(page.id) && ref.read(adminProvider.notifier).isReal) ...[
+        const SizedBox(height: 12),
+        _RangeChip(),
+      ],
       const SizedBox(height: 16),
       for (var i = 0; i < page.blocks.length; i++) _BlockView(page: page, block: page.blocks[i], index: i),
     ]);
@@ -247,7 +280,27 @@ class _BlockView extends ConsumerWidget {
       CardsBlock b => _section(context, _tx(t, b.title), [
           for (final it in b.items) Padding(padding: const EdgeInsets.only(bottom: 8), child: EcoCard(child: Row(children: [Icon(it.$3 == 'warn' ? Icons.warning_amber_rounded : Icons.check_circle_rounded, color: _tone(context, it.$3)), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(_tx(t, it.$1), style: Theme.of(context).textTheme.titleSmall), Text(_tx(t, it.$2), style: TextStyle(color: c.inkSoft))]))]))),
         ]),
-      MapBlock b => _section(context, _tx(t, b.title), [Container(height: 220, decoration: BoxDecoration(color: c.surfaceAlt, borderRadius: BorderRadius.circular(16), border: Border.all(color: c.primary.withValues(alpha: 0.2))), child: Center(child: Icon(Icons.map_rounded, size: 56, color: c.primary.withValues(alpha: 0.4))))]),
+      MapBlock b => _section(context, _tx(t, b.title), [
+          if (b.points.isEmpty)
+            Container(height: 220, decoration: BoxDecoration(color: c.surfaceAlt, borderRadius: BorderRadius.circular(16), border: Border.all(color: c.primary.withValues(alpha: 0.2))), child: Center(child: Icon(Icons.map_rounded, size: 56, color: c.primary.withValues(alpha: 0.4))))
+          else
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: SizedBox(
+                height: 280,
+                child: FlutterMap(
+                  options: MapOptions(initialCenter: LatLng(b.points.first.lat, b.points.first.lng), initialZoom: 9, minZoom: 3, maxZoom: 18),
+                  children: [
+                    TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.azteac.ecoplus'),
+                    MarkerLayer(markers: [
+                      for (final p in b.points)
+                        Marker(point: LatLng(p.lat, p.lng), width: 40, height: 40, alignment: Alignment.topCenter, child: Tooltip(message: p.label, triggerMode: TooltipTriggerMode.tap, child: Icon(p.driver ? Icons.local_shipping_rounded : Icons.flag_rounded, color: p.driver ? EcoColors.admin : c.danger, size: 36))),
+                    ]),
+                  ],
+                ),
+              ),
+            ),
+        ]),
       TableBlock b => _TableView(page: page, block: b, index: index),
     };
   }
