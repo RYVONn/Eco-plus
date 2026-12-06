@@ -1,4 +1,11 @@
-import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
+import {
+  ArgumentsHost,
+  Catch,
+  ExceptionFilter,
+  HttpException,
+  HttpStatus,
+  Logger,
+} from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { reportUnexpectedError } from './sentry.js';
 
@@ -30,19 +37,40 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const req = ctx.getRequest<Request>();
 
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
-    let body: ErrorBody = { code: 'internal_error', message: 'Something went wrong. Please try again.' };
+    let body: ErrorBody = {
+      code: 'internal_error',
+      message: 'Something went wrong. Please try again.',
+    };
 
     if (exception instanceof HttpException) {
       status = exception.getStatus();
       const payload = exception.getResponse();
-      if (typeof payload === 'object' && payload !== null && 'code' in payload) {
-        const p = payload as { code: string; message?: string; details?: unknown };
-        body = { code: p.code, message: p.message ?? exception.message, details: p.details };
+      if (status >= 500) {
+        this.logger.error(
+          `${req.requestId ?? '-'} ${req.method} ${req.originalUrl} -> ${status} ${JSON.stringify(payload)}`,
+        );
+      }
+      if (
+        typeof payload === 'object' &&
+        payload !== null &&
+        'code' in payload
+      ) {
+        const p = payload as {
+          code: string;
+          message?: string;
+          details?: unknown;
+        };
+        body = {
+          code: p.code,
+          message: p.message ?? exception.message,
+          details: p.details,
+        };
       } else {
         const message =
           typeof payload === 'string'
             ? payload
-            : ((payload as { message?: string | string[] }).message ?? exception.message);
+            : ((payload as { message?: string | string[] }).message ??
+              exception.message);
         body = {
           code: CODE_BY_STATUS[status] ?? 'error',
           message: Array.isArray(message) ? message.join('; ') : message,
@@ -54,7 +82,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
         `${req.requestId ?? '-'} ${req.method} ${req.originalUrl}`,
         exception instanceof Error ? exception.stack : String(exception),
       );
-      reportUnexpectedError(exception, { requestId: req.requestId, method: req.method, route: req.route?.path as string | undefined });
+      reportUnexpectedError(exception, {
+        requestId: req.requestId,
+        method: req.method,
+        route: req.route?.path as string | undefined,
+      });
     }
 
     body.requestId = req.requestId;
