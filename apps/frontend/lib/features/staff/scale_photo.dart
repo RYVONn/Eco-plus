@@ -10,8 +10,8 @@ class ScalePhoto {
   final String name;
 }
 
-Future<ScalePhoto?> takeScalePhoto() async {
-  final f = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 1600, imageQuality: 82);
+Future<ScalePhoto?> takeScalePhoto({ImageSource source = ImageSource.camera}) async {
+  final f = await ImagePicker().pickImage(source: source, maxWidth: 1600, imageQuality: 82);
   if (f == null) return null;
   return ScalePhoto(await f.readAsBytes(), f.name.isEmpty ? 'scale.jpg' : f.name);
 }
