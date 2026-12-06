@@ -46,3 +46,11 @@ export const updateLevelSchema = z
   .strict()
   .refine((v) => Object.keys(v).length > 0, { message: 'Send at least one field' });
 export type UpdateLevelDto = z.infer<typeof updateLevelSchema>;
+
+export const adjustPointsSchema = z
+  .object({
+    points: z.number().int().min(-100_000).max(100_000).refine((v) => v !== 0, 'Points cannot be zero'),
+    reason: z.string().trim().min(3).max(200),
+  })
+  .strict();
+export type AdjustPointsDto = z.infer<typeof adjustPointsSchema>;

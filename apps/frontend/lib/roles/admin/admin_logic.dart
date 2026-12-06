@@ -17,11 +17,14 @@ class SupportSession {
 }
 
 class AdminState {
-  const AdminState({this.page = 'overview', this.query = '', this.sel, this.support, this.audit = const [], this.live = const {}, this.range});
+  const AdminState({this.page = 'overview', this.query = '', this.sel, this.support, this.audit = const [], this.live = const {}, this.range, this.accountRole});
   final String page, query;
 
   /// The days the data pages show. Null means today.
   final DateTimeRange? range;
+
+  /// Which role the accounts page shows; null is everyone.
+  final String? accountRole;
 
   /// "block:row" of the selected table row.
   final String? sel;
@@ -33,7 +36,7 @@ class AdminState {
   /// Pages filled with real data. Pages not in here show the design samples.
   final Map<String, AdminPage> live;
 
-  AdminState copyWith({Map<String, AdminPage>? live, String? page, String? query, Object? sel = _keep, Object? support = _keep, List<(String, Cell, String)>? audit, DateTimeRange? range}) => AdminState(
+  AdminState copyWith({Map<String, AdminPage>? live, String? page, String? query, Object? sel = _keep, Object? support = _keep, List<(String, Cell, String)>? audit, DateTimeRange? range, Object? accountRole = _keep}) => AdminState(
         page: page ?? this.page,
         query: query ?? this.query,
         sel: identical(sel, _keep) ? this.sel : sel as String?,
@@ -41,6 +44,7 @@ class AdminState {
         audit: audit ?? this.audit,
         live: live ?? this.live,
         range: range ?? this.range,
+        accountRole: identical(accountRole, _keep) ? this.accountRole : accountRole as String?,
       );
 }
 
@@ -80,6 +84,54 @@ class AdminNotifier extends Notifier<AdminState> {
     final day = DateTime(d.year, d.month, d.day);
     final r = range;
     return !day.isBefore(r.start) && !day.isAfter(r.end);
+  }
+
+  List<Map<String, dynamic>> _users = const [];
+
+  void setAccountRole(String? role) {
+    state = state.copyWith(accountRole: role, sel: null);
+    if (_users.isNotEmpty) state = state.copyWith(live: {...state.live, 'accounts': _accountsPage()});
+  }
+
+  AdminPage _accountsPage() {
+    final role = state.accountRole;
+    final users = role == null ? _users : _users.where((u) => u['role'] == role || (role == 'business' && u['role'] == 'business')).toList();
+    final me = ref.read(sessionProvider).value?.id;
+    return _with('accounts', [
+      StatsBlock([
+        (c('الحسابات', 'Accounts'), '${users.length}', ''),
+        (c('نشطة', 'Active'), '${users.where((u) => u['isActive'] == true).length}', ''),
+        (c('نقاط المواطنين', 'Citizen points'), '${users.fold<int>(0, (a, u) => a + ((u['points'] as num?)?.toInt() ?? 0))}', ''),
+      ]),
+      TableBlock(
+        c('الحسابات', 'Accounts'),
+        [c('الاسم', 'Name'), c('الدور', 'Role'), c('الإيميل', 'Email'), c('الموبايل', 'Phone'), c('النقاط', 'Points'), c('المستوى', 'Level'), c('الحالة', 'Status')],
+        [2, 1.3, 2.6, 1.8, 1, 1.3, 1.2],
+        [
+          for (final u in users)
+            [
+              s('${u['name']}'),
+              s('${u['role']}'),
+              s('${u['email'] ?? '-'}'),
+              s('${u['phone'] ?? '-'}'),
+              s('${u['points'] ?? '-'}'),
+              s('${u['level'] ?? '-'}'),
+              u['isActive'] == true ? ok('نشط', 'Active') : bd('موقوف', 'Disabled'),
+            ],
+        ],
+        keys: [for (final u in users) '${u['role']}'],
+        ops: [
+          for (final u in users)
+            [
+              if (u['points'] != null) RowOp(c('إضافة أو خصم نقاط', 'Add or take points'), '/admin/users/${u['id']}/points', null, [('points', c('النقاط (سالب للخصم)', 'Points (negative to take)'), ''), ('reason', c('السبب', 'Reason'), '')], 'POST'),
+              if (u['id'] != me)
+                u['isActive'] == true
+                    ? RowOp(c('إيقاف الحساب', 'Disable account'), '/admin/users/${u['id']}', {'isActive': false})
+                    : RowOp(c('تفعيل الحساب', 'Enable account'), '/admin/users/${u['id']}', {'isActive': true}),
+            ],
+        ],
+      ),
+    ]);
   }
 
   AdminPage pageFor(String id) => state.live[id] ?? adminPages.firstWhere((p) => p.id == id);
@@ -318,39 +370,8 @@ class AdminNotifier extends Notifier<AdminState> {
         cursor = (page['nextCursor'] as num?)?.toInt();
         if (cursor == null) break;
       }
-      live['accounts'] = _with('accounts', [
-        StatsBlock([
-          (c('الحسابات', 'Accounts'), '${users.length}', ''),
-          (c('نشطة', 'Active'), '${users.where((u) => u['isActive'] == true).length}', ''),
-        ]),
-        TableBlock(
-          c('الحسابات', 'Accounts'),
-          [c('الاسم', 'Name'), c('الدور', 'Role'), c('الموبايل', 'Phone'), c('النقاط', 'Points'), c('المستوى', 'Level'), c('الحالة', 'Status')],
-          [2, 1.4, 2.2, 1.2, 1.4, 1.4],
-          [
-            for (final u in users)
-              [
-                s('${u['name']}'),
-                s('${u['role']}'),
-                s('${u['phone'] ?? u['email'] ?? '-'}'),
-                s('${u['points'] ?? '-'}'),
-                s('${u['level'] ?? '-'}'),
-                u['isActive'] == true ? ok('نشط', 'Active') : bd('موقوف', 'Disabled'),
-              ],
-          ],
-          keys: [for (final u in users) '${u['role']}'],
-          ops: [
-            for (final u in users)
-              u['id'] == ref.read(sessionProvider).value?.id
-                  ? const <RowOp>[]
-                  : [
-                      u['isActive'] == true
-                          ? RowOp(c('إيقاف الحساب', 'Disable account'), '/admin/users/${u['id']}', {'isActive': false})
-                          : RowOp(c('تفعيل الحساب', 'Enable account'), '/admin/users/${u['id']}', {'isActive': true}),
-                    ],
-          ],
-        ),
-      ]);
+      _users = users;
+      live['accounts'] = _accountsPage();
     } catch (_) {}
     try {
       final mats = ((await dio.get('/materials')).data as List).cast<Map<String, dynamic>>();

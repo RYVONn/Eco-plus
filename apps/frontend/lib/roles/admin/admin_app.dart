@@ -204,6 +204,13 @@ class _PageBody extends ConsumerWidget {
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(_tx(t, page.title), style: Theme.of(context).textTheme.headlineSmall), const SizedBox(height: 2), Text(_tx(t, page.sub), style: TextStyle(color: context.eco.inkSoft))])),
         for (final a in page.acts) Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(0, 44)), onPressed: () => s.live.containsKey(page.id) ? _runAct(context, ref, t, a.en) : toast(context, t('ده تصميم للتجربة', 'Design demo action')), child: Text(_tx(t, a)))),
       ]),
+      if (page.id == 'accounts' && ref.read(adminProvider.notifier).isReal) ...[
+        const SizedBox(height: 12),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final r in const [(null, 'الكل', 'All'), ('citizen', 'مواطنين', 'Citizens'), ('business', 'كافيهات وبيزنس', 'Cafés and businesses'), ('driver', 'سواقين', 'Drivers'), ('employee', 'موظفين', 'Employees'), ('factory', 'مصانع', 'Factories'), ('admin', 'أدمن', 'Admins')])
+            ChoiceChip(label: Text(t(r.$2, r.$3)), selected: s.accountRole == r.$1, onSelected: (_) => ref.read(adminProvider.notifier).setAccountRole(r.$1)),
+        ]),
+      ],
       if (_dated.contains(page.id) && ref.read(adminProvider.notifier).isReal) ...[
         const SizedBox(height: 12),
         _RangeChip(),
@@ -438,7 +445,7 @@ Future<Map<String, dynamic>?> _askNumbers(BuildContext context, Tx t, RowOp op) 
     builder: (ctx) => AlertDialog(
       title: Text(_tx(t, op.label)),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        for (final f in op.ask!) TextField(controller: ctrls[f.$1], keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: _tx(t, f.$2))),
+        for (final f in op.ask!) TextField(controller: ctrls[f.$1], keyboardType: f.$1 == 'reason' ? TextInputType.text : const TextInputType.numberWithOptions(decimal: true, signed: true), decoration: InputDecoration(labelText: _tx(t, f.$2))),
       ]),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('إلغاء', 'Cancel'))),
@@ -446,9 +453,15 @@ Future<Map<String, dynamic>?> _askNumbers(BuildContext context, Tx t, RowOp op) 
           onPressed: () {
             final body = <String, dynamic>{};
             for (final f in op.ask!) {
+              if (f.$1 == 'reason') {
+                final text = ctrls[f.$1]!.text.trim();
+                if (text.length < 3) return;
+                body[f.$1] = text;
+                continue;
+              }
               final v = num.tryParse(ctrls[f.$1]!.text.trim());
               if (v == null) return;
-              body[f.$1] = f.$1 == 'minPoints' ? v.toInt() : v;
+              body[f.$1] = f.$1 == 'minPoints' || f.$1 == 'points' || f.$1 == 'materialTypeId' ? v.toInt() : v;
             }
             Navigator.pop(ctx, body);
           },

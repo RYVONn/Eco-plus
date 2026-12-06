@@ -517,6 +517,8 @@ model PointsLedger {
   weighingId Int?
   points     Int
   reason     LedgerReason
+  // Why an admin added or took points (reason = correction). Empty for points earned from a weighing.
+  note       String?
   createdAt  DateTime     @default(now())
 
   user     User            @relation(fields: [userId], references: [id])

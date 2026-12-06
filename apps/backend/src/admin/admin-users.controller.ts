@@ -1,13 +1,15 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { type AuthUser, CurrentUser } from '../auth/auth-user.js';
 import { Roles } from '../auth/roles.decorator.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import {
+  type AdjustPointsDto,
   type CreateStaffDto,
   type ListUsersDto,
   type UpdateLevelDto,
   type UpdateUserDto,
+  adjustPointsSchema,
   createStaffSchema,
   listUsersSchema,
   updateLevelSchema,
@@ -38,6 +40,13 @@ export class AdminUsersController {
   @ApiOperation({ summary: 'Disable or enable a user, or switch an employee and an admin. Revokes tokens when disabling. Audited' })
   updateUser(@CurrentUser() admin: AuthUser, @Param('id', ParseIntPipe) id: number, @Body(new ZodValidationPipe(updateUserSchema)) dto: UpdateUserDto) {
     return this.service.updateUser(admin, id, dto);
+  }
+
+  @Post('users/:id/points')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Add or take points with a reason. Audited' })
+  adjustPoints(@CurrentUser() admin: AuthUser, @Param('id', ParseIntPipe) id: number, @Body(new ZodValidationPipe(adjustPointsSchema)) dto: AdjustPointsDto) {
+    return this.service.adjustPoints(admin, id, dto);
   }
 
   @Get('levels')
