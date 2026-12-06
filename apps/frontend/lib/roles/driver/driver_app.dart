@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/session.dart';
+import '../../features/pay/pay_card.dart' show PayCard;
 import '../../features/staff/weigh_screen.dart';
 import '../common/kit.dart';
 import '../common/ship_receipt.dart' show PhotoStrip, photoTypes;
@@ -700,6 +701,7 @@ class MePage extends ConsumerWidget {
           title: user?.name ?? t('السواق 1', 'Driver 1'),
           subtitle: t('سواق', 'Driver'),
         ),
+        if (ref.watch(realAccountProvider)) const PayCard(),
         const SizedBox(height: 14),
         Row3(leading: const Icon(Icons.local_shipping_rounded), title: t('العربية والمستندات', 'Vehicle and documents'), onTap: () => pushPage(context, const VehiclePage())),
         const SizedBox(height: 8),
