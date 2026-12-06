@@ -96,6 +96,6 @@ describe('Expenses and the finance summary', () => {
     await http()
       .get('/admin/reports/pdf?from=2031-03-16&to=2031-03-15')
       .set(as(admin))
-      .expect(400);
+      .expect(422);
   });
 });

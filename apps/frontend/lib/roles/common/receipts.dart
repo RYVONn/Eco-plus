@@ -54,7 +54,10 @@ class _ReceiptsPageState extends ConsumerState<ReceiptsPage> {
     final list = ref.watch(_receiptsProvider(_key));
     final rows = list.value ?? const <Map<String, dynamic>>[];
     final staff = const {'admin', 'employee'}.contains(ref.watch(sessionProvider).value?.role);
-    final customers = {for (final r in rows) (r['customer'] as Map<String, dynamic>?)?['id']: r['customer']}..remove(null);
+    final customerIds = <Object>{
+      for (final r in rows)
+        if ((r['customer'] as Map<String, dynamic>?)?['id'] != null) (r['customer'] as Map<String, dynamic>)['id'] as Object,
+    };
     return Scaffold(
       appBar: RoleBar(title: t('الإيصالات', 'Receipts')),
       body: list.when(
@@ -73,11 +76,11 @@ class _ReceiptsPageState extends ConsumerState<ReceiptsPage> {
                 },
               ),
               if (_range != null) ActionChip(label: Text(t('مسح التاريخ', 'Clear dates')), onPressed: () => setState(() => _range = null)),
-              if (rows.isNotEmpty && (staff ? customers.length == 1 : true))
+              if (rows.isNotEmpty && (!staff || customerIds.length == 1))
                 ActionChip(
                   avatar: const Icon(Icons.summarize_outlined, size: 18),
                   label: Text(t('كشف حساب للفترة', 'Statement for the period')),
-                  onPressed: () => pushPage(context, StatementPage(range: _range ?? DateTimeRange(start: DateTime.now(), end: DateTime.now()), customerId: staff ? '${customers.keys.first}' : '')),
+                  onPressed: () => pushPage(context, StatementPage(range: _range ?? DateTimeRange(start: DateTime.now(), end: DateTime.now()), customerId: staff ? '${customerIds.first}' : '')),
                 ),
             ]),
             const SizedBox(height: 12),

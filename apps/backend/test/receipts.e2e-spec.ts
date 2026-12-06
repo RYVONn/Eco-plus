@@ -131,7 +131,7 @@ describe('Receipts', () => {
     await http()
       .get('/receipts?from=2026-02-02&to=2026-01-01')
       .set(as(admin))
-      .expect(400);
+      .expect(422);
 
     const st = await http()
       .get(`/receipts/statement?from=${today}&to=${today}`)
