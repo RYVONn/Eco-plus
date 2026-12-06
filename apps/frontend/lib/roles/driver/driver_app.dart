@@ -174,7 +174,7 @@ class _OffersSection extends ConsumerWidget {
             title: '${o.material == null ? t('كيس', 'Bag') : _materialName(t, o.material!)}${o.estimatedKg == null ? '' : ' · ~${fmt(o.estimatedKg!)} ${t('كجم', 'kg')}'}',
             subtitle: '${fmt(o.distanceKm)} ${t('كم منك', 'km from you')}',
             trailing: FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: _orange),
+              style: FilledButton.styleFrom(backgroundColor: _orange, minimumSize: const Size(84, 44)),
               onPressed: () async {
                 final error = await acceptOffer(ref, o.shipmentId, ar: t.ar);
                 if (context.mounted) toast(context, error ?? t('الطلب بقى بتاعك', 'The pickup is yours'));
