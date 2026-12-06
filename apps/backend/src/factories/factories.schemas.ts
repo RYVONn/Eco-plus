@@ -1,6 +1,11 @@
 import { z } from 'zod';
 
-const phone = z.string().regex(/^\+?[0-9]{8,15}$/, 'Use digits only, 8 to 15 long, optional leading +');
+const phone = z
+  .string()
+  .regex(
+    /^\+?[0-9]{8,15}$/,
+    'Use digits only, 8 to 15 long, optional leading +',
+  );
 
 export const createFactorySchema = z.object({
   name: z.string().trim().min(2).max(120),
@@ -11,7 +16,10 @@ export const createFactorySchema = z.object({
 
 export const updateFactorySchema = createFactorySchema
   .partial()
-  .refine((v) => Object.keys(v).length > 0, 'Send at least one field to change');
+  .refine(
+    (v) => Object.keys(v).length > 0,
+    'Send at least one field to change',
+  );
 
 export const createFactoryUserSchema = z
   .object({
@@ -22,9 +30,15 @@ export const createFactoryUserSchema = z
       .string()
       .min(8)
       .max(72)
-      .refine((v) => /[A-Za-z]/.test(v) && /[0-9]/.test(v), 'Password needs at least one letter and one number'),
+      .refine(
+        (v) => /[A-Za-z]/.test(v) && /[0-9]/.test(v),
+        'Password needs at least one letter and one number',
+      ),
   })
-  .refine((v) => v.phone || v.email, { path: ['phone'], message: 'Provide a phone number or an email' });
+  .refine((v) => v.phone || v.email, {
+    path: ['phone'],
+    message: 'Provide a phone number or an email',
+  });
 
 export type CreateFactoryDto = z.infer<typeof createFactorySchema>;
 export type UpdateFactoryDto = z.infer<typeof updateFactorySchema>;
