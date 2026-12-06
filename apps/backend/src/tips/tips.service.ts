@@ -1,15 +1,20 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth-user.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { PushService } from '../push/push.service.js';
 import type { CreateTipDto } from './tips.schemas.js';
 
 @Injectable()
 export class TipsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly push: PushService,
+  ) {}
 
   /** Saves the tip and, when asked, drops it into the notifications of everyone in the audience in the same transaction. */
   async create(admin: AuthUser, dto: CreateTipDto) {
-    return this.prisma.$transaction(async (tx) => {
+    const recipients: number[] = [];
+    const saved = await this.prisma.$transaction(async (tx) => {
       const tip = await tx.tip.create({
         data: { title: dto.title, body: dto.body, audience: dto.audience },
       });
@@ -46,6 +51,7 @@ export class TipsService {
           })),
         });
         notified = res.count;
+        recipients.push(...users.map((u) => u.id));
       }
       await tx.auditLog.create({
         data: {
@@ -56,6 +62,17 @@ export class TipsService {
       });
       return { ...tip, notified };
     });
+    void this.pushToPhones(recipients, dto.title);
+    return saved;
+  }
+
+  /** After the commit, in small groups; a failed push never fails the tip. */
+  private async pushToPhones(userIds: number[], title: string) {
+    for (let i = 0; i < userIds.length; i += 50) {
+      await Promise.allSettled(
+        userIds.slice(i, i + 50).map((id) => this.push.sendToUser(id, title)),
+      );
+    }
   }
 
   async businessTypeOf(userId: number) {
