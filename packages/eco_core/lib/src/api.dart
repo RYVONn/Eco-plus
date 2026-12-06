@@ -93,6 +93,17 @@ Future<String?> _refreshTokens(Dio plain, TokenStore tokens) async {
   return res.data['accessToken'] as String;
 }
 
+/// A cold database or a dropped connection often clears in a second: reads retry once on a network drop or 502/503/504,
+/// writes only when the request never reached the server, so nothing is sent twice.
+bool _isTransient(DioException e) {
+  final neverSent = e.type == DioExceptionType.connectionError || e.type == DioExceptionType.connectionTimeout;
+  if (neverSent) return true;
+  final isRead = e.requestOptions.method == 'GET';
+  if (!isRead) return false;
+  final code = e.response?.statusCode;
+  return e.type == DioExceptionType.receiveTimeout || code == 502 || code == 503 || code == 504;
+}
+
 final dioProvider = Provider<Dio>((ref) {
   final tokens = ref.watch(tokenStoreProvider);
   final dio = Dio(BaseOptions(baseUrl: apiBaseUrl, connectTimeout: const Duration(seconds: 10), receiveTimeout: const Duration(seconds: 20)));
@@ -105,6 +116,15 @@ final dioProvider = Provider<Dio>((ref) {
       handler.next(options);
     },
     onError: (e, handler) async {
+      if (_isTransient(e) && e.requestOptions.extra['transientRetry'] != true) {
+        await Future<void>.delayed(const Duration(milliseconds: 800));
+        try {
+          final opts = e.requestOptions..extra['transientRetry'] = true;
+          return handler.resolve(await dio.fetch(opts));
+        } on DioException catch (err) {
+          return handler.next(err);
+        }
+      }
       final retried = e.requestOptions.extra['retried'] == true;
       final isAuthCall = e.requestOptions.path.startsWith('/auth/');
       if (e.response?.statusCode == 401 && !retried && !isAuthCall) {
