@@ -1,11 +1,15 @@
+import 'package:dio/dio.dart' show Dio;
 import 'package:eco_ui/eco_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart' show ImageSource;
 import 'package:latlong2/latlong.dart';
 
 import '../../app/strings.dart';
+import '../../core/api.dart';
 import '../../core/session.dart';
+import '../../features/staff/scale_photo.dart' show takeScalePhoto, uploadScalePhoto;
 import '../business/business_app.dart';
 import '../buyer/buyer_app.dart';
 import '../citizen/citizen_app.dart';
@@ -538,10 +542,10 @@ Future<void> _createAccountDialog(BuildContext context, WidgetRef ref, Tx t, [St
 typedef _Opt = List<(String, String)>;
 
 class _F {
-  const _F(this.key, this.ar, this.en, {this.options, this.initial = '', this.number = false});
+  const _F(this.key, this.ar, this.en, {this.options, this.initial = '', this.number = false, this.photo = false});
   final String key, ar, en, initial;
   final _Opt? options;
-  final bool number;
+  final bool number, photo;
 }
 
 Future<void> _runAct(BuildContext context, WidgetRef ref, Tx t, String act) async {
@@ -566,8 +570,9 @@ Future<void> _runAct(BuildContext context, WidgetRef ref, Tx t, String act) asyn
           const _F('amount', 'المبلغ (جنيه)', 'Amount (EGP)', number: true),
           _F('method', 'طريقة الدفع', 'Payment method', options: [('cash', t('كاش', 'Cash')), ('transfer', t('تحويل', 'Transfer')), ('wallet', t('محفظة', 'Wallet'))]),
           const _F('note', 'ملاحظة (اختياري)', 'Note (optional)'),
+          const _F('receiptUrl', 'صورة الإيصال (اختياري)', 'Receipt photo (optional)', photo: true),
         ],
-        (v) => admin.send('/admin/expenses', {'category': v['category'], 'amount': num.tryParse(v['amount'] ?? ''), 'method': v['method'], if ((v['note'] ?? '').isNotEmpty) 'note': v['note']}),
+        (v) => admin.send('/admin/expenses', {'category': v['category'], 'amount': num.tryParse(v['amount'] ?? ''), 'method': v['method'], if ((v['note'] ?? '').isNotEmpty) 'note': v['note'], if ((v['receiptUrl'] ?? '').isNotEmpty) 'receiptUrl': v['receiptUrl']}),
       );
     case 'New tip':
       return _form(
@@ -627,9 +632,21 @@ Future<void> _runAct(BuildContext context, WidgetRef ref, Tx t, String act) asyn
   }
 }
 
+Future<void> _pickReceipt(BuildContext ctx, Dio dio, ImageSource source, void Function(String? url, String? error) done) async {
+  try {
+    final p = await takeScalePhoto(source: source);
+    if (p == null) return;
+    final url = await uploadScalePhoto(dio, p);
+    if (ctx.mounted) done(url, null);
+  } catch (_) {
+    if (ctx.mounted) done(null, 'Upload failed, try again');
+  }
+}
+
 Future<void> _form(BuildContext context, WidgetRef ref, Tx t, String title, List<_F> fields, Future<String?> Function(Map<String, String>) submit) {
   final values = {for (final f in fields) f.key: f.options?.first.$1 ?? f.initial};
-  final ctl = {for (final f in fields) if (f.options == null) f.key: TextEditingController(text: f.initial)};
+  final ctl = {for (final f in fields) if (f.options == null && !f.photo) f.key: TextEditingController(text: f.initial)};
+  final dio = ref.read(dioProvider);
   var busy = false;
   String? error;
   return showDialog<void>(
@@ -640,7 +657,24 @@ Future<void> _form(BuildContext context, WidgetRef ref, Tx t, String title, List
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             for (final f in fields)
-              if (f.options != null)
+              if (f.photo)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Row(children: [
+                    Expanded(child: Text(values[f.key]!.isEmpty ? t(f.ar, f.en) : t('تم رفع الصورة', 'Photo attached'))),
+                    IconButton(
+                      tooltip: t('كاميرا', 'Camera'),
+                      icon: const Icon(Icons.photo_camera_outlined),
+                      onPressed: busy ? null : () => _pickReceipt(ctx, dio, ImageSource.camera, (u, e) => setState(() {values[f.key] = u ?? values[f.key]!; error = e;})),
+                    ),
+                    IconButton(
+                      tooltip: t('المعرض', 'Gallery'),
+                      icon: const Icon(Icons.photo_library_outlined),
+                      onPressed: busy ? null : () => _pickReceipt(ctx, dio, ImageSource.gallery, (u, e) => setState(() {values[f.key] = u ?? values[f.key]!; error = e;})),
+                    ),
+                  ]),
+                )
+              else if (f.options != null)
                 DropdownButtonFormField<String>(
                   initialValue: values[f.key],
                   decoration: InputDecoration(labelText: t(f.ar, f.en)),
@@ -662,7 +696,7 @@ Future<void> _form(BuildContext context, WidgetRef ref, Tx t, String title, List
                       busy = true;
                       error = null;
                     });
-                    final err = await submit({for (final f in fields) f.key: f.options != null ? values[f.key]! : ctl[f.key]!.text.trim()});
+                    final err = await submit({for (final f in fields) f.key: f.options != null || f.photo ? values[f.key]! : ctl[f.key]!.text.trim()});
                     if (!ctx.mounted) return;
                     if (err == null) {
                       Navigator.pop(ctx);
