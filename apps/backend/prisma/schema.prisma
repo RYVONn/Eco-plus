@@ -724,6 +724,7 @@ enum TipAudience {
   all
   citizen
   business
+  cafe
 }
 
 // Short advice the admin writes; shown in the citizen and cafe apps and optionally pushed as a notification.
