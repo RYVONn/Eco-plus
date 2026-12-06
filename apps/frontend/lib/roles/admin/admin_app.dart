@@ -569,6 +569,20 @@ Future<void> _runAct(BuildContext context, WidgetRef ref, Tx t, String act) asyn
         ],
         (v) => admin.send('/admin/expenses', {'category': v['category'], 'amount': num.tryParse(v['amount'] ?? ''), 'method': v['method'], if ((v['note'] ?? '').isNotEmpty) 'note': v['note']}),
       );
+    case 'New tip':
+      return _form(
+        context,
+        ref,
+        t,
+        t('نصيحة جديدة', 'New tip'),
+        [
+          const _F('title', 'العنوان', 'Title'),
+          const _F('body', 'النص', 'Text'),
+          _F('audience', 'تظهر لـ', 'Shown to', options: [('all', t('الكل', 'Everyone')), ('citizen', t('المواطنين', 'Citizens')), ('business', t('الكافيهات والبيزنس', 'Cafés and businesses'))]),
+          _F('notify', 'تنبيه على التطبيق', 'App notification', options: [('no', t('من غير تنبيه', 'No notification')), ('yes', t('ابعتها كتنبيه دلوقتي', 'Send it as a notification now'))]),
+        ],
+        (v) => admin.send('/admin/tips', {'title': v['title'], 'body': v['body'], 'audience': v['audience'], 'notify': v['notify'] == 'yes'}),
+      );
     case 'Add factory':
       return _form(context, ref, t, t('مصنع جديد', 'Add factory'), [const _F('name', 'اسم المصنع', 'Factory name'), const _F('contact', 'جهة الاتصال (اختياري)', 'Contact (optional)'), const _F('address', 'العنوان (اختياري)', 'Address (optional)')], (v) => admin.send('/factories', {'name': v['name'], if ((v['contact'] ?? '').isNotEmpty) 'contact': v['contact'], if ((v['address'] ?? '').isNotEmpty) 'address': v['address']}));
     case 'Add material':

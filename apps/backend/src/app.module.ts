@@ -34,6 +34,7 @@ import { SupplierContractsModule } from './supplier-contracts/supplier-contracts
 import { SupplierPaymentsModule } from './supplier-payments/supplier-payments.module.js';
 import { SupplierShipmentsModule } from './supplier-shipments/supplier-shipments.module.js';
 import { UploadsModule } from './uploads/uploads.module.js';
+import { TipsModule } from './tips/tips.module.js';
 import { WarehouseModule } from './warehouse/warehouse.module.js';
 import { WeighingModule } from './weighing/weighing.module.js';
 
@@ -52,6 +53,7 @@ import { WeighingModule } from './weighing/weighing.module.js';
     ShipmentsModule,
     PointsModule,
     WeighingModule,
+    TipsModule,
     WarehouseModule,
     FleetModule,
     CatalogModule,

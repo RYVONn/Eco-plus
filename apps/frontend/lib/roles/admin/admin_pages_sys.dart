@@ -48,7 +48,7 @@ final adminSysPages = <AdminPage>[
       (c('التنبيهات', 'Notifications'), c('واتساب وبريد وتطبيق', 'WhatsApp, email and app'), 'ok'),
       (c('الإيقاف المؤقت', 'Feature flags'), c('المكافآت والاسترداد خارج الإصدار الأول', 'Rewards and redemption are outside the MVP'), 'warn'),
     ]),
-  ]),
+  ], acts: [c('نصيحة جديدة', 'New tip')]),
 ];
 
 final adminPages = <AdminPage>[...adminOpsPages, ...adminAccPages, ...adminSysPages];

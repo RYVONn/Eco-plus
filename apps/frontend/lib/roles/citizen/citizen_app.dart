@@ -11,6 +11,7 @@ import '../../core/session.dart';
 import '../../features/notifications/notifications_screen.dart' show notificationsProvider;
 import '../../features/citizen/scan_screen.dart';
 import '../../features/impact/impact_view.dart';
+import '../../features/tips/tips_section.dart' show TipsSection;
 import '../common/kit.dart';
 import '../common/ship_receipt.dart';
 import '../common/tracking_map.dart';
@@ -398,6 +399,7 @@ class HomePage extends ConsumerWidget {
             ],
           ]),
         ).fadeUp(index: 2),
+        if (real) const TipsSection(),
         SectionLabel(t('نصايح سريعة', 'Quick tips')),
         for (var i = 0; i < tips.length; i++)
           Padding(padding: const EdgeInsets.only(bottom: 8), child: Row3(leading: Icon(tips[i].$1, color: c.primary), title: tips[i].$2, subtitle: tips[i].$3).fadeUp(index: 3 + i)),

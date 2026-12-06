@@ -643,6 +643,27 @@ model Notification {
   @@map("notifications")
 }
 
+// ---------- Tips ----------
+
+enum TipAudience {
+  all
+  citizen
+  business
+}
+
+// Short advice the admin writes; shown in the citizen and cafe apps and optionally pushed as a notification.
+model Tip {
+  id        Int         @id @default(autoincrement())
+  title     String
+  body      String
+  audience  TipAudience @default(all)
+  isActive  Boolean     @default(true)
+  createdAt DateTime    @default(now())
+
+  @@index([isActive, audience])
+  @@map("tips")
+}
+
 // ---------- Support and contact ----------
 
 // Message sent from the public website form.
