@@ -177,7 +177,7 @@ describe('Logistics: fleet, routes, driver handover, merge rule, devices', () =>
       await http()
         .post(`/shipments/${near.shipment.id}/weigh`)
         .set(as(employee))
-        .send({ materialTypeId: pet.id, actualWeightKg: 3.2, grade: 'A', accepted: true })
+        .send({ materialTypeId: pet.id, scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 3.2, grade: 'A', accepted: true })
         .expect(201);
     });
 

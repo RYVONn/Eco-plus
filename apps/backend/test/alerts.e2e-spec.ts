@@ -101,7 +101,7 @@ describe('Admin alerts (every 15 minutes, once per event)', () => {
 
     expect((await run()).raised).toBe(0);
     const material = await prisma.materialType.findFirstOrThrow({ where: { isActive: true } });
-    await http().post(`/shipments/${shipmentId}/weigh`).set(as(employee)).send({ materialTypeId: material.id, actualWeightKg: 3, accepted: true }).expect(201);
+    await http().post(`/shipments/${shipmentId}/weigh`).set(as(employee)).send({ materialTypeId: material.id, scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 3, accepted: true }).expect(201);
     expect((await run()).resolved).toBe(1);
   });
 

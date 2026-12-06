@@ -49,10 +49,10 @@ describe('Core flow: scan -> request -> shipment -> collect -> weigh -> points -
     expect(byQr.body.id).toBe(shipment.id);
 
     // Cannot weigh before collection.
-    await weigh(shipment.id, { materialTypeId: petId, actualWeightKg: 4.2, accepted: true }).expect(409);
+    await weigh(shipment.id, { materialTypeId: petId, scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 4.2, accepted: true }).expect(409);
 
     await collect(shipment.id).expect(200);
-    const weighed = await weigh(shipment.id, { materialTypeId: petId, actualWeightKg: 4.2, grade: 'a', accepted: true }).expect(201);
+    const weighed = await weigh(shipment.id, { materialTypeId: petId, scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 4.2, grade: 'a', accepted: true }).expect(201);
 
     const expectedPoints = Math.round(4.2 * petFactor * 1.0);
     expect(weighed.body.pointsAwarded).toBe(expectedPoints);
@@ -111,7 +111,7 @@ describe('Core flow: scan -> request -> shipment -> collect -> weigh -> points -
     expect(pickup.body.shipment.sourceType).toBe('business');
 
     await collect(pickup.body.shipment.id).expect(200);
-    const res = await weigh(pickup.body.shipment.id, { materialTypeId: petId, actualWeightKg: 20, accepted: true }).expect(201);
+    const res = await weigh(pickup.body.shipment.id, { materialTypeId: petId, scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 20, accepted: true }).expect(201);
     expect(res.body.pointsAwarded).toBe(0);
     expect(await ledgerSum(cafe.id)).toBe(0);
     await http().get('/me/points').set(as(cafe.token)).expect(403);
@@ -124,7 +124,7 @@ describe('Core flow: scan -> request -> shipment -> collect -> weigh -> points -
     await collect(id).expect(200);
 
     const batchesBefore = await prisma.batch.aggregate({ _sum: { weightKg: true } });
-    const res = await weigh(id, { actualWeightKg: 2, accepted: false, rejectReason: 'food contamination' }).expect(201);
+    const res = await weigh(id, { scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 2, accepted: false, rejectReason: 'food contamination' }).expect(201);
     expect(res.body.pointsAwarded).toBe(0);
     const batchesAfter = await prisma.batch.aggregate({ _sum: { weightKg: true } });
     expect(batchesAfter._sum.weightKg?.toString()).toBe(batchesBefore._sum.weightKg?.toString());
@@ -143,12 +143,12 @@ describe('Core flow: scan -> request -> shipment -> collect -> weigh -> points -
     const id = pickup.body.shipment.id;
     await collect(id).expect(200);
 
-    await weigh(id, { materialTypeId: petId, actualWeightKg: 0, accepted: true }).expect(422);
-    await weigh(id, { materialTypeId: petId, actualWeightKg: -3, accepted: true }).expect(422);
-    await weigh(id, { materialTypeId: petId, actualWeightKg: 1.23456, accepted: true }).expect(422);
-    await weigh(id, { actualWeightKg: 2, accepted: true }).expect(422); // material needed
-    await weigh(id, { actualWeightKg: 2, accepted: false }).expect(422); // reason needed
-    await weigh(id, { materialTypeId: 999999, actualWeightKg: 2, accepted: true }).expect(422);
+    await weigh(id, { materialTypeId: petId, scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 0, accepted: true }).expect(422);
+    await weigh(id, { materialTypeId: petId, scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: -3, accepted: true }).expect(422);
+    await weigh(id, { materialTypeId: petId, scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 1.23456, accepted: true }).expect(422);
+    await weigh(id, { scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 2, accepted: true }).expect(422); // material needed
+    await weigh(id, { scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 2, accepted: false }).expect(422); // reason needed
+    await weigh(id, { materialTypeId: 999999, scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 2, accepted: true }).expect(422);
     expect((await prisma.shipment.findUniqueOrThrow({ where: { id } })).status).toBe('collected');
   });
 
@@ -158,7 +158,7 @@ describe('Core flow: scan -> request -> shipment -> collect -> weigh -> points -
     const { pickup } = await bagToPickup(app, citizen);
     await collect(pickup.body.shipment.id).expect(200);
 
-    const res = await weigh(pickup.body.shipment.id, { materialTypeId: petId, actualWeightKg: 1, accepted: true }).expect(201);
+    const res = await weigh(pickup.body.shipment.id, { materialTypeId: petId, scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 1, accepted: true }).expect(201);
     expect(res.body.totalPoints).toBe(495 + Math.round(petFactor));
     expect(res.body.level).toBe('Silver');
     expect(res.body.leveledUp).toBe(true);
@@ -171,7 +171,7 @@ describe('Core flow: scan -> request -> shipment -> collect -> weigh -> points -
     await prisma.citizenProfile.update({ where: { userId: citizen.id }, data: { totalPoints: 500, levelId: (await prisma.level.findUniqueOrThrow({ where: { name: 'Silver' } })).id } });
     const { pickup } = await bagToPickup(app, citizen);
     await collect(pickup.body.shipment.id).expect(200);
-    const res = await weigh(pickup.body.shipment.id, { materialTypeId: petId, actualWeightKg: 10, accepted: true }).expect(201);
+    const res = await weigh(pickup.body.shipment.id, { materialTypeId: petId, scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 10, accepted: true }).expect(201);
     expect(res.body.pointsAwarded).toBe(Math.round(10 * petFactor * 1.1));
   });
 
@@ -192,7 +192,7 @@ describe('Core flow: scan -> request -> shipment -> collect -> weigh -> points -
         return Promise.reject(new Error('simulated failure at the last step'));
       };
       try {
-        await weigh(id, { materialTypeId: petId, actualWeightKg: 5, accepted: true }).expect(500);
+        await weigh(id, { materialTypeId: petId, scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 5, accepted: true }).expect(500);
       } finally {
         notifications.notify = original;
       }
@@ -204,7 +204,7 @@ describe('Core flow: scan -> request -> shipment -> collect -> weigh -> points -
       expect((await prisma.batch.aggregate({ _sum: { weightKg: true } }))._sum.weightKg?.toString()).toBe(batchTotalBefore);
       expect((await prisma.shipment.findUniqueOrThrow({ where: { id } })).status).toBe('collected');
 
-      await weigh(id, { materialTypeId: petId, actualWeightKg: 5, accepted: true }).expect(201);
+      await weigh(id, { materialTypeId: petId, scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 5, accepted: true }).expect(201);
       expect(await ledgerSum(citizen.id)).toBe(Math.round(5 * petFactor));
     });
 
@@ -213,7 +213,7 @@ describe('Core flow: scan -> request -> shipment -> collect -> weigh -> points -
       const { pickup } = await bagToPickup(app, citizen);
       const id = pickup.body.shipment.id;
       await collect(id).expect(200);
-      const body = { materialTypeId: petId, actualWeightKg: 3, accepted: true };
+      const body = { materialTypeId: petId, scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 3, accepted: true };
 
       const first = await weigh(id, body).expect(201);
       const second = await weigh(id, body).expect(200);
@@ -222,7 +222,7 @@ describe('Core flow: scan -> request -> shipment -> collect -> weigh -> points -
       expect(await ledgerSum(citizen.id)).toBe(Math.round(3 * petFactor));
 
       // Different values for an already weighed shipment are refused.
-      await weigh(id, { ...body, actualWeightKg: 9 }).expect(409);
+      await weigh(id, { ...body, scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 9 }).expect(409);
       expect(await ledgerSum(citizen.id)).toBe(Math.round(3 * petFactor));
     });
 
@@ -231,7 +231,7 @@ describe('Core flow: scan -> request -> shipment -> collect -> weigh -> points -
       const { pickup } = await bagToPickup(app, citizen);
       const id = pickup.body.shipment.id;
       await collect(id).expect(200);
-      const body = { materialTypeId: petId, actualWeightKg: 6, accepted: true };
+      const body = { materialTypeId: petId, scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 6, accepted: true };
 
       const [a, b] = await Promise.all([weigh(id, body), weigh(id, body)]);
       expect([a.status, b.status].sort((x, y) => x - y)).toEqual([200, 201]);
@@ -390,7 +390,7 @@ describe('Core flow: scan -> request -> shipment -> collect -> weigh -> points -
       const citizen = await registerCustomer(app);
       const { pickup } = await bagToPickup(app, citizen);
       await collect(pickup.body.shipment.id).expect(200);
-      const res = await weigh(pickup.body.shipment.id, { materialTypeId: petId, actualWeightKg: 2, grade: 'B', accepted: true }).expect(201);
+      const res = await weigh(pickup.body.shipment.id, { materialTypeId: petId, scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: 2, grade: 'B', accepted: true }).expect(201);
       const batchId = res.body.batch.id;
 
       const list = await http().get(`/warehouse/batches?materialTypeId=${petId}&grade=b&status=in_stock`).set(as(employee)).expect(200);
@@ -414,7 +414,7 @@ describe('Core flow: scan -> request -> shipment -> collect -> weigh -> points -
         const citizen = await registerCustomer(app);
         const { pickup } = await bagToPickup(app, citizen);
         await collect(pickup.body.shipment.id).expect(200);
-        const res = await weigh(pickup.body.shipment.id, { materialTypeId: petId, actualWeightKg: w, grade, accepted: true }).expect(201);
+        const res = await weigh(pickup.body.shipment.id, { materialTypeId: petId, scalePhotoUrl: '/uploads/00000000000000000000000000000000.jpg', actualWeightKg: w, grade, accepted: true }).expect(201);
         batchId ??= res.body.batch.id;
         expect(res.body.batch.id).toBe(batchId);
       }

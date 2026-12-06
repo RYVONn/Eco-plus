@@ -414,15 +414,30 @@ model Warehouse {
 }
 
 model Employee {
-  userId      Int    @id
+  userId      Int      @id
   warehouseId Int
   position    String
+  hiredAt     DateTime @default(now())
 
   user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   warehouse Warehouse         @relation(fields: [warehouseId], references: [id])
   weighings WeighingRecord[]
+  shifts    EmployeeShift[]
 
   @@map("employees")
+}
+
+// A work shift the employee opens and closes in the app. At most one is open at a time (partial unique index in the migration).
+model EmployeeShift {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  startedAt DateTime  @default(now())
+  endedAt   DateTime?
+
+  employee Employee @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@index([userId, startedAt])
+  @@map("employee_shifts")
 }
 
 model MaterialType {
@@ -498,6 +513,8 @@ model WeighingRecord {
   paidAt         DateTime?
   paidById       Int?
   weighedAt      DateTime @default(now())
+  // Photo of the scale display taken while weighing. Required for every new weighing; empty only on old rows.
+  scalePhotoUrl  String?
 
   shipment     Shipment       @relation(fields: [shipmentId], references: [id])
   employee     Employee       @relation(fields: [employeeId], references: [userId])
