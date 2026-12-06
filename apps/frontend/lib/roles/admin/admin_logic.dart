@@ -6,6 +6,8 @@ import '../../core/api.dart';
 import '../../core/session.dart';
 import '../../features/staff/scale_photo.dart' show gradeName;
 
+import '../common/kit.dart' show txProvider;
+import '../common/shift_format.dart';
 import 'admin_data.dart';
 import 'admin_pages_sys.dart';
 
@@ -543,6 +545,32 @@ class AdminNotifier extends Notifier<AdminState> {
           for (final l in lvls) [s(n(l['name'])), s(n(l['minPoints'])), s(n(l['multiplier']))],
         ], ops: [
           for (final l in lvls) [RowOp(c('تعديل المضاعف', 'Edit multiplier'), '/admin/levels/${l['id']}', null, [('multiplier', c('المضاعف', 'Multiplier'), n(l['multiplier'])), ('minPoints', c('من نقطة', 'From points'), n(l['minPoints']))])],
+        ]),
+      ]);
+    } catch (_) {}
+    try {
+      final shifts = _items((await dio.get('/admin/shifts', queryParameters: {'limit': 50})).data);
+      final tx = ref.read(txProvider);
+      live['shifts'] = _with('shifts', [
+        TableBlock(c('الورديات', 'Shifts'), [c('السواق', 'Driver'), c('التاريخ', 'Date'), c('من', 'From'), c('إلى', 'To'), c('المحطات', 'Stops'), c('الحالة', 'Status')], [2, 1.6, 1, 1, 1.2, 1.4], [
+          for (final r in shifts)
+            [
+              s('${(r['driver'] as Map?)?['name'] ?? ''}'),
+              s(dayOf(r['routeDate'])),
+              s(hhmm(r['startedAt'])),
+              s(hhmm(r['finishedAt'])),
+              s('${(r['totals'] as Map)['collected']} / ${(r['totals'] as Map)['stops']}'),
+              r['status'] == 'done' ? ok('اتقفلت', 'Closed') : wn('شغالة', 'Running'),
+            ],
+        ], facts: [
+          for (final r in shifts)
+            [
+              (c('العربية', 'Vehicle'), s('${(r['vehicle'] as Map)['plate']}')),
+              (c('المدة', 'Duration'), s(durationText(tx, r['durationMinutes']))),
+              (c('الوزن', 'Weighed'), s('${(r['totals'] as Map)['weighedKg']} kg')),
+              for (final st in (r['stops'] as List).cast<Map<String, dynamic>>())
+                (s('${st['stopOrder']}. ${st['qrCode']}'), s([for (final l in stopLines(tx, st)) '${l.$1}: ${l.$2}'].join('\n'))),
+            ],
         ]),
       ]);
     } catch (_) {}
