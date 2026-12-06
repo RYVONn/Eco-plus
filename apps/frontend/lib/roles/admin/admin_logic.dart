@@ -173,6 +173,25 @@ class AdminNotifier extends Notifier<AdminState> {
       ]);
     } catch (_) {}
     try {
+      final tips = ((await dio.get('/admin/tips')).data as List).cast<Map<String, dynamic>>();
+      final aud = {'all': c('الكل', 'Everyone'), 'citizen': c('مواطنين', 'Citizens'), 'business': c('كافيهات', 'Cafés')};
+      live['settings'] = _with('settings', [
+        ...adminPages.firstWhere((p) => p.id == 'settings').blocks,
+        TableBlock(
+          c('النصايح اللي بتظهر في التطبيق', 'Tips shown in the app'),
+          [c('العنوان', 'Title'), c('النص', 'Text'), c('لمين', 'For'), c('الحالة', 'Status')],
+          [2, 4, 1.4, 1.2],
+          [
+            for (final x in tips) [s('${x['title']}'), s('${x['body']}'), aud['${x['audience']}'] ?? s('${x['audience']}'), x['isActive'] == true ? ok('ظاهرة', 'Visible') : bd('مخفية', 'Hidden')],
+          ],
+          ops: [
+            for (final x in tips)
+              [x['isActive'] == true ? RowOp(c('إخفاء', 'Hide'), '/admin/tips/${x['id']}', {'isActive': false}) : RowOp(c('إظهار', 'Show'), '/admin/tips/${x['id']}', {'isActive': true})],
+          ],
+        ),
+      ]);
+    } catch (_) {}
+    try {
       final q = {'from': ymd(range.start), 'to': ymd(range.end)};
       final fin = (await dio.get('/admin/finance', queryParameters: q)).data as Map<String, dynamic>;
       final ex = ((await dio.get('/admin/expenses', queryParameters: q)).data as Map<String, dynamic>)['items'] as List;

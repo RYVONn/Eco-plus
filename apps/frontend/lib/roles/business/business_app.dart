@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart' show LatLng;
 import '../../core/session.dart';
 import '../../features/citizen/scan_screen.dart';
 import '../../features/impact/impact_view.dart';
+import '../../features/tips/tips_section.dart' show TipsSection;
 import '../citizen/citizen_app.dart' show ContactPage, IssuePage, NotifsPage;
 import '../citizen/citizen_logic.dart' show realAccountProvider;
 import '../common/ship_receipt.dart';
@@ -249,6 +250,7 @@ class _HomePage extends ConsumerWidget {
         ).fadeUp(),
         const SizedBox(height: 12),
         if (!real) Row(children: [Kpi(value: fmt(136 + s.weighedKg), label: t('كجم اتحولت', 'kg recycled')), const SizedBox(width: 10), Kpi(value: '${6 + s.pickups.where((p) => p.done).length}', label: t('استلام اتوزن', 'pickups weighed'))]).fadeUp(index: 1),
+        if (real) const TipsSection(),
         SectionLabel(t('الاستلام الجاي', 'Next pickup')),
         if (next == null)
           EcoCard(child: Text(t('مفيش استلامات جاية. اضغط بيع.', 'No upcoming pickups. Tap Sell.')))
