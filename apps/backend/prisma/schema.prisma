@@ -584,6 +584,10 @@ model Invoice {
   issuedAt DateTime      @default(now())
   dueAt    DateTime
   paidAt   DateTime?
+  // How the factory says it paid, and the transfer receipt photo when it was not cash. Staff confirm with /pay.
+  paymentMethod String?
+  proofUrl      String?
+  proofAt       DateTime?
 
   order FactoryOrder @relation(fields: [orderId], references: [id])
 

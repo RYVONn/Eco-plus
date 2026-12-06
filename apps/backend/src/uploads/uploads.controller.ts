@@ -10,7 +10,7 @@ import { UploadsService } from './uploads.service.js';
 export class UploadsController {
   constructor(private readonly uploads: UploadsService) {}
 
-  @Roles('citizen', 'business', 'admin', 'employee', 'driver')
+  @Roles('citizen', 'business', 'admin', 'employee', 'driver', 'factory')
   @Post('image')
   @UseInterceptors(FileInterceptor('file'))
   @ApiConsumes('multipart/form-data')

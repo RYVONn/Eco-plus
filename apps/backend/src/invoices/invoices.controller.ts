@@ -1,9 +1,22 @@
-import { Controller, Get, HttpCode, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseIntPipe,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { type AuthUser, CurrentUser } from '../auth/auth-user.js';
 import { Roles } from '../auth/roles.decorator.js';
 import { type Pagination, paginationSchema } from '../common/pagination.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
+import {
+  type PaymentProofDto,
+  paymentProofSchema,
+} from './invoices.schemas.js';
 import { InvoicesService } from './invoices.service.js';
 
 @ApiTags('invoices')
@@ -14,8 +27,14 @@ export class InvoicesController {
   constructor(private readonly invoices: InvoicesService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Invoices of my factory (admin: all). Unpaid and past due shows as overdue' })
-  list(@CurrentUser() user: AuthUser, @Query(new ZodValidationPipe(paginationSchema)) q: Pagination) {
+  @ApiOperation({
+    summary:
+      'Invoices of my factory (admin: all). Unpaid and past due shows as overdue',
+  })
+  list(
+    @CurrentUser() user: AuthUser,
+    @Query(new ZodValidationPipe(paginationSchema)) q: Pagination,
+  ) {
     return this.invoices.list(user, q);
   }
 
@@ -23,6 +42,21 @@ export class InvoicesController {
   @ApiOperation({ summary: 'One invoice' })
   get(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number) {
     return this.invoices.get(user, id);
+  }
+
+  @HttpCode(200)
+  @Roles('factory')
+  @Post(':id/proof')
+  @ApiOperation({
+    summary:
+      'Tell us how you paid, with the transfer receipt photo (factory). Staff then confirm the payment',
+  })
+  proof(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(paymentProofSchema)) dto: PaymentProofDto,
+  ) {
+    return this.invoices.submitProof(user, id, dto);
   }
 
   @HttpCode(200)
