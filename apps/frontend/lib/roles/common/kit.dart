@@ -148,12 +148,39 @@ class StepperField extends StatelessWidget {
     Widget btn(IconData i, VoidCallback? f) => IconButton.filledTonal(onPressed: f, icon: Icon(i), style: IconButton.styleFrom(backgroundColor: c.surfaceAlt, foregroundColor: c.ink));
     return Row(mainAxisSize: MainAxisSize.min, children: [
       btn(Icons.remove_rounded, value - step >= min ? () => onChanged(value - step) : null),
-      SizedBox(
-        width: 74,
-        child: Text('${fmt(value)}${unit == null ? '' : ' $unit'}', textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
+      InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => _type(context),
+        child: SizedBox(
+          width: 74,
+          child: Text('${fmt(value)}${unit == null ? '' : ' $unit'}', textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
+        ),
       ),
       btn(Icons.add_rounded, value + step <= max ? () => onChanged(value + step) : null),
     ]);
+  }
+
+  /// Tapping the number lets the person type any amount; it is kept inside min and max.
+  Future<void> _type(BuildContext context) async {
+    final ctrl = TextEditingController(text: fmt(value).replaceAll(',', ''));
+    final l = MaterialLocalizations.of(context);
+    final typed = await showDialog<double>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(suffixText: unit),
+          onSubmitted: (v) => Navigator.pop(ctx, double.tryParse(v.replaceAll(',', '.'))),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.cancelButtonLabel)),
+          FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(80, 44)), onPressed: () => Navigator.pop(ctx, double.tryParse(ctrl.text.replaceAll(',', '.'))), child: Text(l.okButtonLabel)),
+        ],
+      ),
+    );
+    if (typed != null) onChanged(typed.clamp(min, max).toDouble());
   }
 }
 

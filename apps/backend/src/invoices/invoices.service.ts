@@ -7,6 +7,7 @@ import type { AuthUser } from '../auth/auth-user.js';
 import { type Pagination, toPage } from '../common/pagination.js';
 import type { Invoice } from '../generated/prisma/client.js';
 import type { PaymentProofDto } from './invoices.schemas.js';
+import { buildInvoicePdf } from './invoice-pdf.js';
 import { factoryScope } from '../orders/factory-scope.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
@@ -49,6 +50,39 @@ export class InvoicesService {
     if (!invoice || (scope !== undefined && invoice.order.factoryId !== scope))
       throw new NotFoundException('Invoice not found.');
     return withEffectiveStatus(invoice);
+  }
+
+  /** The invoice as a one-page PDF. */
+  async pdf(user: AuthUser, id: number): Promise<Buffer> {
+    const invoice = await this.get(user, id);
+    const order = await this.prisma.factoryOrder.findUniqueOrThrow({
+      where: { id: invoice.orderId },
+      include: {
+        factory: { select: { name: true } },
+        items: {
+          include: {
+            materialType: { select: { name: true } },
+            batch: { select: { grade: true } },
+          },
+        },
+      },
+    });
+    return buildInvoicePdf({
+      number: invoice.number,
+      orderId: order.id,
+      factoryName: order.factory.name,
+      issuedAt: invoice.issuedAt,
+      dueAt: invoice.dueAt,
+      status: invoice.status,
+      total: invoice.total.toString(),
+      paymentMethod: invoice.paymentMethod,
+      items: order.items.map((i) => ({
+        material: i.materialType.name,
+        grade: i.batch?.grade ?? null,
+        quantityKg: i.quantityKg.toString(),
+        unitPrice: i.unitPrice.toString(),
+      })),
+    });
   }
 
   /** The factory says how it paid. The invoice stays unpaid until staff confirm it. */

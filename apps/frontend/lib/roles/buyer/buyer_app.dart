@@ -1,10 +1,12 @@
 import 'package:eco_ui/eco_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../core/session.dart';
 import '../business/business_logic.dart' show bMats;
 import '../common/kit.dart';
+import '../common/ship_receipt.dart' show AuthPhoto;
 import 'buyer_logic.dart';
 
 final buyerTabProvider = NotifierProvider<_IntNotifier, int>(_IntNotifier.new);
@@ -309,9 +311,13 @@ class _PayPage extends ConsumerWidget {
         _steps(2),
         EcoCard(child: Column(children: [for (final r in rows) Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [Expanded(child: Text(r.$1)), Text(r.$2, style: Theme.of(context).textTheme.titleSmall)]))])),
         SectionLabel(t('طريقة الدفع', 'Payment method')),
-        for (var i = 0; i < pms.length; i++)
-          Padding(padding: const EdgeInsets.only(bottom: 8), child: Row3(leading: Icon(d.pm == i ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: EcoColors.buyer), title: pms[i], onTap: () => n.set(d.copy(pm: i)))),
-        Text(t('الدفع والفواتير تصميم لمرحلة لاحقة بأرقام مثال.', 'Payments and invoices are a later-phase design with example numbers.'), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: context.eco.inkSoft)),
+        if (ref.read(buyerProvider.notifier).isReal)
+          EcoCard(child: Text(t('الدفع بعد التسليم من صفحة الفاتورة: تحويل بنكي أو محفظة بصورة الإيصال، أو كاش.', 'You pay from the invoice after delivery: bank transfer or wallet with the receipt photo, or cash.')))
+        else ...[
+          for (var i = 0; i < pms.length; i++)
+            Padding(padding: const EdgeInsets.only(bottom: 8), child: Row3(leading: Icon(d.pm == i ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: EcoColors.buyer), title: pms[i], onTap: () => n.set(d.copy(pm: i)))),
+        ],
+        if (!ref.read(buyerProvider.notifier).isReal) Text(t('الدفع والفواتير تصميم لمرحلة لاحقة بأرقام مثال.', 'Payments and invoices are a later-phase design with example numbers.'), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: context.eco.inkSoft)),
         const SizedBox(height: 16),
         BigButton(t('أكّد الطلب', 'Place order'), color: EcoColors.buyer, onTap: () async {
           final bn = ref.read(buyerProvider.notifier);
@@ -375,25 +381,64 @@ class _OrdersPage extends ConsumerStatefulWidget {
 }
 
 class _OrdersPageState extends ConsumerState<_OrdersPage> {
-  bool _active = true;
+  /// 0 active, 1 delivered, 2 history with a date range.
+  int _tab = 0;
+  DateTimeRange? _range;
+
+  Future<void> _pickRange() async {
+    final now = DateTime.now();
+    final r = await showDateRangePicker(context: context, firstDate: DateTime(now.year - 3), lastDate: now, initialDateRange: _range);
+    if (r != null) setState(() => _range = r);
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = ref.watch(txProvider);
     final s = ref.watch(buyerProvider);
-    final list = s.orders.where((o) => _active != o.done).toList();
+    final real = ref.read(buyerProvider.notifier).isReal;
+    final methodNames = {'transfer': t('تحويل بنكي', 'Bank transfer'), 'wallet': t('محفظة موبايل', 'Mobile wallet'), 'cash': t('كاش', 'Cash')};
+    final list = _tab == 2
+        ? s.orders.where((o) {
+            final r = _range;
+            if (r == null || o.at == null) return true;
+            final d = DateTime(o.at!.year, o.at!.month, o.at!.day);
+            return !d.isBefore(r.start) && !d.isAfter(r.end);
+          }).toList()
+        : s.orders.where((o) => (_tab == 0) != o.done).toList();
+    final total = list.fold(0.0, (a, o) => a + o.total);
     return Scaffold(
       appBar: RoleBar(title: t('طلباتي', 'Orders'), back: false),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        SegmentedButton<bool>(segments: [ButtonSegment(value: true, label: Text(t('شغالة', 'Active'))), ButtonSegment(value: false, label: Text(t('اتسلمت', 'Delivered')))], selected: {_active}, onSelectionChanged: (v) => setState(() => _active = v.first)),
-        const SizedBox(height: 12),
-        if (list.isEmpty) EmptyState(icon: Icons.inbox_rounded, title: t('مفيش حاجة هنا.', 'Nothing here.'), body: ''),
-        for (final o in list)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Row3(leading: const Icon(Icons.local_shipping_rounded, color: EcoColors.buyer), title: '#${o.id} · ${_lot(t, lotOf(o.lot))}', subtitle: '${_kg(t, o.qty)} · ${_egp(t, o.total)}', trailing: Tag(_stage(t, o.stage), color: o.done ? context.eco.primary : context.eco.amber), onTap: () => pushPage(context, _OrderDetailPage(o.id))),
+      body: RefreshIndicator(
+        onRefresh: ref.read(buyerProvider.notifier).refresh,
+        child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.all(16), children: [
+          SegmentedButton<int>(
+            segments: [ButtonSegment(value: 0, label: Text(t('شغالة', 'Active'))), ButtonSegment(value: 1, label: Text(t('اتسلمت', 'Delivered'))), if (real) ButtonSegment(value: 2, label: Text(t('السجل', 'History')))],
+            selected: {_tab},
+            onSelectionChanged: (v) => setState(() => _tab = v.first),
           ),
-      ]),
+          if (_tab == 2) ...[
+            const SizedBox(height: 12),
+            Row3(leading: const Icon(Icons.date_range_rounded, color: EcoColors.buyer), title: _range == null ? t('كل الفترات', 'All time') : '${_day(_range!.start)} → ${_day(_range!.end)}', subtitle: '${list.length} ${t('طلب', 'orders')} · ${_egp(t, total)}', trailing: _range == null ? const Icon(Icons.chevron_right_rounded) : IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => _range = null)), onTap: _pickRange),
+          ],
+          const SizedBox(height: 12),
+          if (list.isEmpty) EmptyState(icon: Icons.inbox_rounded, title: t('مفيش حاجة هنا.', 'Nothing here.'), body: ''),
+          for (final o in list)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row3(
+                leading: const Icon(Icons.local_shipping_rounded, color: EcoColors.buyer),
+                title: '#${o.id} · ${_lot(t, lotOf(o.lot))}',
+                subtitle: [
+                  '${_kg(t, o.qty)} · ${_egp(t, o.total)}',
+                  if (_tab == 2 && o.at != null) _day(o.at!),
+                  if (_tab == 2 && s.invoices[o.id] != null) '${s.invoices[o.id]!.paid ? t('مدفوع', 'Paid') : t('غير مدفوع', 'Unpaid')}${s.invoices[o.id]!.method == null ? '' : ' · ${methodNames[s.invoices[o.id]!.method] ?? s.invoices[o.id]!.method}'}',
+                ].join('\n'),
+                trailing: Tag(_stage(t, o.stage), color: o.done ? context.eco.primary : context.eco.amber),
+                onTap: () => pushPage(context, _OrderDetailPage(o.id)),
+              ),
+            ),
+        ]),
+      ),
     );
   }
 }
@@ -424,42 +469,113 @@ class _OrderDetailPage extends ConsumerWidget {
         const SizedBox(height: 12),
         for (final r in rows) Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [Expanded(child: Text(r.$1, style: TextStyle(color: c.inkSoft))), Text(r.$2)])),
         const SizedBox(height: 16),
-        if (o.done) BigButton(t('شوف الفاتورة', 'View invoice'), color: EcoColors.buyer, onTap: () => pushPage(context, _InvoicePage(o.id))) else BigButton(t('كمّل خطوة (تجربة)', 'Advance a step (demo)'), outlined: true, onTap: () => ref.read(buyerProvider.notifier).advance(o.id)),
+        if (o.done)
+          BigButton(t('شوف الفاتورة', 'View invoice'), color: EcoColors.buyer, onTap: () => pushPage(context, _InvoicePage(o.id)))
+        else if (!ref.read(buyerProvider.notifier).isReal)
+          BigButton(t('كمّل خطوة', 'Advance a step'), outlined: true, onTap: () => ref.read(buyerProvider.notifier).advance(o.id)),
       ]),
     );
   }
 }
 
-class _InvoicePage extends ConsumerWidget {
+class _InvoicePage extends ConsumerStatefulWidget {
   const _InvoicePage(this.id);
   final int id;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_InvoicePage> createState() => _InvoicePageState();
+}
+
+class _InvoicePageState extends ConsumerState<_InvoicePage> {
+  int _pm = 0;
+  Uint8List? _photo;
+  bool _busy = false;
+  static const _methods = ['transfer', 'wallet', 'cash'];
+
+  Future<void> _snap() async {
+    final f = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 1600, imageQuality: 82);
+    if (f == null) return;
+    final bytes = await f.readAsBytes();
+    if (mounted) setState(() => _photo = bytes);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final t = ref.watch(txProvider);
-    final o = ref.watch(buyerProvider).orders.firstWhere((x) => x.id == id);
+    final s = ref.watch(buyerProvider);
+    final real = ref.read(buyerProvider.notifier).isReal;
+    final o = s.orders.firstWhere((x) => x.id == widget.id);
+    final inv = s.invoices[o.id];
+    final c = context.eco;
     final l = lotOf(o.lot);
-    final rows = [(t('الدفعة', 'Lot'), _lot(t, l)), (t('الكمية', 'Quantity'), _kg(t, o.qty)), (t('السعر', 'Price'), '${fmt(l.price)} ${t('جنيه/كجم', 'EGP/kg')}'), (t('التوصيل', 'Delivery'), o.delivery ? _egp(t, deliveryFee) : t('مجاني', 'Free'))];
+    final rows = [(t('الدفعة', 'Lot'), _lot(t, l)), (t('الكمية', 'Quantity'), _kg(t, o.qty)), (t('السعر', 'Price'), '${fmt(l.price)} ${t('جنيه/كجم', 'EGP/kg')}'), if (!real) (t('التوصيل', 'Delivery'), o.delivery ? _egp(t, deliveryFee) : t('مجاني', 'Free'))];
+    final methodNames = {'transfer': t('تحويل بنكي', 'Bank transfer'), 'wallet': t('محفظة موبايل', 'Mobile wallet'), 'cash': t('كاش', 'Cash')};
+    final paid = !real || (inv?.paid ?? false);
+    final needsPhoto = _methods[_pm] != 'cash';
+    final tag = paid ? Tag(t('مدفوع', 'Paid'), color: c.primary) : (inv?.waiting ?? false) ? Tag(t('بانتظار تأكيد الدفع', 'Awaiting confirmation'), color: c.amber) : Tag(inv?.status == 'overdue' ? t('متأخرة', 'Overdue') : t('مستحقة', 'Due'), color: c.amber);
     return Scaffold(
       appBar: RoleBar(title: t('الفاتورة', 'Invoice')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        EcoCard(child: Row(children: [Expanded(child: Text('#${o.id}', style: Theme.of(context).textTheme.titleMedium)), Tag(t('مدفوع', 'Paid'), color: context.eco.primary)])),
-        const SizedBox(height: 4),
-        Text(t('فاتورة تجريبية.', 'Sample invoice.'), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: context.eco.inkSoft)),
+        EcoCard(child: Row(children: [Expanded(child: Text(real && inv != null ? inv.number : '#${o.id}', style: Theme.of(context).textTheme.titleMedium)), tag])),
+        if (!real) ...[
+          const SizedBox(height: 4),
+          Text(t('فاتورة تجريبية.', 'Sample invoice.'), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: c.inkSoft)),
+        ],
         const SizedBox(height: 12),
         EcoCard(
           child: Column(children: [
             for (final r in rows) Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [Expanded(child: Text(r.$1)), Text(r.$2)])),
             const Divider(height: 24),
-            Row(children: [Expanded(child: Text(t('الإجمالي', 'Total'), style: Theme.of(context).textTheme.titleSmall)), Text(_egp(t, o.total), style: Theme.of(context).textTheme.titleLarge?.copyWith(color: context.eco.primary))]),
+            Row(children: [Expanded(child: Text(t('الإجمالي', 'Total'), style: Theme.of(context).textTheme.titleSmall)), Text(_egp(t, o.total), style: Theme.of(context).textTheme.titleLarge?.copyWith(color: c.primary))]),
           ]),
         ),
+        if (real && inv != null && !inv.paid) ...[
+          SectionLabel(t('الدفع', 'Payment')),
+          if (inv.waiting) ...[
+            EcoCard(child: Text('${t('بعتّ طريقة الدفع', 'You sent')}: ${methodNames[inv.method] ?? inv.method}. ${t('هيظهر مدفوع أول ما الإدارة تأكّد.', 'It shows as paid as soon as the team confirms.')}')),
+            if (inv.proofUrl != null) ...[const SizedBox(height: 8), AuthPhoto(inv.proofUrl!, height: 180)],
+            const SizedBox(height: 8),
+          ],
+          for (var i = 0; i < _methods.length; i++)
+            Padding(padding: const EdgeInsets.only(bottom: 8), child: Row3(leading: Icon(_pm == i ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: EcoColors.buyer), title: methodNames[_methods[i]]!, onTap: () => setState(() => _pm = i))),
+          if (needsPhoto) ...[
+            PhotoSlot(taken: _photo != null, onTap: _snap, takeLabel: t('صوّر إيصال التحويل (لازم)', 'Photo of the transfer receipt (required)'), doneLabel: t('الصورة اتاخدت · اضغط للتغيير', 'Photo taken · tap to retake')),
+            const SizedBox(height: 8),
+          ],
+          BigButton(inv.waiting ? t('ابعت تاني', 'Send again') : t('ابعت بيانات الدفع', 'Send payment details'), color: EcoColors.buyer, onTap: _busy || (needsPhoto && _photo == null)
+              ? null
+              : () async {
+                  setState(() => _busy = true);
+                  final err = await ref.read(buyerProvider.notifier).submitProof(inv.id, _methods[_pm], photo: needsPhoto ? _photo : null);
+                  if (!mounted) return;
+                  setState(() {
+                    _busy = false;
+                    if (err == null) _photo = null;
+                  });
+                  toast(context, err ?? t('اتبعتت، بانتظار تأكيد الإدارة', 'Sent, waiting for the team to confirm'));
+                }),
+          const SizedBox(height: 8),
+        ],
+        if (real && inv != null && inv.paid) ...[
+          const SizedBox(height: 8),
+          EcoCard(child: Text('${t('اتدفعت', 'Paid')}${inv.method == null ? '' : ' · ${methodNames[inv.method] ?? inv.method}'}${inv.paidAt == null ? '' : ' · ${_day(inv.paidAt!)}'}')),
+          if (inv.proofUrl != null) ...[const SizedBox(height: 8), AuthPhoto(inv.proofUrl!, height: 180)],
+        ],
         const SizedBox(height: 12),
-        BigButton(t('نزّل PDF', 'Download PDF'), outlined: true, icon: Icons.download_rounded, onTap: () => toast(context, t('هتتفعّل مع السيرفر', 'Available once connected to the server'))),
+        BigButton(t('نزّل PDF', 'Download PDF'), outlined: true, icon: Icons.download_rounded, onTap: () async {
+          if (!real || inv == null) {
+            toast(context, t('الفاتورة دي تجريبية', 'This is a sample invoice'));
+            return;
+          }
+          final err = await ref.read(buyerProvider.notifier).shareInvoicePdf(inv.id, inv.number);
+          if (err != null && context.mounted) toast(context, err);
+        }),
       ]),
     );
   }
 }
+
+String _day(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 // ---------------------------------------------------------------- saved, alerts, request
 
@@ -554,16 +670,17 @@ class _ContractsPage extends ConsumerWidget {
     final s = ref.watch(buyerProvider);
     return Scaffold(
       appBar: RoleBar(title: t('العقود', 'Contracts'), actions: [
-        TextButton(
-          onPressed: () {
-            ref.read(buyerProvider.notifier).newContract();
-            toast(context, t('طلب العقد اتبعت للمراجعة', 'Contract request sent for review'));
-          },
-          child: Text(t('إضافة', 'Add')),
-        ),
+        if (!ref.read(buyerProvider.notifier).isReal)
+          TextButton(
+            onPressed: () {
+              ref.read(buyerProvider.notifier).newContract();
+              toast(context, t('طلب العقد اتبعت للمراجعة', 'Contract request sent for review'));
+            },
+            child: Text(t('إضافة', 'Add')),
+          ),
       ]),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Text(t('توريد منتظم بسعر متفق عليه. أمثلة للتصميم.', 'Regular supply at an agreed price. Design examples.'), style: TextStyle(color: context.eco.inkSoft)),
+        Text(ref.read(buyerProvider.notifier).isReal ? t('العقود بتتعمل من إدارة إيكو بلس، وهنا بتشوفها بس.', 'Contracts are set up by the EcoPlus team; you can view them here.') : t('توريد منتظم بسعر متفق عليه. أمثلة للتصميم.', 'Regular supply at an agreed price. Design examples.'), style: TextStyle(color: context.eco.inkSoft)),
         const SizedBox(height: 12),
         for (final c in s.contracts) Padding(padding: const EdgeInsets.only(bottom: 8), child: Row3(leading: const Icon(Icons.description_rounded, color: EcoColors.buyer), title: t(c.ar, c.en), subtitle: t(c.subAr, c.subEn), trailing: Tag(c.active ? t('ساري', 'Active') : t('مراجعة', 'In review'), color: c.active ? context.eco.primary : context.eco.amber))),
       ]),
@@ -645,7 +762,7 @@ class _SupportPage extends ConsumerWidget {
       (t('إزاي بتتحسب الفلوس؟', 'How is billing calculated?'), t('بالوزن النهائي × سعر الكيلو + التوصيل.', 'Final weight × price per kg + delivery.')),
       (t('ينفع أرجّع؟', 'Can I return?'), t('لو الجودة مختلفة عن الوصف بلّغنا في 24 ساعة.', 'If quality differs from the listing tell us within 24 hours.')),
       (t('إيه أقل كمية؟', 'What is the minimum?'), t('بتختلف بحسب الدفعة وموضحة في تفاصيلها.', 'It varies per lot and is shown in its details.')),
-      (t('إزاي أعمل عقد؟', 'How do I set up a contract?'), t('من العقود اضغط إضافة (للمصانع).', 'From Contracts tap Add (factories).')),
+      (t('إزاي أعمل عقد؟', 'How do I set up a contract?'), t('كلّم إدارة إيكو بلس وهي بتعمل العقد، وبعدها تشوفه في العقود.', 'Talk to the EcoPlus team; they set it up and you see it under Contracts.')),
     ];
     return Scaffold(
       appBar: RoleBar(title: t('المساعدة', 'Help')),
@@ -696,6 +813,8 @@ class _MorePage extends ConsumerWidget {
         item(Icons.notifications_rounded, t('التنبيهات', 'Alerts'), const _AlertsPage()),
         item(Icons.help_rounded, t('المساعدة', 'Help'), const _SupportPage()),
         item(Icons.settings_rounded, t('الإعدادات', 'Settings'), const _SettingsPage()),
+        const SizedBox(height: 8),
+        BigButton(t('تسجيل خروج', 'Sign out'), outlined: true, icon: Icons.logout_rounded, onTap: ref.read(sessionProvider.notifier).logout),
       ]),
     );
   }

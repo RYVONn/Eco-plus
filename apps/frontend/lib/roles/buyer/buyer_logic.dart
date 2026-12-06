@@ -1,4 +1,8 @@
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:printing/printing.dart';
 
 import '../../core/api.dart';
 import '../../core/session.dart';
@@ -34,17 +38,32 @@ double bR1(double v) => (v * 10).round() / 10;
 Lot lotOf(int id) => lots.firstWhere((l) => l.id == id, orElse: () => const Lot(0, 0, '—', '—', '—', '—', '—', '—', 0, 0, 0));
 
 class BuyOrder {
-  const BuyOrder({required this.id, required this.lot, required this.qty, required this.delivery, required this.stage});
+  const BuyOrder({required this.id, required this.lot, required this.qty, required this.delivery, required this.stage, this.at, this.amount});
   final int id, lot;
   final double qty;
   final bool delivery;
+
+  /// Real orders only: when it was placed, and its price from the order lines.
+  final DateTime? at;
+  final double? amount;
 
   /// 0 confirmed, 1 preparing, 2 ready or on the way, 3 delivered.
   final int stage;
   bool get done => stage >= 3;
   double get fee => delivery ? deliveryFee : 0;
-  double get total => bR1(qty * lotOf(lot).price + fee);
-  BuyOrder withStage(int s) => BuyOrder(id: id, lot: lot, qty: qty, delivery: delivery, stage: s);
+  double get total => amount ?? bR1(qty * lotOf(lot).price + fee);
+  BuyOrder withStage(int s) => BuyOrder(id: id, lot: lot, qty: qty, delivery: delivery, stage: s, at: at, amount: amount);
+}
+
+/// The invoice of a delivered order and what the factory said about paying it.
+class InvInfo {
+  const InvInfo({required this.id, required this.number, required this.status, this.method, this.proofUrl, this.paidAt});
+  final int id;
+  final String number, status;
+  final String? method, proofUrl;
+  final DateTime? paidAt;
+  bool get paid => status == 'paid';
+  bool get waiting => !paid && method != null;
 }
 
 class Contract {
@@ -65,6 +84,7 @@ class BuyerState {
     this.requests = 0,
     this.scrapRequests = 0,
     this.prefs = const [true, true, true, false],
+    this.invoices = const {},
     this.contracts = const [
       Contract('PET نضيف · شهري', 'Clean PET · monthly', '2000 كجم كل شهر · تسليم أول الشهر', '2000 kg monthly · delivered at month start', true),
       Contract('كرتون بالات · أسبوعي', 'Baled cardboard · weekly', '1000 كجم كل أسبوع · قيد المراجعة', '1000 kg weekly · in review', false),
@@ -80,6 +100,9 @@ class BuyerState {
   final List<bool> prefs;
   final List<Contract> contracts;
 
+  /// Real invoices by order id.
+  final Map<int, InvInfo> invoices;
+
   /// Independent recyclers only see small lots; factories see everything.
   List<Lot> market(int cat) {
     final l = lots.where((x) => (factory || x.min <= 100) && (cat < 0 || x.mat == cat)).toList();
@@ -87,7 +110,7 @@ class BuyerState {
     return l;
   }
 
-  BuyerState copyWith({bool? factory, String? name, List<bool>? interests, List<BuyOrder>? orders, List<int>? saved, int? lastId, double? spent, int? requests, int? scrapRequests, List<bool>? prefs, List<Contract>? contracts}) => BuyerState(
+  BuyerState copyWith({bool? factory, String? name, List<bool>? interests, List<BuyOrder>? orders, List<int>? saved, int? lastId, double? spent, int? requests, int? scrapRequests, List<bool>? prefs, List<Contract>? contracts, Map<int, InvInfo>? invoices}) => BuyerState(
         factory: factory ?? this.factory,
         name: name ?? this.name,
         interests: interests ?? this.interests,
@@ -99,6 +122,7 @@ class BuyerState {
         scrapRequests: scrapRequests ?? this.scrapRequests,
         prefs: prefs ?? this.prefs,
         contracts: contracts ?? this.contracts,
+        invoices: invoices ?? this.invoices,
       );
 }
 
@@ -151,11 +175,19 @@ class BuyerNotifier extends Notifier<BuyerState> {
         final mid = items.isEmpty ? null : items.first['materialTypeId'];
         final lotId = _lotKeys.entries.where((e) => e.value.materialTypeId == mid).firstOrNull?.key ?? 0;
         final stage = switch (st) { 'confirmed' => 1, 'dispatched' => 2, 'delivered' => 3, _ => 0 };
-        final order = BuyOrder(id: o['id'] as int, lot: lotId, qty: qty, delivery: false, stage: stage);
-        if (order.done) spent += items.fold(0.0, (a, i) => a + (double.tryParse('${i['quantityKg']}') ?? 0) * (double.tryParse('${i['unitPrice']}') ?? 0));
+        final amount = items.fold(0.0, (a, i) => a + (double.tryParse('${i['quantityKg']}') ?? 0) * (double.tryParse('${i['unitPrice']}') ?? 0));
+        final order = BuyOrder(id: o['id'] as int, lot: lotId, qty: qty, delivery: false, stage: stage, at: DateTime.tryParse('${o['orderedAt']}')?.toLocal(), amount: bR1(amount));
+        if (order.done) spent += amount;
         orders.add(order);
       }
-      state = state.copyWith(orders: orders, spent: spent);
+      final invs = <int, InvInfo>{};
+      try {
+        final ires = await dio.get('/invoices', queryParameters: {'limit': 100});
+        for (final i in (((ires.data as Map<String, dynamic>)['items'] ?? const []) as List).cast<Map<String, dynamic>>()) {
+          invs[i['orderId'] as int] = InvInfo(id: i['id'] as int, number: '${i['number']}', status: '${i['status']}', method: i['paymentMethod'] as String?, proofUrl: i['proofUrl'] as String?, paidAt: DateTime.tryParse('${i['paidAt']}')?.toLocal());
+        }
+      } catch (_) {}
+      state = state.copyWith(orders: orders, spent: spent, invoices: invs);
     } catch (_) {}
   }
 
@@ -173,6 +205,34 @@ class BuyerNotifier extends Notifier<BuyerState> {
       return (id: (res.data as Map<String, dynamic>)['id'] as int, error: null);
     } catch (e) {
       return (id: null, error: ApiError.from(e).text(ar: true));
+    }
+  }
+
+  /// Uploads the receipt photo (transfer and wallet) and tells the server how the invoice was paid. Returns an error text or null.
+  Future<String?> submitProof(int invoiceId, String method, {Uint8List? photo, String filename = 'receipt.jpg'}) async {
+    try {
+      final dio = ref.read(dioProvider);
+      String? url;
+      if (photo != null) {
+        final up = await dio.post('/uploads/image', data: FormData.fromMap({'file': MultipartFile.fromBytes(photo, filename: filename)}));
+        url = (up.data as Map<String, dynamic>)['url'] as String;
+      }
+      await dio.post('/invoices/$invoiceId/proof', data: {'method': method, 'proofUrl': ?url});
+      await refresh();
+      return null;
+    } catch (e) {
+      return ApiError.from(e).text(ar: true);
+    }
+  }
+
+  /// Hands the invoice PDF to the system share sheet (save, print or send).
+  Future<String?> shareInvoicePdf(int invoiceId, String number) async {
+    try {
+      final res = await ref.read(dioProvider).get<List<int>>('/invoices/$invoiceId/pdf', options: Options(responseType: ResponseType.bytes));
+      await Printing.sharePdf(bytes: Uint8List.fromList(res.data!), filename: '$number.pdf');
+      return null;
+    } catch (e) {
+      return ApiError.from(e).text(ar: true);
     }
   }
 
