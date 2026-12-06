@@ -164,7 +164,7 @@ class _Nav extends ConsumerWidget {
 }
 
 /// Pages whose figures follow the chosen days.
-const _dated = {'overview', 'pickups', 'orders', 'support', 'audit'};
+const _dated = {'overview', 'pickups', 'orders', 'support', 'audit', 'finance'};
 
 class _RangeChip extends ConsumerWidget {
   @override
@@ -555,6 +555,20 @@ Future<void> _runAct(BuildContext context, WidgetRef ref, Tx t, String act) asyn
       return _createAccountDialog(context, ref, t, 'driver');
     case 'Add vehicle':
       return _form(context, ref, t, t('عربية جديدة', 'Add vehicle'), [const _F('plate', 'رقم اللوحة', 'Plate'), const _F('type', 'النوع (فان، ربع نقل...)', 'Type (van, pickup...)'), const _F('capacityKg', 'الحمولة بالكيلو', 'Capacity in kg', number: true)], (v) => admin.send('/vehicles', {'plate': v['plate'], 'type': v['type'], 'capacityKg': num.tryParse(v['capacityKg'] ?? '')}));
+    case 'Add expense':
+      return _form(
+        context,
+        ref,
+        t,
+        t('مصروف جديد', 'New expense'),
+        [
+          _F('category', 'النوع', 'Category', options: [('electricity', t('كهربا', 'Electricity')), ('fuel', t('بنزين وسولار', 'Fuel')), ('rent', t('إيجار', 'Rent')), ('salaries', t('مرتبات', 'Salaries')), ('maintenance', t('صيانة', 'Maintenance')), ('other', t('أخرى', 'Other'))]),
+          const _F('amount', 'المبلغ (جنيه)', 'Amount (EGP)', number: true),
+          _F('method', 'طريقة الدفع', 'Payment method', options: [('cash', t('كاش', 'Cash')), ('transfer', t('تحويل', 'Transfer')), ('wallet', t('محفظة', 'Wallet'))]),
+          const _F('note', 'ملاحظة (اختياري)', 'Note (optional)'),
+        ],
+        (v) => admin.send('/admin/expenses', {'category': v['category'], 'amount': num.tryParse(v['amount'] ?? ''), 'method': v['method'], if ((v['note'] ?? '').isNotEmpty) 'note': v['note']}),
+      );
     case 'Add factory':
       return _form(context, ref, t, t('مصنع جديد', 'Add factory'), [const _F('name', 'اسم المصنع', 'Factory name'), const _F('contact', 'جهة الاتصال (اختياري)', 'Contact (optional)'), const _F('address', 'العنوان (اختياري)', 'Address (optional)')], (v) => admin.send('/factories', {'name': v['name'], if ((v['contact'] ?? '').isNotEmpty) 'contact': v['contact'], if ((v['address'] ?? '').isNotEmpty) 'address': v['address']}));
     case 'Add material':

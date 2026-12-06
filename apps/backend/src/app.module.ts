@@ -28,6 +28,7 @@ import { RequestsModule } from './requests/requests.module.js';
 import { RoutesModule } from './routes/routes.module.js';
 import { ScansModule } from './scans/scans.module.js';
 import { ShipmentsModule } from './shipments/shipments.module.js';
+import { ExpensesModule } from './expenses/expenses.module.js';
 import { FactoryContractsModule } from './factory-contracts/factory-contracts.module.js';
 import { SupplierContractsModule } from './supplier-contracts/supplier-contracts.module.js';
 import { SupplierPaymentsModule } from './supplier-payments/supplier-payments.module.js';
@@ -57,6 +58,7 @@ import { WeighingModule } from './weighing/weighing.module.js';
     AlertsModule,
     ImpactModule,
     PricesModule,
+    ExpensesModule,
     FactoryContractsModule,
     SupplierContractsModule,
     SupplierShipmentsModule,

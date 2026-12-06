@@ -178,6 +178,7 @@ model User {
   supplierPaymentsPaid SupplierPayment[]
 
   @@index([role])
+  expenses Expense[]
   @@map("users")
 }
 
@@ -801,6 +802,35 @@ model SupplierPayment {
   @@index([businessUserId])
   @@index([status, dueAt])
   @@map("supplier_payments")
+}
+
+// ---------- Finance ----------
+
+enum ExpenseCategory {
+  electricity
+  fuel
+  rent
+  salaries
+  maintenance
+  other
+}
+
+// What the company spent. Append-only on purpose: a mistake is fixed with a new row, not by editing history.
+model Expense {
+  id          Int             @id @default(autoincrement())
+  category    ExpenseCategory
+  amount      Decimal         @db.Decimal(12, 2)
+  spentOn     DateTime        @db.Date
+  method      String?
+  note        String?
+  receiptUrl  String?
+  createdById Int
+  createdAt   DateTime        @default(now())
+
+  createdBy User @relation(fields: [createdById], references: [id])
+
+  @@index([spentOn])
+  @@map("expenses")
 }
 
 // ---------- Alerts ----------
