@@ -9,7 +9,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/session.dart';
 import '../../features/staff/weigh_screen.dart';
 import '../common/kit.dart';
-import '../common/ship_receipt.dart' show PhotoStrip, photoTypes;
+import '../common/ship_receipt.dart' show AuthPhoto, PhotoStrip, photoTypes;
+import '../common/shift_format.dart';
 import '../citizen/citizen_logic.dart' show realAccountProvider;
 import 'driver_logic.dart';
 
@@ -617,23 +618,109 @@ class ShiftsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(txProvider);
-    final rows = _isReal(ref)
-        ? <(String, int, int)>[]
-        : [
-            (t('امبارح', 'Yesterday'), 9, 21),
-            (t('الإثنين', 'Monday'), 11, 26),
-            (t('الأحد', 'Sunday'), 8, 17),
-            (t('السبت', 'Saturday'), 10, 22),
-          ];
+    if (_isReal(ref)) return const _RealShifts();
+    final rows = [
+      (t('امبارح', 'Yesterday'), 9, 21),
+      (t('الإثنين', 'Monday'), 11, 26),
+      (t('الأحد', 'Sunday'), 8, 17),
+      (t('السبت', 'Saturday'), 10, 22),
+    ];
     return Scaffold(
       appBar: RoleBar(title: t('ورديّاتي', 'My shifts'), back: false),
-      body: rows.isEmpty
-          ? Center(child: Text(t('مفيش ورديات سابقة لسه.', 'No past shifts yet.'), style: TextStyle(color: context.eco.inkSoft)))
-          : ListView(padding: const EdgeInsets.all(16), children: [
+      body: ListView(padding: const EdgeInsets.all(16), children: [
         for (final r in rows)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Row3(title: r.$1, subtitle: '${r.$2} ${t('محطة', 'stops')} · ${r.$3} ${t('أكياس', 'bags')}', trailing: Tag(t('اتقفلت', 'Closed'))),
+          ),
+      ]),
+    );
+  }
+}
+
+class _RealShifts extends ConsumerWidget {
+  const _RealShifts();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = ref.watch(txProvider);
+    final c = context.eco;
+    final shifts = ref.watch(shiftsProvider);
+    return Scaffold(
+      appBar: RoleBar(title: t('ورديّاتي', 'My shifts'), back: false),
+      body: shifts.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (_, _) => Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(t('مقدرناش نحمّل الورديات.', 'Could not load your shifts.'), style: TextStyle(color: c.inkSoft)),
+            TextButton(onPressed: () => ref.invalidate(shiftsProvider), child: Text(t('جرّب تاني', 'Try again'))),
+          ]),
+        ),
+        data: (items) => items.isEmpty
+            ? Center(child: Text(t('مفيش ورديات سابقة لسه.', 'No past shifts yet.'), style: TextStyle(color: c.inkSoft)))
+            : RefreshIndicator(
+                onRefresh: () async => ref.refresh(shiftsProvider.future),
+                child: ListView(padding: const EdgeInsets.all(16), children: [
+                  for (final s in items)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row3(
+                        title: dayOf(s['routeDate']),
+                        subtitle:
+                            '${hhmm(s['startedAt'])} → ${hhmm(s['finishedAt'])} · ${durationText(t, s['durationMinutes'])}\n${(s['totals'] as Map)['collected']}/${(s['totals'] as Map)['stops']} ${t('محطة اتستلمت', 'stops collected')} · ${(s['totals'] as Map)['weighedKg']} ${t('كجم', 'kg')}',
+                        trailing: Tag(shiftStatusText(t, s['status'])),
+                        onTap: () => pushPage(context, _ShiftDetail(s)),
+                      ),
+                    ),
+                ]),
+              ),
+      ),
+    );
+  }
+}
+
+class _ShiftDetail extends ConsumerWidget {
+  const _ShiftDetail(this.shift);
+  final Map<String, dynamic> shift;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = ref.watch(txProvider);
+    final c = context.eco;
+    final totals = shift['totals'] as Map<String, dynamic>;
+    final stops = (shift['stops'] as List).cast<Map<String, dynamic>>();
+    Widget line(String label, String value) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SizedBox(width: 110, child: Text(label, style: TextStyle(color: c.inkSoft))),
+            Expanded(child: Text(value)),
+          ]),
+        );
+    return Scaffold(
+      appBar: RoleBar(title: '${t('وردية', 'Shift')} ${dayOf(shift['routeDate'])}'),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        EcoCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            line(t('بدأت', 'Started'), hhmm(shift['startedAt'])),
+            line(t('خلصت', 'Ended'), hhmm(shift['finishedAt'])),
+            line(t('المدة', 'Duration'), durationText(t, shift['durationMinutes'])),
+            line(t('العربية', 'Vehicle'), '${(shift['vehicle'] as Map)['plate']}'),
+            line(t('المحطات', 'Stops'), '${totals['collected']}/${totals['stops']} ${t('اتستلمت', 'collected')}'),
+            line(t('الوزن', 'Weighed'), '${totals['weighedKg']} ${t('كجم', 'kg')}'),
+          ]),
+        ),
+        SectionLabel(t('المحطات', 'Stops')),
+        for (final s in stops)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: EcoCard(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${s['stopOrder']}. ${s['qrCode']}', style: Theme.of(context).textTheme.titleSmall),
+                const SizedBox(height: 4),
+                for (final l in stopLines(t, s)) line(l.$1, l.$2),
+                if (s['proofUrl'] is String) Padding(padding: const EdgeInsets.only(top: 8), child: AuthPhoto(s['proofUrl'] as String, height: 160)),
+              ]),
+            ),
           ),
       ]),
     );

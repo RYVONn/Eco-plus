@@ -346,3 +346,11 @@ Future<String?> acceptOffer(WidgetRef ref, int shipmentId, {required bool ar}) a
     };
   }
 }
+
+/// The driver's past and running shifts, newest first: times, vehicle and every stop with what was collected and weighed.
+final shiftsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+  final user = ref.watch(sessionProvider).value;
+  if (user == null || user.isDemo) return const [];
+  final data = (await ref.read(dioProvider).get('/driver/shifts', queryParameters: {'limit': 30})).data as Map<String, dynamic>;
+  return (data['items'] as List).cast<Map<String, dynamic>>();
+});
