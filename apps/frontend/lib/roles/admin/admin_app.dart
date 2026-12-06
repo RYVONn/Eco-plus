@@ -164,7 +164,7 @@ class _Nav extends ConsumerWidget {
 }
 
 /// Pages whose figures follow the chosen days.
-const _dated = {'overview', 'pickups', 'orders', 'support', 'audit', 'finance', 'payroll'};
+const _dated = {'overview', 'pickups', 'orders', 'support', 'audit', 'finance', 'payroll', 'reports'};
 
 class _RangeChip extends ConsumerWidget {
   @override
