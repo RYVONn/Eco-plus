@@ -142,6 +142,27 @@ class AdminNotifier extends Notifier<AdminState> {
       live['orders'] = _with('orders', [...base.blocks, inv]);
     } catch (_) {}
     try {
+      final rows = ((await dio.get('/admin/contact-messages', queryParameters: {'limit': 50})).data as Map<String, dynamic>)['items'] as List;
+      live['support'] = _with('support', [
+        TableBlock(c('الرسائل والبلاغات', 'Messages and reports'), [c('الوقت', 'Time'), c('من', 'From'), c('التواصل', 'Contact'), c('الرسالة', 'Message')], [1.6, 1.6, 1.8, 4], [
+          for (final r in rows.cast<Map<String, dynamic>>())
+            [
+              s('${r['createdAt']}'.replaceFirst('T', ' ').substring(0, 16)),
+              s('${r['name']}'),
+              s('${r['contact']}'),
+              s('${r['message']}'),
+            ],
+        ], facts: [
+          for (final r in rows.cast<Map<String, dynamic>>())
+            [
+              (c('الاسم', 'Name'), s('${r['name']}')),
+              (c('التواصل', 'Contact'), s('${r['contact']}')),
+              (c('الرسالة', 'Message'), s('${r['message']}')),
+            ],
+        ]),
+      ]);
+    } catch (_) {}
+    try {
       final rows = ((await dio.get('/admin/audit', queryParameters: {'limit': 50})).data as Map<String, dynamic>)['items'] as List;
       live['audit'] = _with('audit', [
         TableBlock(c('سجل المراجعة', 'Audit log'), [c('الوقت', 'Time'), c('من', 'By'), c('الإجراء', 'Action'), c('الحساب', 'Account')], [2, 2, 3, 2], [
