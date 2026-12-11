@@ -152,7 +152,7 @@ class _TrackingMapState extends ConsumerState<TrackingMap> {
                 PolylineLayer(polylines: [Polyline(points: [car, widget.destination], strokeWidth: 4, color: c.primary, pattern: StrokePattern.dashed(segments: const [10, 8]))]),
               MarkerLayer(markers: [
                 Marker(point: widget.destination, width: 44, height: 44, child: Container(decoration: BoxDecoration(color: c.primary, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3)), child: const Icon(Icons.home_rounded, color: Colors.white, size: 22))),
-                if (car != null) Marker(point: car, width: 46, height: 46, child: Container(decoration: BoxDecoration(color: const Color(0xFF0B3D2E), shape: BoxShape.circle, border: Border.all(color: EcoColors.bloom, width: 3)), child: const Icon(Icons.local_shipping_rounded, color: EcoColors.bloom, size: 22))),
+                if (car != null) Marker(point: car, width: 46, height: 46, child: Container(decoration: BoxDecoration(color: const Color(0xFF1A5838), shape: BoxShape.circle, border: Border.all(color: EcoColors.bloom, width: 3)), child: const Icon(Icons.local_shipping_rounded, color: EcoColors.bloom, size: 22))),
               ]),
             ],
           ),

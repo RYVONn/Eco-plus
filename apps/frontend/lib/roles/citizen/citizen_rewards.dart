@@ -16,12 +16,12 @@ class _Item {
 
 /// Preview catalogue. Rewards and redemption are outside the MVP; partners, amounts and codes are placeholders.
 const _items = [
-  _Item('coffee', 1, 150, Color(0xFFC9F25A), Icons.coffee_rounded, 'قهوة مجانية', 'Free coffee', 'مشروب ساخن من كافيه شريك', 'One hot drink at a partner café', 'مشروب ساخن واحد من كافيه شريك. اسم الشريك بيتحدد قبل الإطلاق.', 'One hot drink at a partner café. The partner name is set before launch.', 'ECO-7K3Q-92'),
-  _Item('credit', 2, 200, Color(0xFFDDF1E7), Icons.smartphone_rounded, 'رصيد موبايل', 'Mobile credit', 'رصيد على خطك', 'Top up your line', 'رصيد على رقمك. القيمة بتتحدد قبل الإطلاق.', 'Credit on your number. The amount is set before launch.', 'ECO-4M8D-17'),
-  _Item('grocery', 3, 250, Color(0xFFFFE3CF), Icons.shopping_basket_rounded, 'خصم سوبرماركت', 'Grocery discount', 'خصم على مشترياتك', 'Discount on your basket', 'خصم على فاتورة من سوبرماركت شريك.', 'A discount on a bill at a partner supermarket.', 'ECO-9T2X-55'),
+  _Item('coffee', 1, 150, Color(0xFFFFFFFF), Icons.coffee_rounded, 'قهوة مجانية', 'Free coffee', 'مشروب ساخن من كافيه شريك', 'One hot drink at a partner café', 'مشروب ساخن واحد من كافيه شريك. اسم الشريك بيتحدد قبل الإطلاق.', 'One hot drink at a partner café. The partner name is set before launch.', 'ECO-7K3Q-92'),
+  _Item('credit', 2, 200, Color(0xFFF2F3F4), Icons.smartphone_rounded, 'رصيد موبايل', 'Mobile credit', 'رصيد على خطك', 'Top up your line', 'رصيد على رقمك. القيمة بتتحدد قبل الإطلاق.', 'Credit on your number. The amount is set before launch.', 'ECO-4M8D-17'),
+  _Item('grocery', 3, 250, Color(0xFFF2F3F4), Icons.shopping_basket_rounded, 'خصم سوبرماركت', 'Grocery discount', 'خصم على مشترياتك', 'Discount on your basket', 'خصم على فاتورة من سوبرماركت شريك.', 'A discount on a bill at a partner supermarket.', 'ECO-9T2X-55'),
   _Item('tree', 4, 100, Color(0xFFCDEFD9), Icons.park_rounded, 'ازرع شجرة', 'Plant a tree', 'نقطك بتتحول لشجرة', 'Turn points into a tree', 'نقطك بتروح لمبادرة زراعة. الجهة بتتحدد قبل الإطلاق.', 'Your points go to a planting initiative. The organization is set before launch.', 'ECO-2P6L-08'),
-  _Item('cinema', 3, 400, Color(0xFFE1EDFC), Icons.local_movies_rounded, 'تذكرة سينما', 'Cinema ticket', 'فيلم على حسابنا', 'A movie on us', 'تذكرة سينما واحدة من شريك.', 'One cinema ticket from a partner.', 'ECO-5H1V-63'),
-  _Item('school', 4, 120, Color(0xFFEFE9FF), Icons.favorite_rounded, 'سلة تدوير لمدرسة', 'Recycling bin for a school', 'تبرع بنقطك', 'Donate your points', 'نقطك بتموّل سلة تدوير في مدرسة.', 'Your points fund a recycling bin at a school.', 'ECO-8Z4N-31'),
+  _Item('cinema', 3, 400, Color(0xFFF2F3F4), Icons.local_movies_rounded, 'تذكرة سينما', 'Cinema ticket', 'فيلم على حسابنا', 'A movie on us', 'تذكرة سينما واحدة من شريك.', 'One cinema ticket from a partner.', 'ECO-5H1V-63'),
+  _Item('school', 4, 120, Color(0xFFF2F3F4), Icons.favorite_rounded, 'سلة تدوير لمدرسة', 'Recycling bin for a school', 'تبرع بنقطك', 'Donate your points', 'نقطك بتموّل سلة تدوير في مدرسة.', 'Your points fund a recycling bin at a school.', 'ECO-8Z4N-31'),
 ];
 
 class _Voucher {
@@ -93,7 +93,7 @@ class _RewardsPageState extends ConsumerState<RewardsPage> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            CircleAvatar(radius: 34, backgroundColor: EcoColors.bloom, child: Icon(Icons.check_rounded, size: 40, color: c.ink)),
+            CircleAvatar(radius: 34, backgroundColor: EcoColors.soft, child: Icon(Icons.check_rounded, size: 40, color: c.ink)),
             const SizedBox(height: 12),
             Text(t('تم الاستبدال', 'Redeemed'), style: Theme.of(context).textTheme.headlineSmall),
             Text(t(it.nameAr, it.nameEn), style: TextStyle(color: c.inkSoft)),

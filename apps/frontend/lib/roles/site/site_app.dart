@@ -7,13 +7,13 @@ import '../../core/api.dart';
 import '../common/kit.dart';
 import 'site_data.dart';
 
-const _ink = Color(0xFF0D2B22);
-const _ink2 = Color(0xFF3E5A50);
-const _paper = Color(0xFFF3F6F1);
-const _green = Color(0xFF0B7F5E);
-const _lime = Color(0xFFC9F25A);
-const _mint = Color(0xFFDDF1E7);
-const _line = Color(0xFFD9E4DD);
+const _ink = Color(0xFF111111);
+const _ink2 = Color(0xFF6B6F76);
+const _paper = Color(0xFFFFFFFF);
+const _green = Color(0xFF1A5838);
+const _lime = Color(0xFFFFFFFF);
+const _mint = Color(0xFFF2F3F4);
+const _line = Color(0xFFE6E7E9);
 
 /// Public sales website: seven pages, Arabic and English, with a contact form that only shows a demo message.
 class SiteApp extends ConsumerStatefulWidget {

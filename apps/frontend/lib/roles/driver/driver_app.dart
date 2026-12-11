@@ -576,7 +576,7 @@ class HandoverPage extends ConsumerWidget {
         const SizedBox(height: 16),
         EcoCard(
           child: Column(children: [
-            const Icon(Icons.qr_code_2_rounded, size: 140, color: Color(0xFF0D2B22)),
+            const Icon(Icons.qr_code_2_rounded, size: 140, color: Color(0xFF111111)),
             const SizedBox(height: 8),
             Text('${st.bagsCollected} ${t('أكياس', 'bags')}', style: Theme.of(context).textTheme.titleLarge),
           ]),

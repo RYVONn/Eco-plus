@@ -227,7 +227,7 @@ class _HomePage extends ConsumerWidget {
               Text(_egp(t, double.tryParse('${ref.watch(bizPayoutsProvider).value?['dueEgp'] ?? 0}') ?? 0), style: Theme.of(context).textTheme.displaySmall?.copyWith(color: EcoColors.bloom)),
               Text('${t('اتدفع لحد دلوقتي', 'Paid so far')}: ${_egp(t, double.tryParse('${ref.watch(bizPayoutsProvider).value?['paidEgp'] ?? 0}') ?? 0)}', style: const TextStyle(color: EcoColors.onCanopy)),
               const SizedBox(height: 14),
-              SizedBox(width: double.infinity, child: FilledButton(onPressed: () => pushPage(context, const _ScanPage()), style: FilledButton.styleFrom(backgroundColor: EcoColors.bloom, foregroundColor: const Color(0xFF0D2B22)), child: Text(t('بيع', 'Sell')))),
+              SizedBox(width: double.infinity, child: FilledButton(onPressed: () => pushPage(context, const _ScanPage()), style: FilledButton.styleFrom(backgroundColor: EcoColors.bloom, foregroundColor: const Color(0xFF111111)), child: Text(t('بيع', 'Sell')))),
             ]),
           ).fadeUp()
         else
@@ -241,7 +241,7 @@ class _HomePage extends ConsumerWidget {
             Text('${t('قيد الوزن', 'Pending')}: ${_egp(t, s.pending)}', style: const TextStyle(color: EcoColors.onCanopy)),
             const SizedBox(height: 14),
             Row(children: [
-              Expanded(child: FilledButton(onPressed: () => pushPage(context, const _ScanPage()), style: FilledButton.styleFrom(backgroundColor: EcoColors.bloom, foregroundColor: const Color(0xFF0D2B22)), child: Text(t('بيع', 'Sell')))),
+              Expanded(child: FilledButton(onPressed: () => pushPage(context, const _ScanPage()), style: FilledButton.styleFrom(backgroundColor: EcoColors.bloom, foregroundColor: const Color(0xFF111111)), child: Text(t('بيع', 'Sell')))),
               const SizedBox(width: 8),
               Expanded(child: OutlinedButton(onPressed: () => pushPage(context, const _PricesPage()), style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54)), child: Text(t('الأسعار', 'Prices')))),
               const SizedBox(width: 8),
@@ -268,7 +268,7 @@ class _HomePage extends ConsumerWidget {
                 margin: const EdgeInsetsDirectional.only(end: 8),
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(color: m.color, borderRadius: BorderRadius.circular(16)),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t(m.ar, m.en), style: const TextStyle(color: Color(0xFF0D2B22), fontWeight: FontWeight.w700)), Text('${fmt(m.price)} ${t('جنيه', 'EGP')}', style: const TextStyle(color: Color(0xFF3E5A50)))]),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t(m.ar, m.en), style: const TextStyle(color: Color(0xFF111111), fontWeight: FontWeight.w700)), Text('${fmt(m.price)} ${t('جنيه', 'EGP')}', style: const TextStyle(color: Color(0xFF6B6F76)))]),
               ),
           ]),
         ),
@@ -431,7 +431,7 @@ class _Sell1Page extends ConsumerWidget {
             padding: const EdgeInsets.only(bottom: 8),
             child: EcoCard(
               child: Row(children: [
-                Container(width: 40, height: 40, alignment: Alignment.center, decoration: BoxDecoration(color: bMats[i].color, borderRadius: BorderRadius.circular(12)), child: Text(bMats[i].code, style: const TextStyle(color: Color(0xFF0D2B22), fontWeight: FontWeight.w700))),
+                Container(width: 40, height: 40, alignment: Alignment.center, decoration: BoxDecoration(color: bMats[i].color, borderRadius: BorderRadius.circular(12)), child: Text(bMats[i].code, style: const TextStyle(color: Color(0xFF111111), fontWeight: FontWeight.w700))),
                 const SizedBox(width: 12),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(_matName(t, i), style: Theme.of(context).textTheme.titleSmall), Text('${fmt(bMats[i].price)} ${t('جنيه/كجم', 'EGP/kg')}', style: TextStyle(color: c.inkSoft))])),
                 StepperField(value: s.qty[i], step: 0.5, max: 500, onChanged: (v) => n.set(s.copy(qty: [for (var k = 0; k < 4; k++) k == i ? v : s.qty[k]]))),
@@ -454,10 +454,10 @@ class _Sell1Page extends ConsumerWidget {
         ]),
         const SizedBox(height: 12),
         EcoCard(
-          color: EcoColors.bloom,
+          color: EcoColors.soft,
           child: Text(
             s.reward == Reward.cash ? '${t('تقدير', 'Estimate')}: ${_egp(t, estimate(s.qty))}' : '${t('تقدير', 'Estimate')}: ${fmt(pointsOf(s.qty))} ${t('نقطة', 'pts')}',
-            style: const TextStyle(color: Color(0xFF0D2B22), fontWeight: FontWeight.w700),
+            style: const TextStyle(color: Color(0xFF111111), fontWeight: FontWeight.w700),
           ),
         ),
         const SizedBox(height: 6),
@@ -561,7 +561,7 @@ class _Sell4Page extends ConsumerWidget {
         const SizedBox(height: 8),
         Row3(title: t(b.branches[s.branch].ar, b.branches[s.branch].en), subtitle: '${wins[s.win]} · ${s.recurring ? t('متكرر', 'Recurring') : t('مرة واحدة', 'Once')}'),
         const SizedBox(height: 8),
-        EcoCard(color: EcoColors.bloom, child: Text(s.reward == Reward.cash ? '${t('تقدير', 'Estimate')}: ${_egp(t, estimate(s.qty))}' : '${t('تقدير', 'Estimate')}: ${fmt(pointsOf(s.qty))} ${t('نقطة', 'pts')}', style: const TextStyle(color: Color(0xFF0D2B22), fontWeight: FontWeight.w700))),
+        EcoCard(color: EcoColors.soft, child: Text(s.reward == Reward.cash ? '${t('تقدير', 'Estimate')}: ${_egp(t, estimate(s.qty))}' : '${t('تقدير', 'Estimate')}: ${fmt(pointsOf(s.qty))} ${t('نقطة', 'pts')}', style: const TextStyle(color: Color(0xFF111111), fontWeight: FontWeight.w700))),
         const SizedBox(height: 6),
         Text(t('الدفع الفعلي بعد الوزن.', 'Actual payment after weighing.'), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: context.eco.inkSoft)),
         const SizedBox(height: 16),
@@ -669,11 +669,11 @@ class _PickupDetailPage extends ConsumerWidget {
         if ((p.stage == 1 || p.stage == 2) && code != null) ...[
           SectionLabel(t('كود التسليم', 'Handover code')),
           EcoCard(
-            color: EcoColors.bloom,
+            color: EcoColors.soft,
             child: Column(children: [
-              Text(code, style: Theme.of(context).textTheme.displayMedium?.copyWith(color: const Color(0xFF0D2B22), letterSpacing: 10)),
+              Text(code, style: Theme.of(context).textTheme.displayMedium?.copyWith(color: const Color(0xFF111111), letterSpacing: 10)),
               const SizedBox(height: 6),
-              Text(t('اديه للسواق وقت الاستلام بس. مش بيظهر عنده.', 'Give it to the driver at pickup only. It is not shown to them.'), textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF3E5A50))),
+              Text(t('اديه للسواق وقت الاستلام بس. مش بيظهر عنده.', 'Give it to the driver at pickup only. It is not shown to them.'), textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF6B6F76))),
             ]),
           ),
         ],
@@ -880,7 +880,7 @@ class _PricesPageState extends ConsumerState<_PricesPage> {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Row3(
-              leading: Container(width: 40, height: 40, alignment: Alignment.center, decoration: BoxDecoration(color: m.color, borderRadius: BorderRadius.circular(12)), child: Text(m.code, style: const TextStyle(color: Color(0xFF0D2B22), fontWeight: FontWeight.w700))),
+              leading: Container(width: 40, height: 40, alignment: Alignment.center, decoration: BoxDecoration(color: m.color, borderRadius: BorderRadius.circular(12)), child: Text(m.code, style: const TextStyle(color: Color(0xFF111111), fontWeight: FontWeight.w700))),
               title: t(m.ar, m.en),
               subtitle: t(m.trendAr, m.trendEn),
               trailing: Text('${fmt(m.price * k)} ${t('جنيه/كجم', 'EGP/kg')}', style: Theme.of(context).textTheme.titleSmall),

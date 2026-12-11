@@ -2,7 +2,7 @@ import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// EcoPlus brand tokens, same values as the design (Eco Green, Lime, Ink, Paper). Roles add one accent each.
+/// EcoPlus brand tokens: green, black, white and gray.
 class EcoColors {
   const EcoColors._({
     required this.bg,
@@ -19,49 +19,55 @@ class EcoColors {
 
   final Color bg, surface, surfaceAlt, ink, inkSoft, line, primary, onPrimary, amber, danger;
 
-  /// Bloom lime: the same in both themes.
-  Color get accent => bloom;
-  Color get onAccent => const Color(0xFF0D2B22);
+  /// One accent for every role: the deep EcoPlus green.
+  Color get accent => green;
+  Color get onAccent => Colors.white;
 
-  static const bloom = Color(0xFFC9F25A);
-  static const leaf = Color(0xFF52B788);
-  static const mint = Color(0xFFDDF1E7);
+  /// Palette: green, black, white and gray. Red only for errors.
+  static const green = Color(0xFF1A5838);
+  static const soft = Color(0xFFF2F3F4);
+  static const gray = Color(0xFFA4A7AC);
 
-  /// Role accents from the design: Driver, Factory and Buyer, Admin.
-  static const driver = Color(0xFFC2410C);
-  static const buyer = Color(0xFF1E6FD9);
-  static const admin = Color(0xFF6D3FE0);
+  /// Highlight used on dark green panels.
+  static const bloom = Color(0xFFFFFFFF);
+  static const leaf = Color(0xFF7FB095);
+  static const mint = soft;
 
-  /// Hero panels are always deep canopy with light text, in light and dark mode.
-  static const canopyFrom = Color(0xFF0B7F5E);
-  static const canopyTo = Color(0xFF0D2B22);
-  static const canopyGlow = Color(0xFF52B788);
-  static const onCanopy = Color(0xFFF3F6F1);
+  /// Roles share the same green.
+  static const driver = green;
+  static const buyer = green;
+  static const admin = green;
+
+  /// Hero panels are always deep green with white text, in light and dark mode.
+  static const canopyFrom = Color(0xFF1F6244);
+  static const canopyTo = Color(0xFF15452F);
+  static const canopyGlow = Color(0xFF3F8A63);
+  static const onCanopy = Color(0xFFFFFFFF);
   static const canopyGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [canopyFrom, canopyTo]);
 
   static const light = EcoColors._(
-    bg: Color(0xFFF3F6F1),
+    bg: Color(0xFFFFFFFF),
     surface: Color(0xFFFFFFFF),
-    surfaceAlt: Color(0xFFDDF1E7),
-    ink: Color(0xFF0D2B22),
-    inkSoft: Color(0xFF3E5A50),
-    line: Color(0xFFD9E4DD),
-    primary: Color(0xFF0B7F5E),
+    surfaceAlt: Color(0xFFF2F3F4),
+    ink: Color(0xFF111111),
+    inkSoft: Color(0xFF6B6F76),
+    line: Color(0xFFE6E7E9),
+    primary: Color(0xFF1A5838),
     onPrimary: Color(0xFFFFFFFF),
-    amber: Color(0xFFA35A0C),
+    amber: Color(0xFF6B6F76),
     danger: Color(0xFFC23B33),
   );
 
   static const dark = EcoColors._(
-    bg: Color(0xFF0D2B22),
-    surface: Color(0xFF123A2E),
-    surfaceAlt: Color(0xFF1A4A3B),
-    ink: Color(0xFFF3F6F1),
-    inkSoft: Color(0xFFA9C4B8),
-    line: Color(0xFF24574A),
-    primary: Color(0xFF52B788),
-    onPrimary: Color(0xFF0D2B22),
-    amber: Color(0xFFF0B04A),
+    bg: Color(0xFF0F0F0F),
+    surface: Color(0xFF1A1A1A),
+    surfaceAlt: Color(0xFF242424),
+    ink: Color(0xFFF5F5F5),
+    inkSoft: Color(0xFFA4A7AC),
+    line: Color(0xFF2E2E2E),
+    primary: Color(0xFF3E8F63),
+    onPrimary: Color(0xFFFFFFFF),
+    amber: Color(0xFFA4A7AC),
     danger: Color(0xFFFF8A80),
   );
 }
@@ -143,10 +149,10 @@ ThemeData buildTheme(Brightness brightness) {
     appBarTheme: AppBarTheme(backgroundColor: c.bg, foregroundColor: c.ink, elevation: 0, scrolledUnderElevation: 0, centerTitle: false),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: c.surface,
+      fillColor: c.surfaceAlt,
       contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
-      border: border(c.line),
-      enabledBorder: border(c.line),
+      border: border(Colors.transparent),
+      enabledBorder: border(Colors.transparent),
       focusedBorder: border(c.primary, 2),
       errorBorder: border(c.danger),
       focusedErrorBorder: border(c.danger, 2),
@@ -178,9 +184,9 @@ ThemeData buildTheme(Brightness brightness) {
       backgroundColor: c.surface,
       surfaceTintColor: Colors.transparent,
       height: 70,
-      indicatorColor: EcoColors.bloom,
+      indicatorColor: c.primary,
       labelTextStyle: WidgetStatePropertyAll(ts(12, FontWeight.w600)),
-      iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(color: s.contains(WidgetState.selected) ? const Color(0xFF0D2B22) : c.inkSoft)),
+      iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(color: s.contains(WidgetState.selected) ? Colors.white : c.inkSoft)),
     ),
     bottomSheetTheme: BottomSheetThemeData(backgroundColor: c.surface, surfaceTintColor: Colors.transparent, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28)))),
     dialogTheme: DialogThemeData(backgroundColor: c.surface, surfaceTintColor: Colors.transparent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24))),

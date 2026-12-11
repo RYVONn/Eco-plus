@@ -117,7 +117,7 @@ class _HomeTab extends ConsumerWidget {
           onPressed: () {},
           icon: const Icon(Icons.photo_camera_rounded),
           label: Text(s.scanBag),
-          style: FilledButton.styleFrom(backgroundColor: EcoColors.bloom, foregroundColor: const Color(0xFF0D1B14)),
+          style: FilledButton.styleFrom(backgroundColor: EcoColors.green, foregroundColor: Colors.white),
         ),
           ),
         ).fadeUp(index: 2),
@@ -158,11 +158,11 @@ class _PointsHero extends ConsumerWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(color: EcoColors.bloom, borderRadius: BorderRadius.circular(99)),
+          decoration: BoxDecoration(color: EcoColors.soft, borderRadius: BorderRadius.circular(99)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.workspace_premium_rounded, size: 16, color: Color(0xFF0D1B14)),
+            const Icon(Icons.workspace_premium_rounded, size: 16, color: Color(0xFF111111)),
             const SizedBox(width: 6),
-            Text('${s.level} · ${level['name']}', style: t.labelLarge?.copyWith(color: const Color(0xFF0D1B14), fontWeight: FontWeight.w700)),
+            Text('${s.level} · ${level['name']}', style: t.labelLarge?.copyWith(color: const Color(0xFF111111), fontWeight: FontWeight.w700)),
           ]),
         ),
         const SizedBox(height: 18),
