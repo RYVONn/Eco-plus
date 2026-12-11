@@ -300,7 +300,7 @@ class _WeighPageState extends ConsumerState<WeighPage> {
             child: EcoCard(
               padding: const EdgeInsets.all(12),
               child: Row(children: [
-                Container(width: 40, height: 40, decoration: BoxDecoration(color: mats[i].color, borderRadius: BorderRadius.circular(12)), alignment: Alignment.center, child: Text(mats[i].code, style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF0D2B22)))),
+                Container(width: 40, height: 40, decoration: BoxDecoration(color: mats[i].color, borderRadius: BorderRadius.circular(12)), alignment: Alignment.center, child: Text(mats[i].code, style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF111111)))),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -586,8 +586,8 @@ class LabelPage extends ConsumerWidget {
           child: Column(children: [
             QrImageView(data: b.code, size: 190),
             const SizedBox(height: 8),
-            Text(b.code, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: const Color(0xFF0D2B22))),
-            Text('${t(m.ar, m.en)} · ${fmt(b.kg)} ${t('كجم', 'kg')}', style: const TextStyle(color: Color(0xFF3E5A50))),
+            Text(b.code, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: const Color(0xFF111111))),
+            Text('${t(m.ar, m.en)} · ${fmt(b.kg)} ${t('كجم', 'kg')}', style: const TextStyle(color: Color(0xFF6B6F76))),
           ]),
         ),
         const SizedBox(height: 12),

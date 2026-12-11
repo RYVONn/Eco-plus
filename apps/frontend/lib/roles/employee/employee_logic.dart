@@ -17,10 +17,10 @@ class Mat {
 }
 
 const mats = [
-  Mat('بلاستيك', 'Plastic', Color(0xFFCFE6FF), 1.0, 8, 500, 'PL'),
-  Mat('ورق', 'Paper', Color(0xFFFFF1C2), 0.6, 4, 400, 'PA'),
-  Mat('كرتون', 'Cardboard', Color(0xFFEAD7BE), 0.5, 3, 500, 'CB'),
-  Mat('معادن', 'Metal', Color(0xFFDDE3E8), 0.0, 20, 100, 'MT'),
+  Mat('بلاستيك', 'Plastic', Color(0xFFF2F3F4), 1.0, 8, 500, 'PL'),
+  Mat('ورق', 'Paper', Color(0xFFF2F3F4), 0.6, 4, 400, 'PA'),
+  Mat('كرتون', 'Cardboard', Color(0xFFF2F3F4), 0.5, 3, 500, 'CB'),
+  Mat('معادن', 'Metal', Color(0xFFF2F3F4), 0.0, 20, 100, 'MT'),
 ];
 
 const silverMultiplier = 1.2;

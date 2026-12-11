@@ -249,9 +249,9 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     final t = ref.watch(txProvider);
     final c = context.eco;
     final slides = [
-      (EcoColors.bloom, Icons.photo_camera_rounded, t('صوّر', 'Snap it'), t('صوّر كيس الزبالة والـAI بيقدّر المحتوى.', 'Photograph your bag and the AI estimates the contents.')),
+      (EcoColors.soft, Icons.photo_camera_rounded, t('صوّر', 'Snap it'), t('صوّر كيس الزبالة والـAI بيقدّر المحتوى.', 'Photograph your bag and the AI estimates the contents.')),
       (EcoColors.mint, Icons.local_shipping_rounded, t('إحنا نيجي', 'We collect'), t('سواق بيوصل لحد بابك وبياخد منك الكود.', 'A driver comes to your door and takes your code.')),
-      (const Color(0xFFFFE9D6), Icons.star_rounded, t('وانت تكسب', 'You earn'), t('النقاط بتتحسب من الوزن الفعلي في المخزن.', 'Points come from the real weight at the warehouse.')),
+      (const Color(0xFFF2F3F4), Icons.star_rounded, t('وانت تكسب', 'You earn'), t('النقاط بتتحسب من الوزن الفعلي في المخزن.', 'Points come from the real weight at the warehouse.')),
     ];
     final perms = ref.watch(citizenProvider.select((s) => s.perms));
     final permRows = [
@@ -299,11 +299,11 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                       decoration: BoxDecoration(color: slides[_i].$1, borderRadius: BorderRadius.circular(32)),
                       padding: const EdgeInsets.all(28),
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Icon(slides[_i].$2, size: 96, color: const Color(0xFF0D2B22)),
+                        Icon(slides[_i].$2, size: 96, color: const Color(0xFF111111)),
                         const SizedBox(height: 24),
-                        Text(slides[_i].$3, style: Theme.of(context).textTheme.displaySmall?.copyWith(color: const Color(0xFF0D2B22))),
+                        Text(slides[_i].$3, style: Theme.of(context).textTheme.displaySmall?.copyWith(color: const Color(0xFF111111))),
                         const SizedBox(height: 10),
-                        Text(slides[_i].$4, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF3E5A50), fontSize: 16)),
+                        Text(slides[_i].$4, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF6B6F76), fontSize: 16)),
                       ]),
                     ),
                   ),
@@ -344,12 +344,12 @@ class HomePage extends ConsumerWidget {
       appBar: RoleBar(title: '${t('أهلاً', 'Hello')}، ${user?.name ?? t('سارة', 'Sara')}', back: false, actions: [IconButton(icon: const Icon(Icons.notifications_rounded), tooltip: t('التنبيهات', 'Alerts'), onPressed: () => pushPage(context, const NotifsPage()))]),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         EcoCard(
-          color: EcoColors.bloom,
+          color: EcoColors.soft,
           padding: const EdgeInsets.all(22),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(t('عندك أكياس جاهزة؟', 'Bags ready?'), style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: const Color(0xFF0D2B22))),
+            Text(t('عندك أكياس جاهزة؟', 'Bags ready?'), style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: const Color(0xFF111111))),
             const SizedBox(height: 4),
-            Text(t('صوّرها ونحدد ميعاد الاستلام.', 'Photograph them and we set the pickup.'), style: const TextStyle(color: Color(0xFF3E5A50))),
+            Text(t('صوّرها ونحدد ميعاد الاستلام.', 'Photograph them and we set the pickup.'), style: const TextStyle(color: Color(0xFF6B6F76))),
             const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: () async {
@@ -361,7 +361,7 @@ class HomePage extends ConsumerWidget {
                   pushPage(context, const ScanPage());
                 }
               },
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0D2B22), foregroundColor: Colors.white),
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF111111), foregroundColor: Colors.white),
               icon: const Icon(Icons.photo_camera_rounded),
               label: Text(t('صوّر كيس', 'Scan a bag')),
             ),
@@ -743,11 +743,11 @@ class ShipDetailPage extends ConsumerWidget {
         if (showCode) ...[
           SectionLabel(t('كود التسليم', 'Handover code')),
           EcoCard(
-            color: EcoColors.bloom,
+            color: EcoColors.soft,
             child: Column(children: [
-              Text(ship.code ?? sampleHandoverCode, style: Theme.of(context).textTheme.displayMedium?.copyWith(color: const Color(0xFF0D2B22), letterSpacing: 10)),
+              Text(ship.code ?? sampleHandoverCode, style: Theme.of(context).textTheme.displayMedium?.copyWith(color: const Color(0xFF111111), letterSpacing: 10)),
               const SizedBox(height: 6),
-              Text(t('اديه للسواق وقت الاستلام بس. مش بيظهر عنده.', 'Give it to the driver at pickup only. It is not shown to them.'), textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF3E5A50))),
+              Text(t('اديه للسواق وقت الاستلام بس. مش بيظهر عنده.', 'Give it to the driver at pickup only. It is not shown to them.'), textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF6B6F76))),
             ]),
           ),
         ],
@@ -898,16 +898,16 @@ class LoyaltyCard extends ConsumerWidget {
     final id = (user?.id ?? 0).abs().toString().padLeft(6, '0');
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(color: EcoColors.bloom, borderRadius: BorderRadius.circular(kRadius)),
+      decoration: BoxDecoration(color: EcoColors.soft, borderRadius: BorderRadius.circular(kRadius)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(Icons.eco_rounded, color: Color(0xFF0B3D2E)),
+          const Icon(Icons.eco_rounded, color: Color(0xFF1A5838)),
           const SizedBox(width: 8),
-          Expanded(child: Text('EcoPlus', style: Theme.of(context).textTheme.titleMedium?.copyWith(color: const Color(0xFF0B3D2E)))),
-          Text(levelName, style: const TextStyle(color: Color(0xFF0B3D2E), fontWeight: FontWeight.w700)),
+          Expanded(child: Text('EcoPlus', style: Theme.of(context).textTheme.titleMedium?.copyWith(color: const Color(0xFF1A5838)))),
+          Text(levelName, style: const TextStyle(color: Color(0xFF1A5838), fontWeight: FontWeight.w700)),
         ]),
         const SizedBox(height: 14),
-        Text(user?.name ?? '', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: const Color(0xFF0B3D2E))),
+        Text(user?.name ?? '', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: const Color(0xFF1A5838))),
         Text('No. $id', textDirection: TextDirection.ltr, style: const TextStyle(color: Color(0xFF2F5D4A), letterSpacing: 2)),
         const SizedBox(height: 14),
         Wrap(spacing: 6, runSpacing: 6, children: [
@@ -915,14 +915,14 @@ class LoyaltyCard extends ConsumerWidget {
             Container(
               width: 26,
               height: 26,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: i < stamps ? const Color(0xFF0B3D2E) : Colors.transparent, border: Border.all(color: const Color(0xFF0B3D2E), width: 1.5)),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: i < stamps ? const Color(0xFF1A5838) : Colors.transparent, border: Border.all(color: const Color(0xFF1A5838), width: 1.5)),
               child: i < stamps ? const Icon(Icons.recycling_rounded, size: 16, color: EcoColors.bloom) : null,
             ),
         ]),
         const SizedBox(height: 10),
         Text(
           nextMin == null ? t('وصلت لأعلى مستوى', 'You are at the top level') : t('فاضل ${nextMin - st.points} نقطة على $nextName', '${nextMin - st.points} points to $nextName'),
-          style: const TextStyle(color: Color(0xFF0B3D2E)),
+          style: const TextStyle(color: Color(0xFF1A5838)),
         ),
         Text('${st.points} ${t('نقطة', 'points')}', style: const TextStyle(color: Color(0xFF2F5D4A))),
       ]),

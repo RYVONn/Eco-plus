@@ -15,10 +15,10 @@ class BMat {
 }
 
 const bMats = [
-  BMat('بلاستيك', 'Plastic', Color(0xFFCFE6FF), 'PL', 8, 1.0, 'السعر طالع', 'Price rising'),
-  BMat('ورق', 'Paper', Color(0xFFFFF1C2), 'PA', 4, 0.6, 'السعر ثابت', 'Price steady'),
-  BMat('كرتون', 'Cardboard', Color(0xFFEAD7BE), 'CB', 3, 0.5, 'السعر ثابت', 'Price steady'),
-  BMat('معادن', 'Metal', Color(0xFFDDE3E8), 'MT', 20, 0.0, 'السعر نازل', 'Price falling'),
+  BMat('بلاستيك', 'Plastic', Color(0xFFF2F3F4), 'PL', 8, 1.0, 'السعر طالع', 'Price rising'),
+  BMat('ورق', 'Paper', Color(0xFFF2F3F4), 'PA', 4, 0.6, 'السعر ثابت', 'Price steady'),
+  BMat('كرتون', 'Cardboard', Color(0xFFF2F3F4), 'CB', 3, 0.5, 'السعر ثابت', 'Price steady'),
+  BMat('معادن', 'Metal', Color(0xFFF2F3F4), 'MT', 20, 0.0, 'السعر نازل', 'Price falling'),
 ];
 
 double r1(double v) => (v * 10).round() / 10;

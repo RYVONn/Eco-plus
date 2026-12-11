@@ -468,8 +468,8 @@ class _ResultView extends ConsumerWidget {
                     Container(
                       width: 88,
                       height: 88,
-                      decoration: BoxDecoration(color: waiting ? c.amber.withValues(alpha: 0.18) : EcoColors.bloom, shape: BoxShape.circle),
-                      child: Icon(waiting ? Icons.hourglass_bottom_rounded : Icons.check_rounded, size: 44, color: waiting ? c.amber : const Color(0xFF0D1B14)),
+                      decoration: BoxDecoration(color: waiting ? c.amber.withValues(alpha: 0.18) : EcoColors.soft, shape: BoxShape.circle),
+                      child: Icon(waiting ? Icons.hourglass_bottom_rounded : Icons.check_rounded, size: 44, color: waiting ? c.amber : const Color(0xFF111111)),
                     ).animate().scale(begin: const Offset(0.3, 0.3), duration: 650.ms, curve: Curves.elasticOut).fadeIn(duration: 200.ms),
                   ]),
                 ),

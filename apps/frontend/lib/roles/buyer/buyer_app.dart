@@ -91,7 +91,7 @@ String _egp(Tx t, num v) => '${fmt(v)} ${t('جنيه', 'EGP')}';
 String _kg(Tx t, num v) => '${fmt(v)} ${t('كجم', 'kg')}';
 String _lot(Tx t, Lot l) => t(l.ar, l.en);
 String _stage(Tx t, int s) => [t('اتأكد', 'Confirmed'), t('بنجهّز', 'Preparing'), t('جاهز أو في الطريق', 'Ready or on the way'), t('اتسلّم', 'Delivered')][s];
-Widget _matBadge(int mat) => Container(width: 40, height: 40, alignment: Alignment.center, decoration: BoxDecoration(color: bMats[mat].color, borderRadius: BorderRadius.circular(12)), child: Text(bMats[mat].code, style: const TextStyle(color: Color(0xFF0D2B22), fontWeight: FontWeight.w700)));
+Widget _matBadge(int mat) => Container(width: 40, height: 40, alignment: Alignment.center, decoration: BoxDecoration(color: bMats[mat].color, borderRadius: BorderRadius.circular(12)), child: Text(bMats[mat].code, style: const TextStyle(color: Color(0xFF111111), fontWeight: FontWeight.w700)));
 
 // ---------------------------------------------------------------- sign up
 
